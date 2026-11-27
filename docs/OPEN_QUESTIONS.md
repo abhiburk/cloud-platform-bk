@@ -31,7 +31,7 @@ phase. CloudBill dependencies (Q-10, Q-16, Q-17) still need CloudBill's confirma
 | Q-09 | Supported CloudStack versions, and do we have a lab CloudStack for live tests? | Support current LTS (4.19/4.20 line, confirm) + one previous; lab instance needed by Phase 4. | Phase 4 |
 | Q-11 | For changes made outside the CMP, is the observed time acceptable as `occurred_at` for billing? | Yes with refinement from CloudStack events where available. | Phase 5/14 |
 | Q-19 | Reverse proxy: Caddy (automatic TLS for custom domains) or nginx + certbot? | Caddy. | Phase 1 (deploy), 16 |
-| Q-20 | Portal UI: Tailwind CSS + headless components (e.g. Reka UI), or a full component library (PrimeVue etc.)? | Tailwind + headless: easiest to theme per tenant. | Phase 1 |
+| Q-20 | Portal UI: Tailwind CSS + headless components (e.g. Reka UI), or a full component library (PrimeVue etc.)? | **Decided (owner, 2026-11-28): shadcn-vue** for all frontend UI (Tailwind + Reka UI underneath, components copied into the repo, themable via CSS variables). Screen designs are agreed with the owner in the UI design phase. | Phase 1 ✅ |
 | Q-21 | Email template engine: Twig sandbox or Mustache-style? | Decide in Phase 17 after a sandbox security spike; leaning Twig sandbox. | Phase 17 |
 | Q-23 | Virus scanning of ticket attachments (ClamAV container)? | Optional hook, off by default. | Phase 18 |
 | Q-24 | Email-to-ticket (inbound email)? | Later than Phase 18. | Phase 18 |

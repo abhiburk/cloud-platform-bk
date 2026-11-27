@@ -648,6 +648,9 @@ Follow:
 - Clear state management.
 - Tenant-aware branding configuration.
 
+UI components: **shadcn-vue only** (Tailwind + Reka UI underneath; components in `frontend/src/components/ui`).
+No other component library. Before designing or restyling screens, collect the owner's input on the design.
+
 Avoid:
 
 - Business rules duplicated from the backend.

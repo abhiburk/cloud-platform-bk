@@ -1,9 +1,9 @@
 name: CI
 
+# Manual only while the product is in development (owner decision 2026-11-28): run it from the Actions tab
+# ("Run workflow"). Re-enable push/pull_request triggers before release.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

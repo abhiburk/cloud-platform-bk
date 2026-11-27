@@ -7,7 +7,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 |---|---|---|---|
 | 0 | Architecture and technical design | ✅ done | Approved 2026-11-28: ADRs 0001–0019 accepted, [open questions](OPEN_QUESTIONS.md) decided (Q-04 → spatie/laravel-permission), roadmap refinements P-1…P-7 approved. No application code. |
 | 1 | Project foundation | ✅ done | CI green on `main` incl. Docker smoke test (2026-11-28). Structure aligned with CloudBill (ADR-0020). |
-| 2 | Tenancy, identity and access control | 🔵 in review | Implemented 2026-11-28 (see Phase 2 section) |
+| 2 | Tenancy, identity and access control | 🔵 in review | Implemented 2026-11-28 (see Phase 2 section). Local checks green; GitHub CI paused during development, Docker smoke test not re-run since the first-owner licence fix. |
 | 3 | Multi-provider connection framework | ⬜ | |
 | 4 | Apache CloudStack adapter and API client | ⬜ | Needs lab CloudStack (Q-09) |
 | 5 | Infrastructure discovery and inventory | ⬜ | |

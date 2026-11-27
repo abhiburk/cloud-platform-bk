@@ -49,8 +49,10 @@ on no business module; no `env()` outside config; no `dd/dump`.
 **Stack**: Vue 3 (Composition API, `<script setup lang="ts">`), TypeScript `strict`, Vite, Vue Router, Pinia only for
 truly global state (session, branding), `openapi-typescript` (+ a thin typed fetch client) generated from the backend
 OpenAPI document, Vitest + Vue Test Utils, Playwright for end-to-end, ESLint (flat config, `eslint-plugin-vue`,
-`typescript-eslint`) + Prettier, `vue-tsc` type check. Styling: Tailwind CSS mapped to CSS variables for theming
-plus a headless component library (Q-20).
+`typescript-eslint`) + Prettier, `vue-tsc` type check. **UI: shadcn-vue only** (Q-20) — Tailwind CSS with
+CSS-variable theme tokens and Reka UI primitives; components live in `src/components/ui` (added with the shadcn-vue
+CLI) and are the only building blocks for screens. No other component library. Screen designs are agreed with the
+owner before building them (UI design phase).
 
 **Layout**
 

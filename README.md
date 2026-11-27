@@ -49,4 +49,5 @@ cd backend  && composer ci            # Pint, PHPStan (level max), Pest
 cd frontend && npm run lint && npm run format:check && npm run type-check && npm test && npm run build
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same checks plus a Docker Compose build and smoke test.
+CI (`.github/workflows/ci.yml`) runs the same checks plus a Docker Compose build and smoke test. During development
+it runs **only when started manually** (GitHub → Actions → CI → Run workflow).
