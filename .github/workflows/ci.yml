@@ -64,7 +64,10 @@ jobs:
         run: vendor/bin/pest
 
       - name: OpenAPI document is up to date
-        # The document embeds APP_URL; export with the canonical local value from .env.example, as developers do.
+        # The document embeds APP_URL (canonical value from .env.example), and Scramble reads the database schema to
+        # type model fields: export against the testing database the test step has migrated.
+        env:
+          DB_DATABASE: cloud_platform_testing
         run: |
           cp .env.example .env && php artisan key:generate --no-interaction
           composer api:export

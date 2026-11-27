@@ -77,7 +77,7 @@ optional peers; installing from the existing lock file (`npm ci`) works with npm
 The portal's API types are generated from the backend's OpenAPI document — never written by hand:
 
 ```sh
-cd backend  && composer api:export     # writes frontend/openapi.json
+cd backend  && composer api:export     # writes frontend/openapi.json (needs the migrated dev database)
 cd frontend && npm run api:types        # writes src/api/schema.d.ts
 ```
 
