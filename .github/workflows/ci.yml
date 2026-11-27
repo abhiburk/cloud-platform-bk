@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (Pint, PHPStan, Pest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: cloud_platform_testing
+          POSTGRES_USER: cloud_platform
+          POSTGRES_PASSWORD: cloud_platform
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cloud_platform -d cloud_platform_testing"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, pgsql, redis, intl, bcmath, pcntl
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+
+      - run: composer install --no-interaction --no-progress --prefer-dist
+
+      - run: composer audit
+
+      - name: Formatting
+        run: vendor/bin/pint --test
+
+      - name: Static analysis
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      - name: Tests
+        run: vendor/bin/pest
+
+      - name: OpenAPI document is up to date
+        run: |
+          composer api:export
+          git diff --exit-code -- ../frontend/openapi.json || (echo "Run 'composer api:export' in backend/ and commit frontend/openapi.json" && exit 1)
+
+  frontend:
+    name: Frontend (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: npm audit --omit=dev
+
+      - name: Generated API types are up to date
+        run: |
+          npm run api:types
+          git diff --exit-code -- src/api/schema.d.ts || (echo "Run 'npm run api:types' and commit src/api/schema.d.ts" && exit 1)
+
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run type-check
+      - run: npm test
+      - run: npm run build-only
+
+  docker:
+    name: Docker Compose (build + smoke test)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare deploy/.env
+        run: |
+          cp deploy/.env.example deploy/.env
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" deploy/.env
+          sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=ci-db-password|" deploy/.env
+          sed -i "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=ci-redis-password|" deploy/.env
+          sed -i "s|^APP_URL=.*|APP_URL=http://localhost:8080|" deploy/.env
+          sed -i "s|^SESSION_SECURE_COOKIE=.*|SESSION_SECURE_COOKIE=false|" deploy/.env
+
+      - name: Build images
+        run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env build
+
+      - name: Start stack and migrate
+        run: |
+          docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
+          docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm release
+
+      - name: Readiness (database, redis, queue, scheduler)
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/ready; then echo; exit 0; fi
+            sleep 3
+          done
+          curl -sS http://localhost:8080/ready; echo
+          exit 1
+
+      - name: Portal, API and Provider Admin respond
+        run: |
+          curl -fsS http://localhost:8080/ | grep -q '<div id="app">'
+          curl -fsS http://localhost:8080/api/v1 | grep -q '"version":"v1"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/admin/login)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/some/portal/route)" = "200"
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --tail=200
+
+      - name: Stop
+        if: always()
+        run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env down -v

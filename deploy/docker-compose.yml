@@ -1,0 +1,114 @@
+# Cloud Platform — staging/production deployment (ADR-0017). NOT used for local development (Herd + DBngin).
+#
+#   cp deploy/.env.example deploy/.env      # fill in secrets
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm release            # migrations
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm app php artisan cloud:staff:create
+#
+# PostgreSQL and Redis are included for single-host staging. Production may use managed services instead
+# (set DB_HOST / REDIS_HOST and remove those services). Bundled CloudBill runs as its own Compose project.
+
+name: cloud-platform
+
+x-app: &app
+  image: ${CLOUD_PLATFORM_APP_IMAGE:-cloud-platform-app:latest}
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+    target: app
+  env_file: .env
+  environment:
+    LOG_CHANNEL: json_stderr
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  web:
+    image: ${CLOUD_PLATFORM_WEB_IMAGE:-cloud-platform-web:latest}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${CLOUD_PLATFORM_HTTP_PORT:-8080}:80"
+      - "${CLOUD_PLATFORM_HTTPS_PORT:-8443}:443"
+    volumes:
+      - caddy-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/up > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  app:
+    <<: *app
+    command: ["php-fpm"]
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/fpm-ping SCRIPT_FILENAME=/fpm-ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *app
+    command: ["php", "artisan", "horizon"]
+    stop_signal: SIGTERM
+    stop_grace_period: 150s
+    healthcheck:
+      test: ["CMD-SHELL", "php artisan horizon:status | grep -qi running"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+
+  # One-off release job: run before switching traffic to a new version.
+  release:
+    <<: *app
+    profiles: ["release"]
+    restart: "no"
+    command: ["php", "artisan", "migrate", "--force"]
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-cloud_platform}
+      POSTGRES_USER: ${DB_USERNAME:-cloud_platform}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-cloud_platform} -d ${DB_DATABASE:-cloud_platform}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set}", "--appendonly", "yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:

@@ -1,0 +1,29 @@
+# One origin for portal and API (ADR-0003). SITE_ADDRESS ":80" for staging behind a load balancer;
+# a hostname (e.g. portal.provider.com) makes Caddy obtain a TLS certificate automatically.
+# Custom tenant domains with on-demand TLS arrive in Phase 16 (ADR-0014).
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+
+	@backend path /api /api/* /admin /admin/* /livewire* /docs/* /horizon /horizon/* /sanctum/* /webhooks/* /up /ready /js/filament/* /css/filament/* /fonts/filament/*
+	handle @backend {
+		root * /srv/backend/public
+		php_fastcgi app:9000 {
+			root /var/www/html/public
+		}
+		file_server
+	}
+
+	# Everything else is the Customer Portal (single-page app).
+	handle {
+		root * /srv/portal
+		try_files {path} /index.html
+		file_server
+	}
+}

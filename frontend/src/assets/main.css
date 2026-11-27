@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. Components use these names only (bg-primary, text-muted …), never raw colours, so tenant
+ * branding can later replace the values at runtime via CSS variables (ADR-0014, Phase 16).
+ */
+@theme {
+  --color-primary: #0369a1;
+  --color-surface: #f8fafc;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+}

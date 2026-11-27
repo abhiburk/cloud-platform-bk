@@ -1,0 +1,81 @@
+{
+    "openapi": "3.1.2",
+    "info": {
+        "title": "Cloud Platform API",
+        "version": "1.0.0",
+        "description": "Cloud Platform REST API v1. Conventions: docs/architecture/api-standards.md (RFC 9457 errors, cursor pagination, Idempotency-Key, X-Request-Id)."
+    },
+    "servers": [
+        {
+            "url": "http://cloud-platform.test/api/v1"
+        }
+    ],
+    "security": [
+        {
+            "scheme": []
+        }
+    ],
+    "paths": {
+        "/": {
+            "get": {
+                "operationId": "v1.index",
+                "description": "Entry point of the versioned API: name, version and where the documentation is.",
+                "summary": "API index",
+                "tags": [
+                    "ApiIndex"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "object": {
+                                                    "type": "string",
+                                                    "const": "api"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "version": {
+                                                    "type": "string",
+                                                    "const": "v1"
+                                                },
+                                                "documentation_url": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "object",
+                                                "name",
+                                                "version",
+                                                "documentation_url"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "scheme": {
+                "type": "http",
+                "scheme": "bearer"
+            }
+        }
+    }
+}
