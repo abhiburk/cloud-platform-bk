@@ -23,7 +23,11 @@ final readonly class StaffUsers
         $this->assertRole($role);
 
         return DB::transaction(function () use ($data, $role): StaffUser {
-            $this->entitlements->ensureWithinLimit('users', UserCount::active());
+            $current = UserCount::active();
+            // A tenant's first user is always allowed: someone must be able to sign in and activate the licence.
+            if ($current > 0) {
+                $this->entitlements->ensureWithinLimit('users', $current);
+            }
 
             if (StaffUser::query()->whereRaw('email = lower(?)', [trim($data['email'])])->exists()) {
                 throw ValidationException::withMessages(['email' => 'A staff user with this email already exists.']);
