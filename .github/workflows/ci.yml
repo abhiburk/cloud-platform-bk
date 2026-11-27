@@ -64,7 +64,9 @@ jobs:
         run: vendor/bin/pest
 
       - name: OpenAPI document is up to date
+        # The document embeds APP_URL; export with the canonical local value from .env.example, as developers do.
         run: |
+          cp .env.example .env && php artisan key:generate --no-interaction
           composer api:export
           git diff --exit-code -- ../frontend/openapi.json || (echo "Run 'composer api:export' in backend/ and commit frontend/openapi.json" && exit 1)
 
