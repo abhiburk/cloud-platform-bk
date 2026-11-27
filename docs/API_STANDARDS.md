@@ -19,7 +19,8 @@ Staff do not use `/api/v1` in v1 (Filament calls actions directly). A staff API 
 
 - JSON only; `snake_case` fields; RFC 3339 timestamps with `Z`; UUID ids.
 - Resource representation: `{ "data": { "id": "…", "object": "instance", … } }`; collections
-  `{ "data": [...], "next_cursor": "…|null" }` — **cursor pagination** only, `limit` ≤ 100.
+  `{ "data": [...], "meta": { "next_cursor": "…|null", "has_more": bool } }` — **cursor pagination** only
+  (`limit` 1–200, default 50; `cursor`), ordered by the UUIDv7 id. Same envelope and helper (`CursorPage`) as CloudBill.
 - Filtering `filter[field]=value`, sorting `sort=-created_at` on documented fields only.
 - Plural nouns, nested at most one level (`/customers/{id}/users`); actions as sub-resources
   (`POST /compute/instances/{id}/start`).

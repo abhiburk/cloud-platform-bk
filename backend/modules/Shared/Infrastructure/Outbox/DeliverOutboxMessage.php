@@ -12,6 +12,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Modules\Shared\Contracts\OutboxHandler;
+use Modules\Shared\Contracts\TenantContext;
 use Modules\Shared\Domain\Outbox\OutboxStatus;
 use Modules\Shared\Domain\Outbox\PermanentDeliveryFailure;
 use Throwable;
@@ -30,7 +31,7 @@ final class DeliverOutboxMessage implements ShouldQueue
 
     public function __construct(public readonly string $messageId) {}
 
-    public function handle(Container $container): void
+    public function handle(Container $container, TenantContext $tenant): void
     {
         $message = OutboxMessage::query()->find($this->messageId);
 
@@ -51,7 +52,8 @@ final class DeliverOutboxMessage implements ShouldQueue
         try {
             /** @var OutboxHandler $handler */
             $handler = $container->make($handlerClass);
-            $handler->handle($message);
+            // The handler runs as the tenant that recorded the message.
+            $tenant->run($message->tenant_id, static fn () => $handler->handle($message));
         } catch (PermanentDeliveryFailure $exception) {
             $this->recordFailure($message, $exception->getMessage(), permanent: true);
 

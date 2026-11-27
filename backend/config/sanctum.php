@@ -39,8 +39,8 @@ return [
     |
     */
 
-    // Session guards Sanctum checks for SPA (cookie) requests. Phase 2 sets this to ['portal'].
-    'guard' => [],
+    // Session guard Sanctum checks for portal (cookie) requests; tokens belong to portal users. Staff never use the API.
+    'guard' => ['portal'],
 
     /*
     |--------------------------------------------------------------------------

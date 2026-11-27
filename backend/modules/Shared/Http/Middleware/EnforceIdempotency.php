@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
+use Modules\Shared\Contracts\TenantContext;
 use Modules\Shared\Domain\Idempotency\IdempotencyKeyReused;
 use Modules\Shared\Domain\Idempotency\IdempotencyRequestInProgress;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
  *    (or gets 409 idempotency_request_in_progress after the lock timeout);
  *  - the same key with a different request gets 422 idempotency_key_reused.
  *
- * Keys are scoped to the authenticated actor. Phase 2 adds tenant_id to the scope.
+ * Keys are scoped to the tenant and the authenticated actor.
  * Endpoints that call external systems inside the request must not use this mode; they use the outbox.
  */
 final readonly class EnforceIdempotency
@@ -41,7 +42,7 @@ final readonly class EnforceIdempotency
     /** Response headers persisted for replay. */
     private const STORED_HEADERS = ['Content-Type', 'Location', 'ETag'];
 
-    public function __construct(private DatabaseManager $database) {}
+    public function __construct(private DatabaseManager $database, private TenantContext $tenant) {}
 
     public function handle(Request $request, Closure $next, string $mode = 'optional'): Response
     {
@@ -114,19 +115,19 @@ final readonly class EnforceIdempotency
     private function claim(Connection $connection, string $scopeType, string $scopeId, string $key, Request $request, string $hash): ?string
     {
         $now = Date::now();
-        $scope = ['scope_type' => $scopeType, 'scope_id' => $scopeId, 'key' => $key];
+        $scope = ['tenant_id' => $this->tenant->tenantId(), 'scope_type' => $scopeType, 'scope_id' => $scopeId, 'key' => $key];
 
         // An expired key may be reused for a new request.
         $connection->table('idempotency_keys')->where($scope)->where('expires_at', '<', $now)->delete();
 
         $row = $connection->selectOne(
             'INSERT INTO idempotency_keys
-                (id, scope_type, scope_id, key, request_method, request_path, request_hash, status, expires_at, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT (scope_type, scope_id, key) DO NOTHING
+                (id, tenant_id, scope_type, scope_id, key, request_method, request_path, request_hash, status, expires_at, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT (tenant_id, scope_type, scope_id, key) DO NOTHING
              RETURNING id',
             [
-                (string) Str::uuid7(), $scopeType, $scopeId, $key,
+                (string) Str::uuid7(), $this->tenant->tenantId(), $scopeType, $scopeId, $key,
                 $request->getMethod(), mb_substr('/'.ltrim($request->path(), '/'), 0, 512), $hash, 'processing',
                 $now->copy()->addHours(config()->integer('cloud-platform.idempotency.retention_hours')),
                 $now,
@@ -139,7 +140,7 @@ final readonly class EnforceIdempotency
     private function replay(Connection $connection, string $scopeType, string $scopeId, string $key, string $hash): Response
     {
         $row = $connection->table('idempotency_keys')
-            ->where(['scope_type' => $scopeType, 'scope_id' => $scopeId, 'key' => $key])
+            ->where(['tenant_id' => $this->tenant->tenantId(), 'scope_type' => $scopeType, 'scope_id' => $scopeId, 'key' => $key])
             ->first();
 
         if (! is_object($row) || ($row->request_hash ?? null) !== $hash) {

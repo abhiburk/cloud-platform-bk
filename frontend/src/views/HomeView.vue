@@ -3,11 +3,13 @@ import { onMounted, ref } from 'vue'
 
 import { api, unwrap } from '@/api/client'
 import { ApiProblem } from '@/api/problem'
+import type { Customer } from '@/api/types'
+import { currentUser } from '@/app/session'
 
-/** Phase 1 start page: proves the portal reaches /api/v1. Replaced by the dashboard in later phases. */
+/** Start page: the customers the user can access. Replaced by the dashboard in later phases. */
 type State =
   | { kind: 'loading' }
-  | { kind: 'ready'; name: string; version: string }
+  | { kind: 'ready'; customers: Customer[] }
   | { kind: 'error'; problem: ApiProblem }
 
 const state = ref<State>({ kind: 'loading' })
@@ -15,8 +17,8 @@ const state = ref<State>({ kind: 'loading' })
 async function load(): Promise<void> {
   state.value = { kind: 'loading' }
   try {
-    const { data } = await unwrap(api.GET('/'))
-    state.value = { kind: 'ready', name: data.name, version: data.version }
+    const { data } = await unwrap(api.GET('/customers'))
+    state.value = { kind: 'ready', customers: data }
   } catch (error) {
     if (!(error instanceof ApiProblem)) throw error
     state.value = { kind: 'error', problem: error }
@@ -28,15 +30,26 @@ onMounted(load)
 
 <template>
   <section aria-labelledby="home-title" class="space-y-4">
-    <h1 id="home-title" class="text-2xl font-semibold">Customer Portal</h1>
+    <h1 id="home-title" class="text-2xl font-semibold">Welcome, {{ currentUser?.name }}</h1>
 
     <p v-if="state.kind === 'loading'" class="text-muted" aria-live="polite">
-      Connecting to the API…
+      Loading your customers…
     </p>
 
-    <p v-else-if="state.kind === 'ready'" data-test="api-status">
-      Connected to {{ state.name }} API {{ state.version }}.
-    </p>
+    <div v-else-if="state.kind === 'ready'">
+      <p v-if="state.customers.length === 0" class="text-muted" data-test="no-customers">
+        You do not have access to any customer yet. Ask your provider to add you.
+      </p>
+      <ul
+        v-else
+        class="divide-y divide-line rounded border border-line bg-white"
+        data-test="customers"
+      >
+        <li v-for="customer in state.customers" :key="customer.id" class="px-4 py-3">
+          {{ customer.name }}
+        </li>
+      </ul>
+    </div>
 
     <div v-else class="space-y-2" role="alert" data-test="api-error">
       <p class="text-red-800">{{ state.problem.title }}</p>

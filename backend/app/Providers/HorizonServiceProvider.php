@@ -31,6 +31,6 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
     protected function gate(): void
     {
         // Horizon is reached from the Provider Admin; any signed-in staff user may view it (roles arrive in Phase 2).
-        Gate::define('viewHorizon', static fn ($user = null): bool => $user instanceof StaffUser);
+        Gate::define('viewHorizon', static fn ($user = null): bool => $user instanceof StaffUser && $user->can('admin.access'));
     }
 }

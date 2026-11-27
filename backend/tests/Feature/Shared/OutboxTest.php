@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Queue;
 use Modules\Shared\Contracts\OutboxHandler;
+use Modules\Shared\Contracts\TenantContext;
 use Modules\Shared\Domain\Outbox\OutboxStatus;
 use Modules\Shared\Domain\Outbox\PermanentDeliveryFailure;
 use Modules\Shared\Infrastructure\Outbox\DeliverOutboxMessage;
@@ -18,13 +19,21 @@ final class RecordingHandler implements OutboxHandler
 
     public static ?Throwable $throw = null;
 
+    public static ?string $tenantDuringDelivery = null;
+
     public function handle(OutboxMessage $message): void
     {
+        self::$tenantDuringDelivery = app(TenantContext::class)->hasTenant() ? app(TenantContext::class)->tenantId() : null;
         if (self::$throw !== null) {
             throw self::$throw;
         }
         self::$delivered[] = $message->dedupe_key;
     }
+}
+
+function deliver(string $id): void
+{
+    (new DeliverOutboxMessage($id))->handle(app(), app(TenantContext::class));
 }
 
 beforeEach(function (): void {
@@ -66,7 +75,7 @@ it('delivers messages of one aggregate in order, others in parallel', function (
 it('marks a delivered message and records the attempt', function (): void {
     $message = $this->outbox->record('test.topic', 'thing', '1', 'k1', []);
 
-    (new DeliverOutboxMessage($message->id))->handle(app());
+    deliver($message->id);
 
     $message->refresh();
     expect($message->status)->toBe(OutboxStatus::Delivered)
@@ -80,7 +89,7 @@ it('retries transient failures with backoff', function (): void {
     RecordingHandler::$throw = new RuntimeException('timeout');
     $message = $this->outbox->record('test.topic', 'thing', '1', 'k1', []);
 
-    (new DeliverOutboxMessage($message->id))->handle(app());
+    deliver($message->id);
 
     $message->refresh();
     expect($message->status)->toBe(OutboxStatus::Pending)
@@ -92,18 +101,18 @@ it('retries transient failures with backoff', function (): void {
 it('fails permanently on a permanent error, an unknown topic, or exhausted attempts', function (): void {
     RecordingHandler::$throw = new PermanentDeliveryFailure('rejected by remote');
     $permanent = $this->outbox->record('test.topic', 'thing', '1', 'k1', []);
-    (new DeliverOutboxMessage($permanent->id))->handle(app());
+    deliver($permanent->id);
 
     RecordingHandler::$throw = null;
     $unknown = $this->outbox->record('unknown.topic', 'thing', '2', 'k2', []);
-    (new DeliverOutboxMessage($unknown->id))->handle(app());
+    deliver($unknown->id);
 
     RecordingHandler::$throw = new RuntimeException('down');
     config(['cloud-platform.outbox.max_attempts' => 2]);
     $exhausted = $this->outbox->record('test.topic', 'thing', '3', 'k3', []);
-    (new DeliverOutboxMessage($exhausted->id))->handle(app());
+    deliver($exhausted->id);
     $exhausted->refresh()->forceFill(['next_attempt_at' => Date::now()])->save();
-    (new DeliverOutboxMessage($exhausted->id))->handle(app());
+    deliver($exhausted->id);
 
     expect($permanent->refresh()->status)->toBe(OutboxStatus::Failed)
         ->and($unknown->refresh()->status)->toBe(OutboxStatus::Failed)
@@ -115,8 +124,8 @@ it('fails permanently on a permanent error, an unknown topic, or exhausted attem
 it('ignores a message that is no longer pending (duplicate job)', function (): void {
     $message = $this->outbox->record('test.topic', 'thing', '1', 'k1', []);
 
-    (new DeliverOutboxMessage($message->id))->handle(app());
-    (new DeliverOutboxMessage($message->id))->handle(app());
+    deliver($message->id);
+    deliver($message->id);
 
     expect(RecordingHandler::$delivered)->toBe(['k1'])->and($message->refresh()->attempts)->toBe(1);
 });
@@ -124,4 +133,15 @@ it('ignores a message that is no longer pending (duplicate job)', function (): v
 it('keeps backoff within the cap', function (): void {
     expect(DeliverOutboxMessage::backoffSeconds(1))->toBeBetween(27, 33)
         ->and(DeliverOutboxMessage::backoffSeconds(50))->toBeLessThanOrEqual(3960);
+});
+
+it('runs the handler as the tenant that recorded the message, whatever the current context', function (): void {
+    $message = $this->outbox->record('test.topic', 'thing', '1', 'k1', []);
+    app(TenantContext::class)->forget();
+
+    deliver($message->id);
+
+    expect(RecordingHandler::$tenantDuringDelivery)->toBe($this->tenant->id)
+        ->and(app(TenantContext::class)->hasTenant())->toBeFalse()
+        ->and($message->refresh()->tenant_id)->toBe($this->tenant->id);
 });

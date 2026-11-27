@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Identity\Domain\Models;
+
+use Carbon\CarbonImmutable;
+use Database\Factories\PortalUserFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use Modules\Identity\Domain\PermissionCatalog;
+use Modules\Shared\Domain\BelongsToTenant;
+use Spatie\Permission\Traits\HasRoles;
+
+/**
+ * A customer's user of the Customer Portal and API, `portal` guard (ADR-0005). Tenant-scoped. Never reaches the
+ * Provider Admin (no FilamentUser). Access to data comes only from memberships, with a role per customer
+ * (spatie team = customer id).
+ *
+ * @property string $id
+ * @property string $tenant_id
+ * @property string $name
+ * @property string $email
+ * @property string $password
+ * @property string $status
+ * @property CarbonImmutable|null $last_login_at
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+final class PortalUser extends Authenticatable
+{
+    use BelongsToTenant;
+    use HasApiTokens;
+
+    /** @use HasFactory<PortalUserFactory> */
+    use HasFactory;
+
+    use HasRoles;
+    use HasUuids;
+    use Notifiable;
+
+    public const STATUS_ACTIVE = 'active';
+
+    public const STATUS_DISABLED = 'disabled';
+
+    protected string $guard_name = PermissionCatalog::PORTAL_GUARD;
+
+    protected $fillable = ['name', 'email', 'password'];
+
+    protected $hidden = ['password', 'remember_token'];
+
+    protected $attributes = ['status' => self::STATUS_ACTIVE];
+
+    /** @return HasMany<Membership, $this> */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class);
+    }
+
+    protected static function newFactory(): PortalUserFactory
+    {
+        return PortalUserFactory::new();
+    }
+
+    protected function setEmailAttribute(string $value): void
+    {
+        $this->attributes['email'] = mb_strtolower(trim($value));
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+            'last_login_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

@@ -42,7 +42,7 @@ final class AppServiceProvider extends ServiceProvider
         });
 
         // API docs (/docs/api) outside `local`: signed-in staff only.
-        Gate::define('viewApiDocs', static fn ($user = null): bool => $user instanceof StaffUser);
+        Gate::define('viewApiDocs', static fn ($user = null): bool => $user instanceof StaffUser && $user->can('admin.access'));
 
         Scramble::configure()->withDocumentTransformers(static function (OpenApi $openApi): void {
             $openApi->secure(new HttpSecurityScheme('bearer'));

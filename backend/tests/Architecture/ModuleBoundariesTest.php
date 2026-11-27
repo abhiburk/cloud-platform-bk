@@ -4,26 +4,90 @@ declare(strict_types=1);
 
 /*
 | Module rules (docs/MODULE_BOUNDARIES.md, ADR-0020 — same convention as CloudBill):
-| a module's internals (Domain models, Application, Infrastructure, Http, Console) are used only by the module itself,
-| the application glue in app/ (providers, Filament) and tests. Other modules use its Contracts and Domain events.
-| The Shared kernel is the exception: every module may use it, and it depends on no business module.
+|  - every module directory is a known module with a layer;
+|  - a module may reference another module only if that module is in a strictly lower layer;
+|  - across modules only `Contracts` and `Domain\Events` are public (the Shared kernel is fully public).
+| app/ (framework glue, Filament) and tests may use any module.
 */
 
-$modules = array_values(array_diff(array_map('basename', glob(__DIR__.'/../../modules/*', GLOB_ONLYDIR) ?: []), ['Shared']));
+/** Layer table from docs/MODULE_BOUNDARIES.md. Keep in sync with the document and config/modules.php. */
+const MODULE_LAYERS = [
+    'Shared' => 0,
+    'Platform' => 1,
+    'Licensing' => 2,
+    'Customers' => 2,
+    'Identity' => 3,
+];
 
-foreach ($modules as $module) {
-    foreach (['Application', 'Infrastructure', 'Http', 'Console', 'Domain\Models'] as $layer) {
-        arch("{$module}\\{$layer} is internal to the {$module} module")
-            ->expect("Modules\\{$module}\\{$layer}")
-            ->toOnlyBeUsedIn(["Modules\\{$module}", 'App', 'Database', 'Tests']);
-    }
+/** @return list<string> */
+function moduleNames(): array
+{
+    return array_values(array_map('basename', glob(dirname(__DIR__, 2).'/modules/*', GLOB_ONLYDIR) ?: []));
 }
 
-arch('the Shared kernel depends on no business module')
-    ->expect('Modules\Shared')
-    ->not->toUse(array_map(static fn (string $module): string => "Modules\\{$module}", $modules));
+/**
+ * `Modules\<Module>\<path>` references in a module's PHP code, comments excluded.
+ *
+ * @return list<array{file: string, module: string, path: string}>
+ */
+function moduleReferences(string $module): array
+{
+    $references = [];
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 2).'/modules/'.$module));
 
-arch('business code is not in app/ (glue only)')
+    foreach ($files as $file) {
+        if (! $file instanceof SplFileInfo || $file->getExtension() !== 'php') {
+            continue;
+        }
+        // Source without comments; cheap enough for the default 128 MB memory limit.
+        $code = php_strip_whitespace($file->getPathname());
+        preg_match_all('/Modules\\\\(\w+)\\\\([\w\\\\]+)/', $code, $matches, PREG_SET_ORDER);
+        foreach ($matches as $match) {
+            $references[] = ['file' => str_replace(dirname(__DIR__, 2).'/', '', $file->getPathname()), 'module' => $match[1], 'path' => $match[2]];
+        }
+    }
+
+    return $references;
+}
+
+it('only contains modules defined in the layer table', function (): void {
+    expect(moduleNames())->each->toBeIn(array_keys(MODULE_LAYERS));
+});
+
+it('registers every module in config/modules.php', function (): void {
+    $providers = (require dirname(__DIR__, 2).'/config/modules.php')['providers'];
+    $registered = array_map(static fn (string $provider): string => explode('\\', $provider)[1], $providers);
+
+    expect($registered)->toEqualCanonicalizing(moduleNames());
+});
+
+it('only depends on lower-layer modules, through their public namespaces', function (): void {
+    $violations = [];
+
+    foreach (moduleNames() as $module) {
+        foreach (moduleReferences($module) as $reference) {
+            $target = $reference['module'];
+            if ($target === $module) {
+                continue;
+            }
+            if (! array_key_exists($target, MODULE_LAYERS) || MODULE_LAYERS[$target] >= MODULE_LAYERS[$module]) {
+                $violations[] = "{$reference['file']} references same/higher-layer module {$target}";
+
+                continue;
+            }
+            $public = $target === 'Shared'
+                || str_starts_with($reference['path'], 'Contracts\\')
+                || str_starts_with($reference['path'], 'Domain\\Events\\');
+            if (! $public) {
+                $violations[] = "{$reference['file']} uses internal {$target}\\{$reference['path']}";
+            }
+        }
+    }
+
+    expect(array_values(array_unique($violations)))->toBe([]);
+});
+
+arch('app/ holds glue only, no business services')
     ->expect('App')
     ->not->toHaveSuffix('Service')
     ->not->toHaveSuffix('Action');

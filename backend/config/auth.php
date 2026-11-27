@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
+use Modules\Identity\Domain\Models\PortalUser;
 use Modules\Identity\Domain\Models\StaffUser;
 
 /*
-| Identities (ADR-0005): `staff` = Provider Admin. Phase 2 adds the `portal` guard (portal_users),
-| password reset brokers, MFA and roles (spatie/laravel-permission).
+| Identities (ADR-0005): `staff` = Provider Admin (Filament), `portal` = Customer Portal and API (Sanctum).
+| Both user tables are tenant-scoped, so lookups only ever find users of the hostname's tenant.
 */
 
 return [
@@ -21,6 +22,10 @@ return [
             'driver' => 'session',
             'provider' => 'staff_users',
         ],
+        'portal' => [
+            'driver' => 'session',
+            'provider' => 'portal_users',
+        ],
     ],
 
     'providers' => [
@@ -34,9 +39,13 @@ return [
             'driver' => 'eloquent',
             'model' => StaffUser::class,
         ],
+        'portal_users' => [
+            'driver' => 'eloquent',
+            'model' => PortalUser::class,
+        ],
     ],
 
-    // Password reset is not enabled until Phase 2 (needs its token table and the staff email setup).
+    // Password reset is not enabled yet (needs its token table and tenant email setup).
     'passwords' => [
         'staff' => [
             'provider' => 'staff_users',

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * A verified inbound webhook, stored before processing so each event is handled once (ADR-0009).
  *
  * @property string $id
+ * @property string $tenant_id
  * @property string $source
  * @property string $event_id
  * @property string $event_type

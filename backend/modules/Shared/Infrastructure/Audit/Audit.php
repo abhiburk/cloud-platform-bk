@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Str;
+use Modules\Shared\Contracts\TenantContext;
 use Modules\Shared\Http\Middleware\AssignRequestId;
 
 /** Writes audit records. Secrets in `changes` are redacted before storage. */
@@ -18,7 +19,7 @@ final readonly class Audit
 
     private const SECRET_KEYS = '/(password|secret|token|credential|api_key|private_key)/i';
 
-    public function __construct(private Request $request) {}
+    public function __construct(private Request $request, private TenantContext $tenant) {}
 
     /**
      * @param  array<string, mixed>  $changes
@@ -29,6 +30,7 @@ final readonly class Audit
         $requestId = Context::get(AssignRequestId::CONTEXT_KEY);
 
         return AuditLog::query()->create([
+            'tenant_id' => $this->tenant->hasTenant() ? $this->tenant->tenantId() : null,
             'actor_type' => match (true) {
                 $actor instanceof Model => $actor->getMorphClass(),
                 $actor !== null => $actor::class,

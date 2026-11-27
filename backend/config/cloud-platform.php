@@ -36,6 +36,11 @@ return [
         'queue' => 'default',
     ],
 
+    'licensing' => [
+        // "development" = everything allowed (never in production). Anything else = unlicensed until Phase 22.
+        'driver' => env('CLOUD_PLATFORM_LICENSING_DRIVER', 'unlicensed'),
+    ],
+
     'health' => [
         'checks' => [
             DatabaseCheck::class,

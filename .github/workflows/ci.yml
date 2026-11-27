@@ -123,6 +123,9 @@ jobs:
         run: |
           docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
           docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm release
+          # Portal, API and admin answer only on a verified tenant hostname: install on localhost.
+          docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm app php artisan cloud-platform:install \
+            --name="CI Cloud" --domain=localhost --owner-name=CI --owner-email=ci@example.com --owner-password=ci-owner-password
 
       - name: Readiness (database, redis, queue, scheduler)
         run: |
@@ -137,6 +140,8 @@ jobs:
         run: |
           curl -fsS http://localhost:8080/ | grep -q '<div id="app">'
           curl -fsS http://localhost:8080/api/v1 | grep -q '"version":"v1"'
+          curl -fsS http://localhost:8080/api/v1/portal/config | grep -q '"name":"CI Cloud"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: application/json' http://localhost:8080/api/v1/me)" = "401"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/admin/login)" = "200"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/some/portal/route)" = "200"
 

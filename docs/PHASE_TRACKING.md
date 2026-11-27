@@ -6,8 +6,8 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | Phase | Scope | Status | Notes |
 |---|---|---|---|
 | 0 | Architecture and technical design | ✅ done | Approved 2026-11-28: ADRs 0001–0019 accepted, [open questions](OPEN_QUESTIONS.md) decided (Q-04 → spatie/laravel-permission), roadmap refinements P-1…P-7 approved. No application code. |
-| 1 | Project foundation | 🔵 in review | Implemented 2026-11-28 (see Phase 1 section). Done when CI is green on GitHub and the owner accepts. |
-| 2 | Tenancy, identity and access control | ⬜ | |
+| 1 | Project foundation | ✅ done | CI green on `main` incl. Docker smoke test (2026-11-28). Structure aligned with CloudBill (ADR-0020). |
+| 2 | Tenancy, identity and access control | 🔵 in review | Implemented 2026-11-28 (see Phase 2 section) |
 | 3 | Multi-provider connection framework | ⬜ | |
 | 4 | Apache CloudStack adapter and API client | ⬜ | Needs lab CloudStack (Q-09) |
 | 5 | Infrastructure discovery and inventory | ⬜ | |
@@ -70,5 +70,21 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | Deploy (P-7) | `deploy/` Dockerfile (app, web targets), Caddy, Compose for staging/production |
 | CI | GitHub Actions: backend, frontend, Docker build + smoke test |
 
-Deliberately left for Phase 2: tenants and `tenant_id` on kernel tables, portal users and the Sanctum SPA guard,
-MFA, roles (spatie/laravel-permission), password reset.
+Left for Phase 2 at the time (delivered there): tenants and `tenant_id` on kernel tables, portal users and the Sanctum
+SPA guard, MFA, roles (spatie/laravel-permission).
+
+## Phase 2 — tenancy, identity and access control (2026-11-28)
+
+| Area | Delivered |
+|---|---|
+| Platform | `installations` (single row), `tenants`, `tenant_domains` (verified, unique case-insensitive); tenant from verified hostname (`ResolveTenantFromHost` on web, api, Filament); `TenantContext` in Laravel Context (logs, queued jobs); `cloud-platform:install` |
+| Isolation | `BelongsToTenant` / `TenantModel`: queries fail closed without context, rows cannot be created for or moved to another tenant; composite FKs (memberships); `tenant_id` on idempotency keys, outbox, inbox, audit |
+| Identity | Staff (tenant, status, mandatory TOTP MFA), portal users (Sanctum session + tokens), memberships; spatie/laravel-permission with teams (tenant / customer); `PermissionCatalog` + `cloud-platform:permissions:sync`; `Authorizer` as `Gate::before`; last-owner guard; login audit and throttling |
+| Customers | Minimal `customers`; `GET /api/v1/customers`, `/customers/{id}` (404 outside memberships); `CustomerAccess`, `CustomerScoped` contracts |
+| Licensing | `Entitlements` gate; development licence (never in production) / unlicensed (blocks new users); user limit checked on create and re-enable |
+| API | `POST /auth/login`, `/auth/logout`, `GET /me`, `GET /portal/config`; CloudBill cursor envelope (`CursorPage`) |
+| Provider Admin | Staff, Portal users (+ customer access manager), Customers screens; policies per role; Horizon/API docs need `admin.access` |
+| Portal | Login page (CSRF cookie flow), session, route guard, sign-out, customers list, tenant name from `/portal/config` |
+| Tests | 85 backend (tenant resolution, fail-closed scope, cross-tenant/-customer, tokens, roles, MFA, admin access, install, licence), 11 frontend |
+
+Not in Phase 2: portal MFA, password reset, email invitations, resellers, staff MFA reset, custom roles.

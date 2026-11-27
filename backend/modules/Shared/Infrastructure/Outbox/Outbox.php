@@ -7,14 +7,17 @@ namespace Modules\Shared\Infrastructure\Outbox;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
+use Modules\Shared\Contracts\TenantContext;
 use Modules\Shared\Domain\Outbox\OutboxStatus;
 use Modules\Shared\Http\Middleware\AssignRequestId;
 
 /**
- * Records outbox messages. Call inside the same DB transaction as the state change (ADR-0009).
+ * Records outbox messages for the current tenant. Call inside the same DB transaction as the state change (ADR-0009).
  */
-final class Outbox
+final readonly class Outbox
 {
+    public function __construct(private TenantContext $tenant) {}
+
     /**
      * Records a message once per dedupe key; a second call with the same key returns the existing message.
      *
@@ -27,6 +30,7 @@ final class Outbox
 
         OutboxMessage::query()->insertOrIgnore([
             'id' => (string) Str::uuid7(),
+            'tenant_id' => $this->tenant->tenantId(),
             'topic' => $topic,
             'aggregate_type' => $aggregateType,
             'aggregate_id' => $aggregateId,

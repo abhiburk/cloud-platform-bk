@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use Modules\Customers\CustomersServiceProvider;
 use Modules\Identity\IdentityServiceProvider;
+use Modules\Licensing\LicensingServiceProvider;
+use Modules\Platform\PlatformServiceProvider;
 use Modules\Shared\SharedServiceProvider;
 
 /*
@@ -12,8 +15,11 @@ use Modules\Shared\SharedServiceProvider;
 return [
 
     'providers' => [
-        SharedServiceProvider::class,
-        IdentityServiceProvider::class,
+        SharedServiceProvider::class,       // layer 0
+        PlatformServiceProvider::class,     // layer 1
+        LicensingServiceProvider::class,    // layer 2
+        CustomersServiceProvider::class,    // layer 2
+        IdentityServiceProvider::class,     // layer 3
     ],
 
 ];

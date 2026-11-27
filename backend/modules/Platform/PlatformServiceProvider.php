@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Platform;
+
+use Modules\Platform\Infrastructure\TenantContextManager;
+use Modules\Shared\Contracts\TenantContext;
+use Modules\Shared\Infrastructure\Modules\ModuleServiceProvider;
+
+/** Installation identity, the provider tenant, its domains, and tenant context resolution (ADR-0004). */
+final class PlatformServiceProvider extends ModuleServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->scoped(TenantContext::class, TenantContextManager::class);
+    }
+}

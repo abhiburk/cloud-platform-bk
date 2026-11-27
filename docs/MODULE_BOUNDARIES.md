@@ -15,17 +15,32 @@ Layout: `backend/modules/<Module>/{Domain,Application,Contracts,Infrastructure,H
    action, return a resource.
 5. Dependencies point downward in the table below. A cycle is a design error.
 
+## Layers (enforced)
+
+`tests/Architecture/ModuleBoundariesTest.php` enforces this table: a module may use only strictly lower layers, and only
+their `Contracts/` and `Domain/Events/` (Shared is fully public). Keep it in sync with `config/modules.php`.
+
+| Layer | Modules |
+|---|---|
+| 0 | Shared |
+| 1 | Platform |
+| 2 | Licensing, Customers |
+| 3 | Identity |
+
+Identity sits above Customers because memberships reference customers; Customers checks access through Laravel's
+Gate and its own `CustomerAccess` contract, which Identity implements. Later modules are added to the table when built.
+
 ## Modules
 
 | # | Module | Owns | Depends on | Phase |
 |---|---|---|---|---|
 | 0 | **Shared** (`modules/Shared`, the shared kernel) | Idempotency keys, outbox, inbox, audit log, correlation id, API error format, encryption helpers | — | 1 |
-| 1 | **Platform** | Installation, tenant, tenant settings, tenant domains, feature toggles | Shared kernel | 2 |
-| 2 | **Identity** | Staff users, portal users, roles and permissions (spatie/laravel-permission), API tokens, MFA, sessions | Platform | 2 |
-| 3 | **Licensing** | Licence activation, cached entitlements, limit checks, usage reports to the control plane | Platform | 22 (gate contract earlier, see roadmap) |
+| 1 | **Platform** | Installation, tenant, tenant domains, tenant context (host resolution) | Shared | 2 |
+| 2 | **Identity** | Staff users, portal users, **memberships** (portal user ↔ customer), roles and permissions (spatie/laravel-permission), API tokens, MFA, the permission gate | Platform, Licensing (contract), Customers (contracts) | 2 |
+| 3 | **Licensing** | `Entitlements` gate (Phase 2: development/unlicensed implementations); activation, cached entitlements, usage reports in Phase 22 | Shared | 2, 22 |
 | 4 | **ProviderConnections** | Connections, encrypted credentials, capabilities, health, regions, zones, adapter registry, adapter contracts | Platform, Licensing | 3 |
 | 5 | **Inventory** | Resources (all types), provider accounts, sync runs, drift | ProviderConnections | 5 |
-| 6 | **Customers** | Customers, resellers, memberships of portal users, customer ↔ provider-account mapping | Platform, Identity | 6 |
+| 6 | **Customers** | Customers (minimal since Phase 2), resellers, customer ↔ provider-account mapping; `CustomerAccess` / `CustomerScoped` contracts | Shared | 2, 6 |
 | 7 | **Catalog** | Technical offerings (what can be ordered, where, with which provider specs), availability per zone | ProviderConnections | 7 |
 | 8 | **Compute** | VM-specific actions, specs, console access, VM read models | Inventory, Catalog, Orchestration | 8 |
 | 9 | **Storage** / **Networking** | Volumes, snapshots, backups / networks, NICs, IPs, VPCs, firewall | Inventory, Catalog, Orchestration | 9 |

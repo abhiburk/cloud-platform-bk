@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as Router;
-use Modules\Identity\Domain\Models\StaffUser;
+use Tests\Support\Fixtures;
 
 /*
 | Every /api/v1 route must appear in the OpenAPI document (docs/API_STANDARDS.md §9): an endpoint the generator
@@ -12,7 +12,7 @@ use Modules\Identity\Domain\Models\StaffUser;
 */
 
 it('documents every API route', function (): void {
-    $document = $this->actingAs(StaffUser::factory()->create(), 'staff')->getJson('/docs/api.json')->assertOk()->json();
+    $document = $this->actingAs(Fixtures::staff($this->tenant), 'staff')->getJson('/docs/api.json')->assertOk()->json();
 
     $missing = [];
     foreach (Router::getRoutes()->getRoutes() as $route) {

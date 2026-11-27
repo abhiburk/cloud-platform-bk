@@ -2,22 +2,23 @@
 
 declare(strict_types=1);
 
-use Modules\Identity\Domain\Models\StaffUser;
 use Modules\Shared\Infrastructure\Audit\Audit;
 use Modules\Shared\Infrastructure\Inbox\Inbox;
+use Tests\Support\Fixtures;
 
 it('accepts an inbound event once per source and event id', function (): void {
     $inbox = app(Inbox::class);
 
     expect($inbox->accept('cloudbill', 'evt_1', 'resource.updated', ['a' => 1]))->toBeTrue()
         ->and($inbox->accept('cloudbill', 'evt_1', 'resource.updated', ['a' => 1]))->toBeFalse()
-        ->and($inbox->accept('other', 'evt_1', 'x', []))->toBeTrue();
+        ->and($inbox->accept('other', 'evt_1', 'x', []))->toBeTrue()
+        ->and(Fixtures::as(Fixtures::tenant('b.test', 'Other'), static fn (): bool => $inbox->accept('cloudbill', 'evt_1', 'resource.updated', [])))->toBeTrue();
 
-    $this->assertDatabaseCount('inbound_webhook_events', 2);
+    $this->assertDatabaseCount('inbound_webhook_events', 3);
 });
 
 it('records audit entries with secrets redacted, including nested ones', function (): void {
-    $staff = StaffUser::factory()->create();
+    $staff = Fixtures::staff($this->tenant);
 
     $log = app(Audit::class)->record('connection.updated', $staff, [
         'name' => 'Mumbai',
@@ -32,6 +33,7 @@ it('records audit entries with secrets redacted, including nested ones', functio
         'credentials' => '[redacted]',
         'config' => ['endpoint' => 'https://cs.example', 'password' => '[redacted]'],
     ])->and($log->actor_id)->toBe($staff->id)
+        ->and($log->tenant_id)->toBe($this->tenant->id)
         ->and($log->subject_id)->toBe($staff->id);
 });
 

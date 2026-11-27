@@ -25,7 +25,7 @@ phase. CloudBill dependencies (Q-10, Q-16, Q-17) still need CloudBill's confirma
 
 | ID | Question | Recommendation (accepted unless noted) | Needed by |
 |---|---|---|---|
-| Q-04 ★ | Permissions: `spatie/laravel-permission` or own small implementation? | **Decided: `spatie/laravel-permission`** for all roles and permissions (v8.5, supports Laravel 13). One guard per identity; teams mode for customer/reseller-scoped portal roles. | Phase 2 |
+| Q-04 ★ | Permissions: `spatie/laravel-permission` or own small implementation? | **Decided: `spatie/laravel-permission`** (v8.5) — implemented in Phase 2: guards `staff`/`portal`, teams = tenant (staff) / customer (portal). | Phase 2 ✅ |
 | Q-07 | CloudStack tenancy mapping: one CloudStack **account** per customer (in a provider domain), or **projects**? | Account per customer under a per-tenant (or per-reseller) domain. | Phase 4 |
 | Q-08 | CloudStack Usage Server: may we assume it is enabled in provider installations? | Yes, required for billing usage; report "usage unsupported" on connections without it. | Phase 13 |
 | Q-09 | Supported CloudStack versions, and do we have a lab CloudStack for live tests? | Support current LTS (4.19/4.20 line, confirm) + one previous; lab instance needed by Phase 4. | Phase 4 |

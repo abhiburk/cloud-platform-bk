@@ -3,6 +3,7 @@ import './assets/main.css'
 import { createApp } from 'vue'
 
 import { reportError } from './app/errors'
+import { loadPortalConfig } from './app/portalConfig'
 import App from './App.vue'
 import router from './router'
 
@@ -13,3 +14,4 @@ window.addEventListener('unhandledrejection', (event) => reportError(event.reaso
 
 app.use(router)
 app.mount('#app')
+void loadPortalConfig()

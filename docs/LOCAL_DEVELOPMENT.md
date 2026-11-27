@@ -40,8 +40,13 @@ cp .env.example .env
 php artisan key:generate
 php artisan migrate
 herd link cloud-platform        # Herd serves top-level folders only, so link backend/ explicitly
-php artisan cloud-platform:staff:create  # name, email, password (min. 12 chars)
+php artisan cloud-platform:install   # provider tenant on cloud-platform.test, first owner (prompts)
+# more staff later: php artisan cloud-platform:staff:create --role=admin
 ```
+
+Sign in at `http://cloud-platform.test/admin` and enrol an authenticator app (required). Portal users and customers
+are created under **Access → Portal users** and **Customers**; the portal (`npm run dev`) signs in on
+`http://localhost:5173`. Only hostnames registered as the tenant's verified domains answer (unknown hosts → 404).
 
 Keep these running in their own terminals while developing:
 

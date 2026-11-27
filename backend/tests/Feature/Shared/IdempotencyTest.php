@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
-use Modules\Identity\Domain\Models\StaffUser;
 use Modules\Shared\Infrastructure\Outbox\Outbox;
 use Modules\Shared\Infrastructure\Outbox\OutboxMessage;
+use Tests\Support\Fixtures;
 
 beforeEach(function (): void {
     // A test-only creating endpoint: records an outbox message per call, so duplicates are countable.
@@ -22,7 +22,7 @@ beforeEach(function (): void {
     });
     Route::middleware(['api', 'auth:staff', 'idempotent:required'])->post('api/v1/_test/strict', static fn (): array => ['data' => []]);
 
-    $this->staff = StaffUser::factory()->create();
+    $this->staff = Fixtures::staff($this->tenant);
 });
 
 it('replays the stored response for the same key and body, without repeating the effect', function (): void {
@@ -46,7 +46,7 @@ it('refuses the same key with a different body', function (): void {
 
 it('scopes keys per actor', function (): void {
     $headers = ['Idempotency-Key' => 'shared-key-123'];
-    $other = StaffUser::factory()->create();
+    $other = Fixtures::staff($this->tenant);
 
     $this->actingAs($this->staff, 'staff')->postJson('/api/v1/_test/things', ['name' => 'a'], $headers)->assertOk();
     $this->actingAs($other, 'staff')->postJson('/api/v1/_test/things', ['name' => 'a'], $headers)->assertOk()->assertHeaderMissing('Idempotent-Replayed');

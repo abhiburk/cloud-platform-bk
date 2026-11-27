@@ -1,6 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 
-import { apiBaseUrl } from '@/app/config'
+import { apiBaseUrl, config } from '@/app/config'
 
 import { ApiProblem } from './problem'
 import type { paths } from './schema'
@@ -18,6 +18,11 @@ const conventions: Middleware = {
     if (!request.headers.has('X-Request-Id')) {
       request.headers.set('X-Request-Id', crypto.randomUUID())
     }
+    // Laravel's CSRF protection for the Sanctum session: echo the XSRF-TOKEN cookie on state-changing requests.
+    const xsrf = readCookie('XSRF-TOKEN')
+    if (xsrf && request.method !== 'GET' && request.method !== 'HEAD') {
+      request.headers.set('X-XSRF-TOKEN', xsrf)
+    }
     return request
   },
 }
@@ -33,6 +38,23 @@ export function createApiClient(fetchImpl: typeof fetch = (...args) => globalThi
 }
 
 export const api = createApiClient()
+
+function readCookie(name: string): string | null {
+  const match = document.cookie.split('; ').find((part) => part.startsWith(`${name}=`))
+  return match ? decodeURIComponent(match.slice(name.length + 1)) : null
+}
+
+/** Sets the XSRF-TOKEN cookie before the first state-changing request of a session (Sanctum SPA flow). */
+export async function ensureCsrfCookie(): Promise<void> {
+  if (readCookie('XSRF-TOKEN')) return
+  try {
+    await globalThis.fetch(`${config.apiOrigin || window.location.origin}/sanctum/csrf-cookie`, {
+      credentials: 'include',
+    })
+  } catch (cause) {
+    throw ApiProblem.network(cause)
+  }
+}
 
 /** One Idempotency-Key per user intent (create once, reuse for retries of that same action). */
 export function idempotencyKey(): string {
@@ -54,9 +76,10 @@ export async function unwrap<T>(
     throw ApiProblem.network(cause)
   }
 
-  if (!result.response.ok || result.data === undefined) {
+  if (!result.response.ok) {
     throw ApiProblem.fromResponse(result.response, result.error)
   }
 
-  return result.data
+  // A successful response without a body (204) has no data; its type says so.
+  return result.data as T
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Modules\Platform\Http\Middleware\ResolveTenantFromHost;
 use Modules\Shared\Http\Middleware\AssignRequestId;
 use Modules\Shared\Http\Middleware\EnforceIdempotency;
 use Modules\Shared\Http\Middleware\ForceJsonResponse;
@@ -19,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(AssignRequestId::class);
         $middleware->api(prepend: [ForceJsonResponse::class]);
+        // Tenant from the verified hostname, before any session, auth or tenant-owned query (docs/MULTI_TENANCY.md §3).
+        $middleware->web(prepend: [ResolveTenantFromHost::class]);
+        $middleware->api(prepend: [ResolveTenantFromHost::class]);
         $middleware->throttleApi();
         $middleware->alias(['idempotent' => EnforceIdempotency::class]);
         // Browser requests from the portal (SANCTUM_STATEFUL_DOMAINS) get session + CSRF on /api.

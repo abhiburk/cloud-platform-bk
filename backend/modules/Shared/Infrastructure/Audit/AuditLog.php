@@ -13,6 +13,7 @@ use LogicException;
  * Append-only audit record (docs/SECURITY.md §8). Updates and deletes are refused.
  *
  * @property string $id
+ * @property string|null $tenant_id
  * @property string $actor_type
  * @property string|null $actor_id
  * @property string $action

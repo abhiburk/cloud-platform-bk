@@ -23,7 +23,7 @@ flowchart TD
 | Reseller | A partner of the provider that manages its own customers | `resellers` (tenant-owned) |
 | Customer | An operational customer (company or person) that owns resources | `customers` (tenant-owned, optional `reseller_id`) |
 | Portal user | A person who signs in to the portal | `portal_users` (tenant-owned) |
-| Membership | A portal user's role in one customer or reseller | `memberships` |
+| Membership | A portal user's access to one customer (reseller memberships in Phase 6); the role is a spatie role with team = customer id | `memberships` (Identity) |
 | Provider account | The customer's account/domain/project on one connection (e.g. CloudStack account) | `provider_accounts` |
 
 ## 2. Why tenant-aware with one tenant [Recommended]
@@ -77,8 +77,12 @@ Separate tables, not one `users` table with a type flag: a portal account can ne
 the two have different lifecycles (staff are few, invited; portal users self-register when allowed).
 
 Permissions are fine-grained strings (`compute.instances.create`, `tickets.reply`) grouped into roles, managed with
-**`spatie/laravel-permission`** (decided 2026-11-28, Q-04): one guard per identity (`staff`, `portal`); portal roles are
-scoped per customer/reseller using the package's teams mode. Team-key design is fixed in Phase 2.
+**`spatie/laravel-permission`** (Q-04) in teams mode: one guard per identity (`staff`, `portal`); **team = tenant id**
+for staff roles, **team = customer id** for portal roles. Permissions and system roles are defined in code
+(`Modules\Identity\Domain\PermissionCatalog`) and synced by `cloud-platform:permissions:sync` (install and every release).
+All checks go through one `Authorizer` (registered as `Gate::before`): staff need an active account and the permission
+in their tenant; portal users need an active account, a membership in that customer, the permission in that customer,
+and — with an API token — the token ability. A portal user never passes a staff permission and vice versa.
 
 ## 6. Reseller hierarchy [Open Q-03]
 

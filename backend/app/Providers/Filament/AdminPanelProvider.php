@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\Login;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -19,10 +21,11 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Modules\Platform\Http\Middleware\ResolveTenantFromHost;
 
 /**
- * Provider Admin (ADR-0003): staff only, `staff` guard. Shell only in Phase 1;
- * modules add their resources under app/Filament from their own phases.
+ * Provider Admin (ADR-0003): staff of the hostname's tenant only (`staff` guard), MFA (TOTP) required,
+ * access needs the admin.access permission (StaffUser::canAccessPanel). Resources live under app/Filament.
  */
 final class AdminPanelProvider extends PanelProvider
 {
@@ -33,8 +36,9 @@ final class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->brandName('Cloud Platform')
-            ->login()
+            ->login(Login::class)
             ->authGuard('staff')
+            ->multiFactorAuthentication([AppAuthentication::make()->brandName('Cloud Platform')], isRequired: true)
             ->colors(['primary' => Color::Sky])
             ->sidebarCollapsibleOnDesktop()
             ->navigationItems([
@@ -51,6 +55,7 @@ final class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([Dashboard::class])
             ->middleware([
+                ResolveTenantFromHost::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
