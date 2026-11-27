@@ -64,7 +64,7 @@ final class ProblemDetailsRenderer
         $requestId = Context::get(AssignRequestId::CONTEXT_KEY);
 
         return $this->toProblem($exception)->toResponse(
-            config()->string('cloudplatform.errors.type_base_url'),
+            config()->string('cloud-platform.errors.type_base_url'),
             is_string($requestId) ? $requestId : null,
         );
     }

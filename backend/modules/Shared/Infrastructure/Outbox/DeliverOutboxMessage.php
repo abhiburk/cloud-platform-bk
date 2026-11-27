@@ -39,7 +39,7 @@ final class DeliverOutboxMessage implements ShouldQueue
         }
 
         /** @var array<string, class-string<OutboxHandler>> $handlers */
-        $handlers = config('cloudplatform.outbox.handlers', []);
+        $handlers = config('cloud-platform.outbox.handlers', []);
         $handlerClass = $handlers[$message->topic] ?? null;
 
         if ($handlerClass === null) {
@@ -73,7 +73,7 @@ final class DeliverOutboxMessage implements ShouldQueue
     private function recordFailure(OutboxMessage $message, string $error, bool $permanent): void
     {
         $attempts = $message->attempts + 1;
-        $exhausted = $attempts >= config()->integer('cloudplatform.outbox.max_attempts');
+        $exhausted = $attempts >= config()->integer('cloud-platform.outbox.max_attempts');
 
         $message->forceFill([
             'attempts' => $attempts,
@@ -86,8 +86,8 @@ final class DeliverOutboxMessage implements ShouldQueue
     /** Exponential backoff with ±10 % jitter, capped. */
     public static function backoffSeconds(int $attempts): int
     {
-        $base = config()->integer('cloudplatform.outbox.backoff_base_seconds');
-        $cap = config()->integer('cloudplatform.outbox.backoff_cap_seconds');
+        $base = config()->integer('cloud-platform.outbox.backoff_base_seconds');
+        $cap = config()->integer('cloud-platform.outbox.backoff_cap_seconds');
         $delay = min($cap, $base * 2 ** max(0, $attempts - 1));
         $jitter = (int) round($delay * 0.1);
 

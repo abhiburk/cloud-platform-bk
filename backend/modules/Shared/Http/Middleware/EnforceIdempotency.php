@@ -77,7 +77,7 @@ final readonly class EnforceIdempotency
 
         try {
             return $connection->transaction(function () use ($connection, $request, $next, $key, $scopeType, $scopeId): Response {
-                $seconds = max(1, config()->integer('cloudplatform.idempotency.lock_timeout_seconds'));
+                $seconds = max(1, config()->integer('cloud-platform.idempotency.lock_timeout_seconds'));
                 $connection->statement("SET LOCAL lock_timeout = '{$seconds}s'");
 
                 $hash = $this->requestHash($request);
@@ -128,7 +128,7 @@ final readonly class EnforceIdempotency
             [
                 (string) Str::uuid7(), $scopeType, $scopeId, $key,
                 $request->getMethod(), mb_substr('/'.ltrim($request->path(), '/'), 0, 512), $hash, 'processing',
-                $now->copy()->addHours(config()->integer('cloudplatform.idempotency.retention_hours')),
+                $now->copy()->addHours(config()->integer('cloud-platform.idempotency.retention_hours')),
                 $now,
             ],
         );

@@ -44,14 +44,14 @@ it('never exposes password hashes when a staff user is serialised', function ():
 });
 
 it('creates staff users from the CLI with validation and an audit entry', function (): void {
-    $this->artisan('cloudplatform:staff:create', ['--name' => 'Ann', '--email' => 'Ann@Example.com', '--password' => 'long-enough-password'])
+    $this->artisan('cloud-platform:staff:create', ['--name' => 'Ann', '--email' => 'Ann@Example.com', '--password' => 'long-enough-password'])
         ->assertSuccessful();
 
-    $this->artisan('cloudplatform:staff:create', ['--name' => 'Ann', '--email' => 'ann@example.com', '--password' => 'long-enough-password'])
+    $this->artisan('cloud-platform:staff:create', ['--name' => 'Ann', '--email' => 'ann@example.com', '--password' => 'long-enough-password'])
         ->expectsOutputToContain('already exists')
         ->assertFailed();
 
-    $this->artisan('cloudplatform:staff:create', ['--name' => 'Bob', '--email' => 'bob@example.com', '--password' => 'short'])
+    $this->artisan('cloud-platform:staff:create', ['--name' => 'Bob', '--email' => 'bob@example.com', '--password' => 'short'])
         ->assertFailed();
 
     expect(StaffUser::query()->count())->toBe(1)

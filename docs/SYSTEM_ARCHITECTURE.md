@@ -72,7 +72,7 @@ backend/
     Database/Migrations/             the module's own migrations
   modules/Shared/                    shared kernel: errors, request id, idempotency, outbox, inbox, audit, health
   app/                               glue only: Providers, Filament (Provider Admin)
-  config/cloudplatform.php           product settings; config/modules.php lists module providers
+  config/cloud-platform.php           product settings; config/modules.php lists module providers
   database/migrations/               framework tables only (queues, tokens)
   tests/Architecture, tests/Feature/<Module>, tests/Unit/<Module>
 ```

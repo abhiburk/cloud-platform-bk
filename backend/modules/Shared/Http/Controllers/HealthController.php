@@ -34,7 +34,7 @@ final readonly class HealthController
         $ready = true;
 
         /** @var list<class-string<HealthCheck>> $checks */
-        $checks = config('cloudplatform.health.checks', []);
+        $checks = config('cloud-platform.health.checks', []);
 
         foreach ($checks as $class) {
             $check = $this->container->make($class);

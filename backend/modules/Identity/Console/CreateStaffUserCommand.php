@@ -17,7 +17,7 @@ use function Laravel\Prompts\text;
 /** Creates a staff user for the Provider Admin (first owner during setup). */
 final class CreateStaffUserCommand extends Command
 {
-    protected $signature = 'cloudplatform:staff:create {--name=} {--email=} {--password= : Avoid in shared shells; prompted when omitted}';
+    protected $signature = 'cloud-platform:staff:create {--name=} {--email=} {--password= : Avoid in shared shells; prompted when omitted}';
 
     protected $description = 'Create a Provider Admin staff user';
 

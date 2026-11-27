@@ -7,7 +7,7 @@ parameters:
         - app
         - modules
         - bootstrap/app.php
-        - config/cloudplatform.php
+        - config/cloud-platform.php
         - config/modules.php
         - database
         - routes

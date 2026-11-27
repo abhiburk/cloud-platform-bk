@@ -33,6 +33,6 @@
         <env name="SESSION_DRIVER" value="array"/>
         <env name="REDIS_DB" value="6"/>
         <env name="REDIS_CACHE_DB" value="7"/>
-        <env name="REDIS_PREFIX" value="cloudplatform_test:"/>
+        <env name="REDIS_PREFIX" value="cloud-platform-test:"/>
     </php>
 </phpunit>

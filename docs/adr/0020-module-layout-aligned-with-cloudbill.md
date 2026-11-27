@@ -21,7 +21,7 @@ Adopt CloudBill's conventions (CloudBill ADR-0002):
 - Shared kernel is the module `modules/Shared`. `app/` holds glue only (providers, Filament).
 - Adapters live in the owning module's `Infrastructure/` (as CloudBill's payment gateways live in Payments).
 - Public surface of a module: `Contracts/` and `Domain/Events/`. Enforced by `tests/Architecture`.
-- Product config `config/cloudplatform.php`, commands `cloudplatform:*` (CloudBill: `config/cloudbill.php`, `cloudbill:*`).
+- Product config `config/cloud-platform.php`, commands `cloud-platform:*` (CloudBill: `config/cloudbill.php`, `cloudbill:*`).
 - Tests: `tests/Architecture`, `tests/Feature/<Module>`, `tests/Unit/<Module>`.
 - Docs: flat `docs/UPPER_SNAKE.md` plus `docs/adr/NNNN-*.md`, using CloudBill's document names where the topic matches.
 

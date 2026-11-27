@@ -20,14 +20,14 @@ use Modules\Shared\Infrastructure\Outbox\DeliverOutboxMessage;
  */
 final class RelayOutboxCommand extends Command
 {
-    protected $signature = 'cloudplatform:outbox:relay';
+    protected $signature = 'cloud-platform:outbox:relay';
 
     protected $description = 'Dispatch due outbox messages for delivery';
 
     public function handle(): int
     {
         $now = Date::now();
-        $leaseUntil = $now->copy()->addSeconds(config()->integer('cloudplatform.outbox.lease_seconds'));
+        $leaseUntil = $now->copy()->addSeconds(config()->integer('cloud-platform.outbox.lease_seconds'));
 
         /** @var list<string> $ids */
         $ids = DB::transaction(function () use ($now, $leaseUntil): array {
@@ -43,7 +43,7 @@ final class RelayOutboxCommand extends Command
                 })
                 ->orderBy('m.created_at')
                 ->orderBy('m.id')
-                ->limit(config()->integer('cloudplatform.outbox.batch_size'))
+                ->limit(config()->integer('cloud-platform.outbox.batch_size'))
                 ->lock('for update of m skip locked')
                 ->pluck('m.id')
                 ->all();
@@ -54,7 +54,7 @@ final class RelayOutboxCommand extends Command
         });
 
         foreach ($ids as $id) {
-            DeliverOutboxMessage::dispatch($id)->onQueue(config()->string('cloudplatform.outbox.queue'));
+            DeliverOutboxMessage::dispatch($id)->onQueue(config()->string('cloud-platform.outbox.queue'));
         }
 
         $this->line(sprintf('Dispatched %d outbox message(s).', count($ids)));

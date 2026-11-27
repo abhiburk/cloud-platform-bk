@@ -38,9 +38,9 @@ flowchart TB
 ## 3. Installation (Phase 23; minimal path in Phase 1)
 
 1. Prerequisites check script (Docker, ports, DNS, disk).
-2. `.env` from a template; environment validation command (`cloudplatform:preflight`) checks required values, DB/Redis
+2. `.env` from a template; environment validation command (`cloud-platform:preflight`) checks required values, DB/Redis
    reachability, keys present.
-3. `cloudplatform:install`: migrations, first tenant + primary domain, first staff owner (or a one-time web setup URL),
+3. `cloud-platform:install`: migrations, first tenant + primary domain, first staff owner (or a one-time web setup URL),
    licence activation (Phase 22), optional CloudBill connection, optional first provider connection.
 4. Post-install checklist in Provider Admin (like CloudBill's "Get started"): branding, email, catalog, CloudBill.
 
@@ -49,7 +49,7 @@ No complex installer before Phase 23 (C §20).
 ## 4. Upgrades
 
 - Versioned releases (SemVer); images tagged; changelog with upgrade notes.
-- Upgrade = pre-upgrade backup → pull images → `cloudplatform:preflight` → maintenance mode → migrate in a one-off container
+- Upgrade = pre-upgrade backup → pull images → `cloud-platform:preflight` → maintenance mode → migrate in a one-off container
   → start → health check → leave maintenance. Rollback = previous image + restore backup (migrations are forward-only
   in production unless documented reversible).
 - Migrations designed expand/contract so the previous version keeps working during the switch where feasible.
@@ -62,7 +62,7 @@ No complex installer before Phase 23 (C §20).
 | PostgreSQL | `pg_dump` (custom format) nightly + optional WAL archiving for PITR (Q-29) |
 | Files | `storage/` volume snapshot / sync |
 | Keys | `APP_KEY`, credential encryption key, licence document — **separately** and offline; without the credential key, provider credentials in a restore are unreadable |
-| Verification | `cloudplatform:backup:verify` restores into a scratch DB and runs checks; documented restore drill |
+| Verification | `cloud-platform:backup:verify` restores into a scratch DB and runs checks; documented restore drill |
 | Retention | Configurable (default 7 daily, 4 weekly) |
 | CloudBill | Backed up by CloudBill's own procedure (`cloud-bill/docs/BACKUP_AND_RESTORE.md`). After restoring either side, run reconciliation (billing resync + CloudBill inventory sync). |
 

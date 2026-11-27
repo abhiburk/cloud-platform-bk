@@ -30,7 +30,7 @@ final class RecordingHandler implements OutboxHandler
 beforeEach(function (): void {
     RecordingHandler::$delivered = [];
     RecordingHandler::$throw = null;
-    config(['cloudplatform.outbox.handlers' => ['test.topic' => RecordingHandler::class]]);
+    config(['cloud-platform.outbox.handlers' => ['test.topic' => RecordingHandler::class]]);
     $this->outbox = app(Outbox::class);
 });
 
@@ -45,8 +45,8 @@ it('relays due messages and leases them so they are not dispatched twice', funct
     Queue::fake();
     $this->outbox->record('test.topic', 'thing', '1', 'k1', []);
 
-    $this->artisan('cloudplatform:outbox:relay')->assertSuccessful();
-    $this->artisan('cloudplatform:outbox:relay')->assertSuccessful();
+    $this->artisan('cloud-platform:outbox:relay')->assertSuccessful();
+    $this->artisan('cloud-platform:outbox:relay')->assertSuccessful();
 
     Queue::assertPushed(DeliverOutboxMessage::class, 1);
 });
@@ -57,7 +57,7 @@ it('delivers messages of one aggregate in order, others in parallel', function (
     $this->outbox->record('test.topic', 'thing', '1', 'k2', []);
     $other = $this->outbox->record('test.topic', 'thing', '2', 'k3', []);
 
-    $this->artisan('cloudplatform:outbox:relay');
+    $this->artisan('cloud-platform:outbox:relay');
 
     Queue::assertPushed(DeliverOutboxMessage::class, 2);
     Queue::assertPushed(DeliverOutboxMessage::class, fn (DeliverOutboxMessage $job): bool => in_array($job->messageId, [$first->id, $other->id], true));
@@ -99,7 +99,7 @@ it('fails permanently on a permanent error, an unknown topic, or exhausted attem
     (new DeliverOutboxMessage($unknown->id))->handle(app());
 
     RecordingHandler::$throw = new RuntimeException('down');
-    config(['cloudplatform.outbox.max_attempts' => 2]);
+    config(['cloud-platform.outbox.max_attempts' => 2]);
     $exhausted = $this->outbox->record('test.topic', 'thing', '3', 'k3', []);
     (new DeliverOutboxMessage($exhausted->id))->handle(app());
     $exhausted->refresh()->forceFill(['next_attempt_at' => Date::now()])->save();

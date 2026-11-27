@@ -40,7 +40,7 @@ cp .env.example .env
 php artisan key:generate
 php artisan migrate
 herd link cloud-platform        # Herd serves top-level folders only, so link backend/ explicitly
-php artisan cloudplatform:staff:create  # name, email, password (min. 12 chars)
+php artisan cloud-platform:staff:create  # name, email, password (min. 12 chars)
 ```
 
 Keep these running in their own terminals while developing:

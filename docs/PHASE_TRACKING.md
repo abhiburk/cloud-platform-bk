@@ -62,7 +62,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | Backend | Laravel 13.44, PHP ^8.4.1; PostgreSQL (UTC sessions), Redis (DBs 3–5); CloudBill-style modules (`modules/Shared`, `modules/Identity`; ADR-0020) |
 | Shared kernel (P-2) | RFC 9457 errors, `X-Request-Id`, idempotency middleware, outbox + relay + delivery job, webhook inbox, append-only audit log with secret redaction |
 | API | `/api/v1` index, JSON-only errors, rate limit, Sanctum (tokens; SPA guard set in Phase 2), CORS off (same origin), Scramble docs at `/docs/api` |
-| Provider Admin | Filament 5 at `/admin`, `staff` guard, `staff_users`, `cloudplatform:staff:create`, login audited |
+| Provider Admin | Filament 5 at `/admin`, `staff` guard, `staff_users`, `cloud-platform:staff:create`, login audited |
 | Queues / scheduler | Horizon with the queues from reliability-architecture §3; scheduler heartbeat, outbox relay, Horizon snapshot, failed-job pruning |
 | Health | `/up` liveness; `/ready` checks database, Redis, Horizon, scheduler heartbeat (503 when any fails) |
 | Portal | Vue 3.5 + TS 5.9 + Vite 8 + Router 5 + Tailwind 4; typed client from OpenAPI, problem handling, central error banner, layout, 404 |

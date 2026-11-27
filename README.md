@@ -23,7 +23,7 @@ composer install
 cp .env.example .env && php artisan key:generate
 php artisan migrate
 herd link cloud-platform                 # → http://cloud-platform.test
-php artisan cloudplatform:staff:create           # first Provider Admin user
+php artisan cloud-platform:staff:create           # first Provider Admin user
 php artisan horizon                      # queue worker (own terminal)
 php artisan schedule:work                # scheduler (own terminal)
 
