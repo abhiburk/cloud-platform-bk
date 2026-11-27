@@ -1,0 +1,8 @@
+.DS_Store
+.idea/
+.vscode/
+*.log
+.env
+.env.*
+!.env.example
+# backend/ and frontend/ add their own .gitignore files in Phase 1

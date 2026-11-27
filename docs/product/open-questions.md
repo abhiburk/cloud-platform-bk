@@ -1,0 +1,53 @@
+# Open questions
+
+Every decision left open in Phase 0, in one list.
+
+**Decided 2026-11-28 by the owner:** every recommendation below is accepted, **except Q-04**, decided as
+`spatie/laravel-permission`. Where a recommendation says "decide in Phase N", that question is re-opened at that
+phase. CloudBill dependencies (Q-10, Q-16, Q-17) still need CloudBill's confirmation at the start of Phase 14 (P-5).
+★ = was needed before Phase 1.
+
+## Product and scope
+
+| ID | Question | Recommendation (accepted unless noted) | Needed by |
+|---|---|---|---|
+| Q-01 | Licensing control plane: separate vendor application, or a module of a Cloud Platform installation we run ourselves? The CloudBill handoff says CloudBill licence management is "in the Cloud Platform". | A **separate small application** (our vendor control plane) that licenses CMP, CloudBill and later Cloud AI. This repo contains only the licensing **client**. | Phase 22 (★ confirm direction now) |
+| Q-02 | SaaS multi-tenancy: is a hosted multi-tenant offering on the roadmap, and when? | Keep possible (tenant_id everywhere), do not build. No PostgreSQL RLS in v1. | Phase 2 |
+| Q-03 | Reseller depth: one level (provider → reseller → customer) or nested resellers? Reseller staff in portal or own Filament panel? | One level, reseller area in the Customer Portal. | Phase 6 |
+| Q-05 | Customer self sign-up in the portal, or provider-created accounts only? | Tenant setting; default off (provider creates/approves). | Phase 2 |
+| Q-06 | Projects/teams inside a customer (group resources, scope users)? | Not in v1; design memberships so a `project` level can be added. | Phase 6 |
+| Q-12 | Confirm scale targets (≤ 10 connections, ≤ 5,000 customers, ≤ 50,000 resources per installation). | As stated. | Phase 1 |
+| Q-13 | Can customers claim discovered resources themselves? | No in v1; admin-only adoption. | Phase 12 |
+| Q-14 | Resources billed today by a legacy system: migrate their billing into CloudBill how? | Import as `billable` with an agreed start date per batch; legacy stops billing from that date. Needs a cutover runbook. | Phase 12 |
+| Q-26 | Allow staff impersonation of portal users? | Yes, permission-gated, time-limited, fully audited. | Phase 2 |
+
+## Architecture and technology
+
+| ID | Question | Recommendation (accepted unless noted) | Needed by |
+|---|---|---|---|
+| Q-04 ★ | Permissions: `spatie/laravel-permission` or own small implementation? | **Decided: `spatie/laravel-permission`** for all roles and permissions (v8.5, supports Laravel 13). One guard per identity; teams mode for customer/reseller-scoped portal roles. | Phase 2 |
+| Q-07 | CloudStack tenancy mapping: one CloudStack **account** per customer (in a provider domain), or **projects**? | Account per customer under a per-tenant (or per-reseller) domain. | Phase 4 |
+| Q-08 | CloudStack Usage Server: may we assume it is enabled in provider installations? | Yes, required for billing usage; report "usage unsupported" on connections without it. | Phase 13 |
+| Q-09 | Supported CloudStack versions, and do we have a lab CloudStack for live tests? | Support current LTS (4.19/4.20 line, confirm) + one previous; lab instance needed by Phase 4. | Phase 4 |
+| Q-11 | For changes made outside the CMP, is the observed time acceptable as `occurred_at` for billing? | Yes with refinement from CloudStack events where available. | Phase 5/14 |
+| Q-19 | Reverse proxy: Caddy (automatic TLS for custom domains) or nginx + certbot? | Caddy. | Phase 1 (deploy), 16 |
+| Q-20 | Portal UI: Tailwind CSS + headless components (e.g. Reka UI), or a full component library (PrimeVue etc.)? | Tailwind + headless: easiest to theme per tenant. | Phase 1 |
+| Q-21 | Email template engine: Twig sandbox or Mustache-style? | Decide in Phase 17 after a sandbox security spike; leaning Twig sandbox. | Phase 17 |
+| Q-23 | Virus scanning of ticket attachments (ClamAV container)? | Optional hook, off by default. | Phase 18 |
+| Q-24 | Email-to-ticket (inbound email)? | Later than Phase 18. | Phase 18 |
+| Q-25 | Separate PostgreSQL role without UPDATE/DELETE on audit log? | Yes in production Compose. | Phase 1 |
+| Q-27 ★ | Credential encryption: dedicated key separate from `APP_KEY`; external vault later? | Dedicated key now, vault interface later. | Phase 3 |
+| Q-28 ★ | CI: GitHub Actions? Repository hosting: GitHub? Dependabot or Renovate? | GitHub + Actions + Dependabot. | Phase 1 |
+| Q-29 | Point-in-time recovery (WAL archiving) as standard or optional? | Optional, documented. | Phase 23 |
+| Q-30 | Metrics: Prometheus endpoint / OpenTelemetry? | Decide in Phase 19. | Phase 19 |
+
+## CloudBill dependencies
+
+| ID | Question | Recommendation (accepted unless noted) | Needed by |
+|---|---|---|---|
+| Q-10 | Wallet holds: who captures/releases, and does subscription invoicing consume the hold? | Confirm with CloudBill; until then `wallet_hold` mode is disabled. | Phase 14 |
+| Q-15 | Offering link: CMP stores the CloudBill offering code, or use CloudBill `/catalog/mappings`? | CMP stores the code (admin sees and validates it); mappings unused. | Phase 7 |
+| Q-16 | What CloudBill expects in `customer_reference`, how it resolves to a billing account, and how to look up a customer by `external_id` (`PUT /customers/by-external-id` in their docs is not in the OpenAPI). | Send CMP customer UUID; ask CloudBill to add/confirm a documented lookup. | Phase 14 |
+| Q-17 | How a billable resource binds to a subscription item; do usage-only offerings need a subscription? | Confirm against CloudBill before Phase 14 build (P-5). | Phase 14 |
+| Q-18 | `billing_account`-scope enforcement: which resource types are affected (all, or compute only)? | Configurable per tenant; default all billable resources. | Phase 15 |
+| Q-22 | Branding of CloudBill's customer emails: CMP pushes branding to CloudBill, or provider configures CloudBill separately? | Provider configures CloudBill separately in v1; automate later via CloudBill API. | Phase 17 |

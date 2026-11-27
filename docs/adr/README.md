@@ -1,0 +1,25 @@
+# Architectural Decision Records
+
+Format: Context → Decision → Consequences. Status `Proposed` until the owner approves; then `Accepted`. Superseding needs a new ADR.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-modular-monolith-with-business-modules.md) | Modular monolith with business modules | Accepted (2026-11-28) |
+| [0002](0002-one-repository-with-backend-and-frontend.md) | One repository with `backend/` and `frontend/` | Accepted (2026-11-27) |
+| [0003](0003-filament-provider-admin-and-same-origin-vue-customer-portal.md) | Filament Provider Admin and same-origin Vue Customer Portal | Accepted (2026-11-28) |
+| [0004](0004-one-provider-organisation-per-installation-tenant-aware-schema.md) | One provider organisation per installation, tenant-aware schema | Accepted (2026-11-28) |
+| [0005](0005-separate-staff-and-portal-identities.md) | Separate staff and portal identities | Accepted (2026-11-28) |
+| [0006](0006-capability-aware-provider-adapters-bound-per-connection.md) | Capability-aware provider adapters bound per connection | Accepted (2026-11-28) |
+| [0007](0007-resource-identity-and-three-independent-state-axes.md) | Resource identity and three independent state axes | Accepted (2026-11-28) |
+| [0008](0008-operations-as-tracked-asynchronous-state-machines.md) | Operations as tracked asynchronous state machines | Accepted (2026-11-28) |
+| [0009](0009-transactional-outbox-and-webhook-inbox.md) | Transactional outbox and webhook inbox | Accepted (2026-11-28) |
+| [0010](0010-billing-through-a-billingprovider-contract-with-a-cloudbill-adapter.md) | Billing through a BillingProvider contract with a CloudBill adapter | Accepted (2026-11-28) |
+| [0011](0011-configurable-billing-preauthorisation.md) | Configurable billing preauthorisation | Accepted (2026-11-28) |
+| [0012](0012-discovery-adoption-and-billing-decision-are-separate-steps.md) | Discovery, adoption and billing decision are separate steps | Accepted (2026-11-28) |
+| [0013](0013-usage-normalised-with-deterministic-event-ids.md) | Usage normalised with deterministic event ids | Accepted (2026-11-28) |
+| [0014](0014-white-label-through-verified-domain-resolution-and-runtime-configuration.md) | White-label through verified-domain resolution and runtime configuration | Accepted (2026-11-28) |
+| [0015](0015-sandboxed-email-templates-no-blade.md) | Sandboxed email templates, no Blade | Accepted (2026-11-28) |
+| [0016](0016-licensing-client-with-signed-entitlements-and-grace-period.md) | Licensing client with signed entitlements and grace period | Accepted (2026-11-28) |
+| [0017](0017-docker-compose-for-deployments-herd-locally.md) | Docker Compose for deployments, Herd locally | Accepted (2026-11-28) |
+| [0018](0018-api-conventions-aligned-with-cloudbill-openapi-via-scramble.md) | API conventions aligned with CloudBill; OpenAPI via Scramble | Accepted (2026-11-28) |
+| [0019](0019-cloud-ai-readiness-without-ai-code.md) | Cloud AI readiness without AI code | Accepted (2026-11-28) |
