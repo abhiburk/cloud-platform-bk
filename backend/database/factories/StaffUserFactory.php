@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Modules\Identity\Models\StaffUser;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Identity\Domain\Models\StaffUser;
 
 /** @extends Factory<StaffUser> */
 final class StaffUserFactory extends Factory

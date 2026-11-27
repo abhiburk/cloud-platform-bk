@@ -1,6 +1,6 @@
 # ADR-0001: Modular monolith with business modules
 
-- Status: Accepted (2026-11-28)
+- Status: Accepted (2026-11-28); module layout amended by [ADR-0020](0020-module-layout-aligned-with-cloudbill.md)
 - Date: 2026-11-27
 
 ## Context
@@ -9,7 +9,7 @@ The product spans many domains (connections, inventory, provisioning, billing in
 
 ## Decision
 
-One Laravel application in `backend/`, code grouped under `app/Modules/<Module>` with explicit contracts, events and actions; adapters under `app/Adapters`; shared kernel in `app/Support`. Module dependency rules are enforced by Pest architecture tests. Module list: [module-boundaries.md](../architecture/module-boundaries.md).
+One Laravel application in `backend/`, code grouped under `modules/<Module>` (namespace `Modules\\`) with explicit contracts, events and application services; adapters in the owning module's `Infrastructure/`; shared kernel in `modules/Shared` (layout per ADR-0020). Module dependency rules are enforced by Pest architecture tests. Module list: [MODULE_BOUNDARIES.md](../MODULE_BOUNDARIES.md).
 
 ## Consequences
 

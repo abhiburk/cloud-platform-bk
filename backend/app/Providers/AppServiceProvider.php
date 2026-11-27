@@ -4,25 +4,32 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Modules\Identity\Listeners\RecordStaffLogin;
-use App\Modules\Identity\Models\StaffUser;
-use App\Support\Outbox\RelayOutbox;
 use Carbon\CarbonImmutable;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecuritySchemes\HttpSecurityScheme;
-use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Modules\Identity\Domain\Models\StaffUser;
 
+/** Application glue only: registers modules and framework-wide defaults. Business logic belongs in modules. */
 final class AppServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        /** @var list<class-string<ServiceProvider>> $modules */
+        $modules = config('modules.providers', []);
+
+        foreach ($modules as $module) {
+            $this->app->register($module);
+        }
+    }
+
     public function boot(): void
     {
         Date::use(CarbonImmutable::class);
@@ -33,12 +40,6 @@ final class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(120)->by(is_scalar($id) ? 'user:'.$id : 'ip:'.$request->ip());
         });
-
-        Event::listen(Login::class, RecordStaffLogin::class);
-
-        if ($this->app->runningInConsole()) {
-            $this->commands([RelayOutbox::class]);
-        }
 
         // API docs (/docs/api) outside `local`: signed-in staff only.
         Gate::define('viewApiDocs', static fn ($user = null): bool => $user instanceof StaffUser);

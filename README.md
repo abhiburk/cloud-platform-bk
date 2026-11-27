@@ -14,7 +14,7 @@ Rules for contributors (human or AI): [`CLAUDE.md`](CLAUDE.md).
 
 ## Quick start (local, Herd + DBngin)
 
-Full guide: [`docs/development/local-setup.md`](docs/development/local-setup.md).
+Full guide: [`docs/LOCAL_DEVELOPMENT.md`](docs/LOCAL_DEVELOPMENT.md).
 
 ```sh
 # backend
@@ -23,7 +23,7 @@ composer install
 cp .env.example .env && php artisan key:generate
 php artisan migrate
 herd link cloud-platform                 # → http://cloud-platform.test
-php artisan cloud:staff:create           # first Provider Admin user
+php artisan cloudplatform:staff:create           # first Provider Admin user
 php artisan horizon                      # queue worker (own terminal)
 php artisan schedule:work                # scheduler (own terminal)
 

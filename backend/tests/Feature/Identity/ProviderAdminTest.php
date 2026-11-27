@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Modules\Identity\Models\StaffUser;
-use App\Support\Audit\AuditLog;
 use Filament\Auth\Pages\Login;
 use Livewire\Livewire;
+use Modules\Identity\Domain\Models\StaffUser;
+use Modules\Shared\Infrastructure\Audit\AuditLog;
 
 it('sends guests to the admin login page', function (): void {
     $this->get('/admin')->assertRedirect('/admin/login');
@@ -44,14 +44,14 @@ it('never exposes password hashes when a staff user is serialised', function ():
 });
 
 it('creates staff users from the CLI with validation and an audit entry', function (): void {
-    $this->artisan('cloud:staff:create', ['--name' => 'Ann', '--email' => 'Ann@Example.com', '--password' => 'long-enough-password'])
+    $this->artisan('cloudplatform:staff:create', ['--name' => 'Ann', '--email' => 'Ann@Example.com', '--password' => 'long-enough-password'])
         ->assertSuccessful();
 
-    $this->artisan('cloud:staff:create', ['--name' => 'Ann', '--email' => 'ann@example.com', '--password' => 'long-enough-password'])
+    $this->artisan('cloudplatform:staff:create', ['--name' => 'Ann', '--email' => 'ann@example.com', '--password' => 'long-enough-password'])
         ->expectsOutputToContain('already exists')
         ->assertFailed();
 
-    $this->artisan('cloud:staff:create', ['--name' => 'Bob', '--email' => 'bob@example.com', '--password' => 'short'])
+    $this->artisan('cloudplatform:staff:create', ['--name' => 'Bob', '--email' => 'bob@example.com', '--password' => 'short'])
         ->assertFailed();
 
     expect(StaffUser::query()->count())->toBe(1)

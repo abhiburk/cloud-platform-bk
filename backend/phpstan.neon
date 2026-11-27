@@ -5,8 +5,10 @@ parameters:
     level: max
     paths:
         - app
+        - modules
         - bootstrap/app.php
-        - config/cloud.php
+        - config/cloudplatform.php
+        - config/modules.php
         - database
         - routes
     tmpDir: storage/framework/cache/phpstan

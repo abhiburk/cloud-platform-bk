@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Modules\Identity\Models\StaffUser;
+use Modules\Identity\Domain\Models\StaffUser;
 
 /*
 | Identities (ADR-0005): `staff` = Provider Admin. Phase 2 adds the `portal` guard (portal_users),

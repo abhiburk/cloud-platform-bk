@@ -9,7 +9,7 @@ Multiple connections, including several of one type, must be isolated; providers
 
 ## Decision
 
-Core depends on `ProviderAdapter` plus capability interfaces; `ProviderRegistry::for($connection)` returns an adapter bound to that connection. Capabilities with constraints are detected per connection and cached. Typed exceptions distinguish retryable, permanent and outcome-unknown failures. Per-connection rate limiting and circuit breaker. Details: [provider-adapter-architecture.md](../architecture/provider-adapter-architecture.md).
+Core depends on `ProviderAdapter` plus capability interfaces; `ProviderRegistry::for($connection)` returns an adapter bound to that connection. Capabilities with constraints are detected per connection and cached. Typed exceptions distinguish retryable, permanent and outcome-unknown failures. Per-connection rate limiting and circuit breaker. Details: [PROVIDER_ADAPTERS.md](../PROVIDER_ADAPTERS.md).
 
 ## Consequences
 

@@ -2,24 +2,19 @@
 
 declare(strict_types=1);
 
-use App\Support\Http\Middleware\AssignRequestId;
-use App\Support\Http\Middleware\ForceJsonResponse;
-use App\Support\Http\Problems\ProblemDetailsRenderer;
-use App\Support\Idempotency\EnforceIdempotency;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Support\Facades\Route;
+use Modules\Shared\Http\Middleware\AssignRequestId;
+use Modules\Shared\Http\Middleware\EnforceIdempotency;
+use Modules\Shared\Http\Middleware\ForceJsonResponse;
+use Modules\Shared\Http\Problems\ProblemDetailsRenderer;
 
 return Application::configure(basePath: dirname(__DIR__))
+    // Module routes (API, health) are loaded by each module's service provider (config/modules.php).
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
-        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
-        then: static function (): void {
-            // Health probes: no session, cookies or CSRF.
-            Route::group([], base_path('routes/health.php'));
-        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(AssignRequestId::class);

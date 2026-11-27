@@ -1,5 +1,5 @@
 /**
- * RFC 9457 problem returned by the API (docs/architecture/api-standards.md §3).
+ * RFC 9457 problem returned by the API (docs/API_STANDARDS.md §3).
  * Every failed API call is turned into an ApiProblem, so views handle one error shape.
  */
 export interface FieldError {

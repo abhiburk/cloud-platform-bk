@@ -9,7 +9,7 @@ C §11: dedicated adapter, generic interface, no financial logic in CMP, no inve
 
 ## Decision
 
-Modules depend on billing interfaces; `Adapters/Billing/CloudBill` is the only implementation, using a client generated from CloudBill's OpenAPI document. Explicit link tables map customers, billing accounts, subscriptions and resources. Writes via outbox; portal reads pass through with authorisation. Details: [cloudbill-integration.md](../architecture/cloudbill-integration.md).
+Modules depend on billing interfaces; `modules/Billing/Infrastructure/CloudBill` is the only implementation, using a client generated from CloudBill's OpenAPI document. Explicit link tables map customers, billing accounts, subscriptions and resources. Writes via outbox; portal reads pass through with authorisation. Details: [CLOUDBILL_INTEGRATION.md](../CLOUDBILL_INTEGRATION.md).
 
 ## Consequences
 

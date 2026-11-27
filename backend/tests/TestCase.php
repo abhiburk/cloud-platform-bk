@@ -12,7 +12,7 @@ abstract class TestCase extends BaseTestCase
 {
     /**
      * Refuses to run against any database that is not a *_testing database, so RefreshDatabase can
-     * never wipe the development database (testing-strategy.md §1).
+     * never wipe the development database (docs/TESTING_STRATEGY.md §1).
      */
     public function createApplication(): Application
     {

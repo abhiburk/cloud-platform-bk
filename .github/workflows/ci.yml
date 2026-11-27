@@ -142,7 +142,12 @@ jobs:
 
       - name: Logs on failure
         if: failure()
-        run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --tail=200
+        run: |
+          docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps -a
+          docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --tail=200
+          # Also as an annotation, readable without opening the raw log.
+          summary=$( { docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps -a --format '{{.Service}} {{.State}} {{.Status}}'; docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --no-color --tail=15 app worker scheduler web 2>&1; } | tail -60 | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+          echo "::error title=Docker stack logs::${summary}"
 
       - name: Stop
         if: always()

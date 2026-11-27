@@ -199,7 +199,7 @@ return [
     */
 
     'defaults' => [
-        // Queues from docs/architecture/reliability-architecture.md §3, highest priority first.
+        // Queues from docs/RELIABILITY.md §3, highest priority first.
         'supervisor-1' => [
             'connection' => 'redis',
             'queue' => ['provisioning', 'billing', 'sync', 'notifications', 'webhooks', 'default'],

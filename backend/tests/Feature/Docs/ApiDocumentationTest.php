@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Modules\Identity\Models\StaffUser;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as Router;
+use Modules\Identity\Domain\Models\StaffUser;
 
 /*
-| Every /api/v1 route must appear in the OpenAPI document (api-standards.md §9): an endpoint the generator
+| Every /api/v1 route must appear in the OpenAPI document (docs/API_STANDARDS.md §9): an endpoint the generator
 | cannot document fails here, so the docs and the portal's generated types stay complete.
 */
 
