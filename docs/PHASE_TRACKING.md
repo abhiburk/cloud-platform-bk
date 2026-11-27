@@ -8,7 +8,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 0 | Architecture and technical design | ✅ done | Approved 2026-11-28: ADRs 0001–0019 accepted, [open questions](OPEN_QUESTIONS.md) decided (Q-04 → spatie/laravel-permission), roadmap refinements P-1…P-7 approved. No application code. |
 | 1 | Project foundation | ✅ done | CI green on `main` incl. Docker smoke test (2026-11-28). Structure aligned with CloudBill (ADR-0020). |
 | 2 | Tenancy, identity and access control | 🔵 in review | Implemented 2026-11-28 (see Phase 2 section). Local checks green; GitHub CI paused during development, Docker smoke test not re-run since the first-owner licence fix. |
-| 3 | Multi-provider connection framework | ⬜ | |
+| 3 | Multi-provider connection framework | 🔵 in review | Implemented 2026-11-28 (see Phase 3 section). No provider type installed until Phase 4. |
 | 4 | Apache CloudStack adapter and API client | ⬜ | Needs lab CloudStack (Q-09) |
 | 5 | Infrastructure discovery and inventory | ⬜ | |
 | 6 | Customer and reseller management | ⬜ | |
@@ -88,3 +88,18 @@ SPA guard, MFA, roles (spatie/laravel-permission).
 | Tests | 85 backend (tenant resolution, fail-closed scope, cross-tenant/-customer, tokens, roles, MFA, admin access, install, licence), 11 frontend |
 
 Not in Phase 2: portal MFA, password reset, email invitations, resellers, staff MFA reset, custom roles.
+
+## Phase 3 — multi-provider connection framework (2026-11-28)
+
+| Area | Delivered |
+|---|---|
+| Module | `ProviderConnections` (layer 3): `provider_connections`, `connection_capabilities`, `connection_health_checks` |
+| Contracts | `ProviderAdapter` + capability interfaces (discovery, compute, storage, networking, usage, async operations), `ProviderAdapters` registry, 25 provider-neutral DTOs/enums, `Capability` enum tied to interfaces |
+| Errors | `ProviderUnavailable`, `ProviderAuthFailed`, `ProviderRejected`, `ProviderNotFound`, `OutcomeUnknown`, `CapabilityNotSupported` (422) |
+| Registry | Config-driven provider types; adapter per connection with its own settings |
+| Credentials | Own AES-256-GCM key, rotation + re-encrypt command, never serialised / logged / audited |
+| Health | Per-connection checks (scheduled + on change), circuit breaker (degraded → unreachable), auth_failed, history |
+| Admin | Provider connections screen (dynamic credential/setting fields, test now, rotate credentials, disable/enable, capabilities, health history); `connections.view` / `connections.manage` |
+| Tests | 124 backend (incl. 38 new): multiple same-type connections, isolation, credentials, health, capabilities, admin, provider-independence architecture test |
+
+Not in Phase 3: CloudStack (Phase 4), regions/zones tables (Phase 5), per-connection rate limiting (Phase 4), manual capability narrowing.

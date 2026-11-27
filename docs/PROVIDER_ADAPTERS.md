@@ -27,40 +27,40 @@ erDiagram
 Customer-facing **locations** ("Mumbai") are a Catalog concept that points to one zone; customers never see
 connection names unless the provider wants them to.
 
-## 2. Adapter contracts
+## 2. Adapter contracts (implemented in Phase 3)
 
-The core speaks to providers only through PHP interfaces in `Modules\ProviderConnections\Contracts`. An adapter is
-resolved **per connection**: `ProviderRegistry::for($connection)` returns an adapter instance bound to that
-connection's endpoint, credentials and config.
+Everything public lives in `Modules\ProviderConnections\Contracts` (provider-neutral; an architecture test keeps
+provider names out of every module except an adapter's own `Infrastructure/<Provider>/` folder).
 
-```php
-interface ProviderAdapter                     // every adapter
-{
-    public function type(): string;                               // 'cloudstack'
-    public function configSchema(): array;                         // validates connection config + credentials
-    public function testConnection(): ConnectionTestResult;        // auth, reachability, version
-    public function detectCapabilities(): CapabilitySet;
-    public function health(): HealthReport;
-}
+| Contract | Methods | Capabilities |
+|---|---|---|
+| `ProviderAdapter` (every adapter) | `__construct(ConnectionSettings)`, static `definition()` (label, credential and setting fields with validation rules), `testConnection()`, `detectCapabilities()` | — |
+| `DiscoversInfrastructure` | `regions()`, `zones()`, `resources(ResourceType, cursor)` | `discovery.topology`, `discovery.resources` |
+| `ManagesCompute` | create / start / stop / reboot / resize / destroy instance | `compute.instances`, `compute.resize` |
+| `ManagesStorage` | create / attach / detach / resize / destroy volume, create / delete snapshot | `storage.volumes`, `storage.snapshots` |
+| `ManagesNetworking` | create / delete network, allocate / release public IP, create / delete firewall rule | `network.networks`, `network.public_ips`, `network.firewall` |
+| `ReportsUsage` | `usage(UsageWindow, cursor)` → `UsageRecord`s (quantities as decimal strings) | `usage.records` |
+| `TracksOperations` | `operationStatus(providerJobRef)` | `operations.async` |
+| `ProviderAdapters` (registry, the only entry point for other modules) | `types()`, `forConnection(id)`, `withCapability(id, Capability, interface)` | — |
 
-// Capability interfaces — an adapter implements only what its provider can do.
-interface DiscoversTopology   { regions(); zones(); }
-interface DiscoversResources  { listResources(ResourceType $type, ?Cursor $c): ResourcePage; }
-interface ManagesAccounts     { ensureAccount(AccountSpec $s): ProviderAccountRef; }
-interface ManagesInstances    { create(InstanceSpec $s): OperationHandle; start(...); stop(...); reboot(...); resize(...); destroy(...); }
-interface ManagesVolumes      { ... }   interface ManagesSnapshots { ... }   interface ManagesNetworks { ... }
-interface ManagesPublicIps    { ... }   interface ManagesFirewall  { ... }   interface ManagesTemplates { ... }
-interface ProvidesConsole     { consoleUrl(...): ConsoleSession; }
-interface ReportsUsage        { usageSince(UsageWindow $w, ?Cursor $c): UsagePage; }
-interface TracksOperations    { poll(OperationHandle $h): OperationStatus; }   // for async providers
-```
-
-Shapes of method arguments/results are provider-neutral DTOs (final, readonly classes) — never arrays of CloudStack
-fields. Adapter-specific extras travel in a typed `providerAttributes` bag for display/diagnostics only.
-
-Signatures above are illustrative; exact contracts are designed in Phase 3 (framework) and Phase 4 (CloudStack).
+- **Registry**: `config('cloud-platform.providers')` maps provider type → adapter class (empty until Phase 4).
+  `forConnection()` builds a new adapter with that connection's own `ConnectionSettings` (endpoint, decrypted
+  credentials, settings) — connections of one type never share state.
+- **Changing calls** return an `OperationHandle`: `completed()` or `pending(providerJobRef)` to poll through
+  `TracksOperations` until `OperationState::isFinal()`.
+- **DTOs** (`Contracts\Data`): `ConnectionSettings`, `ProviderDefinition`, `FieldDefinition`, `ConnectionTestResult`,
+  `CapabilitySet`/`CapabilityState`, `RegionData`, `ZoneData`, `ResourceType`, `ResourceState`, `DiscoveredResource`,
+  `ResourcePage`, `InstanceSpec`, `ResizeSpec`, `VolumeSpec`, `SnapshotSpec`, `NetworkSpec`, `PublicIpSpec`,
+  `FirewallRuleSpec`, `OperationHandle`, `OperationState`, `OperationStatus`, `UsageWindow`, `UsageRecord`, `UsagePage`.
+  Provider-specific choices travel as `providerOptions` (scalars) that the core never interprets.
+- Accounts (`ManagesAccounts`) and console access arrive with the phases that need them (6 and 8).
 
 ## 3. Capabilities, not lowest common denominator
+
+A capability counts as supported only if the adapter reports it **and** implements its interface; every capability
+is stored per connection (`connection_capabilities`, supported or not, with constraints) at each healthy check.
+`withCapability()` refuses unsupported capabilities and disabled connections with `422 capability_not_supported`.
+
 
 - `CapabilitySet` lists capabilities with **constraints**, e.g. `instances.resize: {live: false, requires_stopped: true}`,
   `volumes.attach: {max_per_instance: 6}`, `networks.vpc: supported=false`.
@@ -80,6 +80,13 @@ Signatures above are illustrative; exact contracts are designed in Phase 3 (fram
 | `CapabilityNotSupported` | Not available on this connection | 422 to caller |
 
 ## 5. Failure isolation per connection
+
+Implemented in Phase 3: every enabled connection gets its own health check every 5 minutes (`CheckConnectionHealth`
+job on the `sync` queue, carrying only the connection id) and on every change. Status: `pending` → `active`; a
+failure → `degraded`; 3 consecutive failures → `unreachable` (circuit open: `acceptsWork()` false); rejected
+credentials → `auth_failed`; staff → `disabled`. History in `connection_health_checks` (30 days). Unexpected errors
+are logged, never shown (they may contain secrets). Per-connection rate limiting arrives with the HTTP client (Phase 4).
+
 
 - Separate Horizon queue tags per connection and a Redis rate limiter per connection (configurable requests/second).
 - **Circuit breaker** per connection: after N consecutive `ProviderUnavailable`, pause that connection's jobs for a

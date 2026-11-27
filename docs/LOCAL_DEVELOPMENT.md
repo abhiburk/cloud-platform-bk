@@ -38,6 +38,8 @@ cd backend
 composer install
 cp .env.example .env
 php artisan key:generate
+# provider-credentials key (separate from APP_KEY): put the output in CLOUD_PLATFORM_CREDENTIALS_KEY
+php artisan cloud-platform:credentials:key
 php artisan migrate
 herd link cloud-platform        # Herd serves top-level folders only, so link backend/ explicitly
 php artisan cloud-platform:install   # provider tenant on cloud-platform.test, first owner (prompts)

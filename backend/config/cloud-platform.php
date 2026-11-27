@@ -36,6 +36,21 @@ return [
         'queue' => 'default',
     ],
 
+    // Installed provider types: type => adapter class implementing ProviderConnections\Contracts\ProviderAdapter.
+    // Empty until Phase 4 adds CloudStack; tests register a fake adapter (docs/PROVIDER_ADAPTERS.md §2).
+    'providers' => [],
+
+    'credentials' => [
+        // Separate from APP_KEY (docs/SECURITY.md §5). Generate: php artisan cloud-platform:credentials:key
+        'key' => env('CLOUD_PLATFORM_CREDENTIALS_KEY', ''),
+        'previous_keys' => env('CLOUD_PLATFORM_CREDENTIALS_PREVIOUS_KEYS', ''),
+    ],
+
+    'connections' => [
+        // Consecutive failed health checks after which a connection is unreachable (circuit open).
+        'unreachable_after' => 3,
+    ],
+
     'licensing' => [
         // "development" = everything allowed (never in production). Anything else = unlicensed until Phase 22.
         'driver' => env('CLOUD_PLATFORM_LICENSING_DRIVER', 'unlicensed'),

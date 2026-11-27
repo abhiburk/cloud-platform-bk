@@ -26,6 +26,8 @@ final class PermissionCatalog
         'portal_users.manage' => 'Add and disable portal users, grant and revoke memberships',
         'customers.view' => 'See all customers',
         'customers.manage' => 'Add, change and suspend customers',
+        'connections.view' => 'See provider connections, their capabilities and health',
+        'connections.manage' => 'Add and change provider connections, rotate credentials, disable/enable',
     ];
 
     /** @var array<string, string> */
@@ -37,11 +39,11 @@ final class PermissionCatalog
 
     /** @var array<string, list<string>> staff role => permissions */
     public const STAFF_ROLES = [
-        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage'],
-        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage'],
-        'operator' => ['admin.access', 'portal_users.view', 'customers.view'],
+        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage'],
+        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage'],
+        'operator' => ['admin.access', 'portal_users.view', 'customers.view', 'connections.view'],
         'support_agent' => ['admin.access', 'portal_users.view', 'customers.view'],
-        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view'],
+        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view', 'connections.view'],
     ];
 
     /** @var array<string, list<string>> portal role => permissions within one customer */

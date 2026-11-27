@@ -30,6 +30,23 @@ final class Scalar
         return $strings;
     }
 
+    /**
+     * The string-keyed entries of an array (e.g. a form's nested data); anything else becomes [].
+     *
+     * @return array<string, mixed>
+     */
+    public static function map(mixed $value): array
+    {
+        $map = [];
+        foreach (is_array($value) ? $value : [] as $key => $item) {
+            if (is_string($key)) {
+                $map[$key] = $item;
+            }
+        }
+
+        return $map;
+    }
+
     public static function nullableString(mixed $value): ?string
     {
         return is_scalar($value) && (string) $value !== '' ? (string) $value : null;

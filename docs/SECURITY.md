@@ -48,9 +48,11 @@ audited as "staff X as user Y" (Q-26: allowed at all?).
 
 ## 5. Secrets and provider credentials
 
-- Provider credentials, SMTP passwords, CloudBill API key, webhook secrets: Eloquent `encrypted` casts (AES-256-GCM,
-  Laravel encrypter) with a **dedicated key** separate from `APP_KEY` (Q-27 confirms), so session-key rotation and
-  credential-key rotation are independent. Key rotation supported via previous-keys list + re-encrypt command.
+- Provider credentials (Phase 3), later SMTP passwords, CloudBill API key, webhook secrets: AES-256-GCM with a
+  **dedicated key** `CLOUD_PLATFORM_CREDENTIALS_KEY`, separate from `APP_KEY` (Q-27), so the two rotate independently
+  and a leaked `APP_KEY` alone reveals nothing. Generate with `cloud-platform:credentials:key`; rotate by setting the new
+  key, listing the old one in `CLOUD_PLATFORM_CREDENTIALS_PREVIOUS_KEYS`, running `cloud-platform:credentials:reencrypt`,
+  then removing the old key.
 - Credentials never serialised: hidden attributes, excluded from API resources, logs, exceptions, audit diffs and
   queue payloads (jobs carry the connection id, not the secret). Tests assert this.
 - Never sent to the portal. Admin UI shows "set / last changed", never the value; changing requires re-entry.

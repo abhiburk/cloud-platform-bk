@@ -6,6 +6,7 @@ use Modules\Customers\CustomersServiceProvider;
 use Modules\Identity\IdentityServiceProvider;
 use Modules\Licensing\LicensingServiceProvider;
 use Modules\Platform\PlatformServiceProvider;
+use Modules\ProviderConnections\ProviderConnectionsServiceProvider;
 use Modules\Shared\SharedServiceProvider;
 
 /*
@@ -20,6 +21,7 @@ return [
         LicensingServiceProvider::class,    // layer 2
         CustomersServiceProvider::class,    // layer 2
         IdentityServiceProvider::class,     // layer 3
+        ProviderConnectionsServiceProvider::class, // layer 3
     ],
 
 ];

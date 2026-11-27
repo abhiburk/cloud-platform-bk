@@ -61,7 +61,7 @@ No complex installer before Phase 23 (C §20).
 |---|---|
 | PostgreSQL | `pg_dump` (custom format) nightly + optional WAL archiving for PITR (Q-29) |
 | Files | `storage/` volume snapshot / sync |
-| Keys | `APP_KEY`, credential encryption key, licence document — **separately** and offline; without the credential key, provider credentials in a restore are unreadable |
+| Keys | `APP_KEY`, `CLOUD_PLATFORM_CREDENTIALS_KEY`, licence document — **separately** and offline; without the credential key, provider credentials in a restore are unreadable |
 | Verification | `cloud-platform:backup:verify` restores into a scratch DB and runs checks; documented restore drill |
 | Retention | Configurable (default 7 daily, 4 weekly) |
 | CloudBill | Backed up by CloudBill's own procedure (`cloud-bill/docs/BACKUP_AND_RESTORE.md`). After restoring either side, run reconciliation (billing resync + CloudBill inventory sync). |
