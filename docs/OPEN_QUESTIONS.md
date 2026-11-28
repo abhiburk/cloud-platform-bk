@@ -46,7 +46,7 @@ phase. CloudBill dependencies (Q-10, Q-16, Q-17) still need CloudBill's confirma
 | ID | Question | Recommendation (accepted unless noted) | Needed by |
 |---|---|---|---|
 | Q-10 | Wallet holds: who captures/releases, and does subscription invoicing consume the hold? | Confirm with CloudBill; until then `wallet_hold` mode is disabled. | Phase 14 |
-| Q-15 | Offering link: CMP stores the CloudBill offering code, or use CloudBill `/catalog/mappings`? | CMP stores the code (admin sees and validates it); mappings unused. | Phase 7 |
+| Q-15 | Offering link: CMP stores the CloudBill offering code, or use CloudBill `/catalog/mappings`? | Implemented (Phase 7): CMP stores service + offering codes on the technical offering; verified against CloudBill in Phase 14. | Phase 7 ✅ |
 | Q-16 | What CloudBill expects in `customer_reference`, how it resolves to a billing account, and how to look up a customer by `external_id` (`PUT /customers/by-external-id` in their docs is not in the OpenAPI). | Send CMP customer UUID; ask CloudBill to add/confirm a documented lookup. | Phase 14 |
 | Q-17 | How a billable resource binds to a subscription item; do usage-only offerings need a subscription? | Confirm against CloudBill before Phase 14 build (P-5). | Phase 14 |
 | Q-18 | `billing_account`-scope enforcement: which resource types are affected (all, or compute only)? | Configurable per tenant; default all billable resources. | Phase 15 |

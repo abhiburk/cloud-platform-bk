@@ -172,6 +172,98 @@
                 }
             }
         },
+        "/catalog/locations": {
+            "get": {
+                "operationId": "v1.catalog.locations",
+                "description": "Locations where at least one offering can currently be ordered.",
+                "summary": "List locations",
+                "tags": [
+                    "Catalog"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `LocationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/LocationResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/catalog/offerings": {
+            "get": {
+                "operationId": "v1.catalog.offerings",
+                "description": "Published offerings that can currently be provisioned, optionally for one location (`location`) or category.",
+                "summary": "List offerings",
+                "tags": [
+                    "Catalog"
+                ],
+                "parameters": [
+                    {
+                        "name": "location",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/OfferingCategory"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `OfferingResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/OfferingResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/customers/{customer}/contacts": {
             "get": {
                 "operationId": "v1.customers.contacts.index",
@@ -972,6 +1064,38 @@
                 ],
                 "title": "CustomerResource"
             },
+            "LocationResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "object": {
+                        "type": "string",
+                        "const": "location"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "object",
+                    "code",
+                    "name",
+                    "description"
+                ],
+                "title": "LocationResource"
+            },
             "LoginRequest": {
                 "type": "object",
                 "properties": {
@@ -1025,6 +1149,102 @@
                     "reseller_memberships"
                 ],
                 "title": "MeResource"
+            },
+            "OfferingCategory": {
+                "type": "string",
+                "description": "What an offering provides, which capability it needs and which provider item realises it.\n",
+                "enum": [
+                    "compute",
+                    "storage",
+                    "public_ip",
+                    "network",
+                    "vpc"
+                ],
+                "title": "OfferingCategory"
+            },
+            "OfferingResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "object": {
+                        "type": "string",
+                        "const": "offering"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "category": {
+                        "type": "string",
+                        "enum": [
+                            "compute",
+                            "storage",
+                            "public_ip",
+                            "network",
+                            "vpc"
+                        ]
+                    },
+                    "specification": {
+                        "type": "object",
+                        "properties": {
+                            "cpu_cores": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "memory_mb": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "root_disk_gb": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "volume_size_gb": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "cpu_cores",
+                            "memory_mb",
+                            "root_disk_gb",
+                            "volume_size_gb"
+                        ]
+                    },
+                    "location_ids": {
+                        "type": "array",
+                        "items": {}
+                    }
+                },
+                "required": [
+                    "id",
+                    "object",
+                    "code",
+                    "name",
+                    "description",
+                    "category",
+                    "specification",
+                    "location_ids"
+                ],
+                "title": "OfferingResource"
             },
             "ResellerResource": {
                 "type": "object",

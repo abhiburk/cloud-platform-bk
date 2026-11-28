@@ -105,7 +105,7 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
 
     public function inventoryKinds(): array
     {
-        return [InventoryKind::Region, InventoryKind::Zone, InventoryKind::Host, InventoryKind::Domain, InventoryKind::Template];
+        return [InventoryKind::Region, InventoryKind::Zone, InventoryKind::Host, InventoryKind::Domain, InventoryKind::NetworkOffering, InventoryKind::ComputeOffering, InventoryKind::DiskOffering, InventoryKind::Template];
     }
 
     public function inventory(InventoryKind $kind, ?string $cursor = null): InventoryPage

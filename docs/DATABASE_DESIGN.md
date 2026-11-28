@@ -101,7 +101,7 @@ erDiagram
 | ProviderConnections | `provider_connections`, `connection_capabilities`, `connection_health_checks` (regions and zones are inventory items, ADR-0021) |
 | Inventory | Phase 5 (ADR-0021): `inventory_items` (all infrastructure kinds, per connection), `inventory_sync_runs`, `inventory_sync_states`. Phase 6: `provider_accounts` (customer ↔ discovered account per connection). Later: `resources` |
 | Customers | `customers` (profile, status, `reseller_id`), `resellers`, `customer_contacts` |
-| Catalog | `technical_offerings`, `locations`, `offering_availability`, `templates` (images) |
+| Catalog | Phase 7: `locations` (→ inventory zone), `technical_offerings` (category, spec, CloudBill codes), `offering_availabilities` (→ location, provider item of the same connection, validation). Images/templates per location: Phase 8 |
 | Orchestration | `orders`, `order_items`, `operations`, `operation_events` |
 | Automation | `schedules`, `lifecycle_policies` |
 | Import | `import_batches`, `import_batch_items` |

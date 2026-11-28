@@ -32,6 +32,8 @@ final class PermissionCatalog
         'inventory.sync' => 'Start an inventory synchronisation',
         'resellers.view' => 'See resellers and their customers',
         'resellers.manage' => 'Add and change resellers, assign customers to resellers',
+        'catalog.view' => 'See locations and technical offerings',
+        'catalog.manage' => 'Define locations and technical offerings, publish and retire them',
     ];
 
     /** @var array<string, string> */
@@ -47,11 +49,11 @@ final class PermissionCatalog
 
     /** @var array<string, list<string>> staff role => permissions */
     public const STAFF_ROLES = [
-        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage'],
-        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage'],
-        'operator' => ['admin.access', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'inventory.sync', 'resellers.view'],
-        'support_agent' => ['admin.access', 'portal_users.view', 'customers.view', 'resellers.view'],
-        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'resellers.view'],
+        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage', 'catalog.view', 'catalog.manage'],
+        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage', 'catalog.view', 'catalog.manage'],
+        'operator' => ['admin.access', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'inventory.sync', 'resellers.view', 'catalog.view', 'catalog.manage'],
+        'support_agent' => ['admin.access', 'portal_users.view', 'customers.view', 'resellers.view', 'catalog.view'],
+        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'resellers.view', 'catalog.view'],
     ];
 
     /** @var array<string, list<string>> portal role => permissions within one customer (team = customer id) */

@@ -64,6 +64,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List locations
+         * @description Locations where at least one offering can currently be ordered.
+         */
+        get: operations["v1.catalog.locations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/offerings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List offerings
+         * @description Published offerings that can currently be provisioned, optionally for one location (`location`) or category.
+         */
+        get: operations["v1.catalog.offerings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers/{customer}/contacts": {
         parameters: {
             query?: never;
@@ -277,6 +317,15 @@ export interface components {
             reseller_id: string | null;
             created_at: string;
         };
+        /** LocationResource */
+        LocationResource: {
+            id: string;
+            /** @constant */
+            object: "location";
+            code: string;
+            name: string;
+            description: string | null;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Format: email */
@@ -292,6 +341,30 @@ export interface components {
             email: string;
             memberships: unknown[];
             reseller_memberships: unknown[];
+        };
+        /**
+         * OfferingCategory
+         * @description What an offering provides, which capability it needs and which provider item realises it.
+         * @enum {string}
+         */
+        OfferingCategory: "compute" | "storage" | "public_ip" | "network" | "vpc";
+        /** OfferingResource */
+        OfferingResource: {
+            id: string;
+            /** @constant */
+            object: "offering";
+            code: string;
+            name: string;
+            description: string | null;
+            /** @enum {string} */
+            category: "compute" | "storage" | "public_ip" | "network" | "vpc";
+            specification: {
+                cpu_cores: number | null;
+                memory_mb: number | null;
+                root_disk_gb: number | null;
+                volume_size_gb: number | null;
+            };
+            location_ids: unknown[];
         };
         /** ResellerResource */
         ResellerResource: {
@@ -468,6 +541,56 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.catalog.locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `LocationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LocationResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.catalog.offerings": {
+        parameters: {
+            query?: {
+                location?: string;
+                category?: components["schemas"]["OfferingCategory"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `OfferingResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OfferingResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.customers.contacts.index": {

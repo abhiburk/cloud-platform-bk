@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Modules\Catalog\CatalogServiceProvider;
 use Modules\Customers\CustomersServiceProvider;
 use Modules\Identity\IdentityServiceProvider;
 use Modules\Inventory\InventoryServiceProvider;
@@ -24,6 +25,7 @@ return [
         IdentityServiceProvider::class,     // layer 3
         ProviderConnectionsServiceProvider::class, // layer 3
         InventoryServiceProvider::class,    // layer 4
+        CatalogServiceProvider::class,      // layer 5
     ],
 
 ];

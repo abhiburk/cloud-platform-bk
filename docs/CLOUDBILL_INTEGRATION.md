@@ -66,8 +66,9 @@ billing yet (e.g. non-billable internal customer).
 
 ## 4. Catalog and prices [Confirmed ownership]
 
-- CMP technical offering = what is built (template, vCPU, RAM, disk, zone availability). CloudBill offering = what it
-  costs. One technical offering links to one CloudBill offering code (Q-15: or use CloudBill `/catalog/mappings`).
+- CMP technical offering = what is built (category, vCPU, RAM, disk, size; available per location). CloudBill offering
+  = what it costs. Implemented in Phase 7: each technical offering stores `billing_service_code` and
+  `billing_offering_code` (CloudBill's code format, Q-15). Phase 14 verifies them against `GET /catalog/offerings`.
 - Prices shown in the portal come from CloudBill: `POST /pricing/quotes` (not stored by CloudBill) or
   `POST /subscriptions/preview`. We display returned decimal strings and currency verbatim. No arithmetic on money
   in the CMP, not even totals of a basket — ask CloudBill for the quote of the whole basket.

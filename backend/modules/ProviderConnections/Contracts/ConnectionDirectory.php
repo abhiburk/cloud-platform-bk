@@ -18,4 +18,7 @@ interface ConnectionDirectory
      * @return list<ConnectionSummary>
      */
     public function allEnabled(): array;
+
+    /** Whether the connection (current tenant) currently supports a capability, as last detected. */
+    public function supports(string $connectionId, Capability $capability): bool;
 }

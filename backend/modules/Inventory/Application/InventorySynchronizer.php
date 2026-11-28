@@ -8,6 +8,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Inventory\Domain\Events\InventorySynchronized;
 use Modules\Inventory\Domain\Models\InventoryItem;
 use Modules\Inventory\Domain\Models\InventorySyncRun;
 use Modules\Inventory\Domain\Models\InventorySyncState;
@@ -217,6 +218,11 @@ final readonly class InventorySynchronizer
                 'consecutive_failures' => $status === 'succeeded' ? 0 : $state->consecutive_failures + 1,
                 'next_retry_at' => $retryAt,
             ])->save();
+
+            if ($status !== 'failed') {
+                // After commit: listeners (e.g. the catalog) re-check what depends on this inventory.
+                DB::afterCommit(static fn () => event(new InventorySynchronized($run->tenant_id, $run->connection_id, $status)));
+            }
 
             return $run;
         });

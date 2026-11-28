@@ -12,7 +12,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 4 | Apache CloudStack adapter and API client | 🔵 in review | Implemented 2026-11-28 (see Phase 4 section); mocked HTTP only, live lab still needed (Q-09) |
 | 5 | Infrastructure discovery and inventory | 🔵 in review | Implemented 2026-11-28 (see Phase 5 section) |
 | 6 | Customer and reseller management | 🔵 in review | Implemented 2026-11-28 (see Phase 6 section) |
-| 7 | Infrastructure catalog and technical offerings | ⬜ | |
+| 7 | Infrastructure catalog and technical offerings | 🔵 in review | Implemented 2026-11-28 (see Phase 7 section) |
 | 8 | Compute management | ⬜ | Starts with the operation framework (P-1) |
 | 9 | Storage and networking | ⬜ | |
 | 10 | Provisioning and order orchestration | ⬜ | |
@@ -144,3 +144,16 @@ Not in Phase 5: customer resources (VMs, volumes, IPs) — Phase 12; manual reco
 
 Not in Phase 6: customer/reseller self-service user invitations (needs email, Phase 17/21), CloudBill customer link (Phase 14).
 Layer change: Licensing moved to layer 1 (it depends on Shared only; Customers uses its gate).
+
+## Phase 7 — infrastructure catalog and technical offerings (2026-11-28)
+
+| Area | Delivered |
+|---|---|
+| Catalog module (layer 5) | `locations` (one discovered zone each, same connection, DB-enforced), `technical_offerings` (compute: vCPU/RAM/root disk; storage: size; public IP; network; VPC; status draft/published/retired; CloudBill service/offering codes), `offering_availabilities` (location + provider item of the location's connection) |
+| Validation | Per availability, against its connection: location active, connection enabled, capability supported (new `network.vpc`), zone present, provider item of the right kind/zone, present and available, spec match (or customizable); re-run on change and after every inventory sync (`InventorySynchronized` event) |
+| Advertising | Published offerings only at active locations with a valid availability on a connection that accepts work; `GET /api/v1/catalog/locations`, `/catalog/offerings` (no prices, no provider internals) |
+| Admin | Locations (connection → zone), Technical offerings (category-specific spec, CloudBill codes, publish/retire, Availability tab with provider item, validation results, re-check); `catalog.view` / `catalog.manage` |
+| Tests | 219 backend (16 new) |
+
+CloudStack offerings validate as "does not support compute.instances" until the Phase 8 adapter implements compute
+(by design: never advertise what cannot be provisioned). Images/templates per location arrive with Phase 8.

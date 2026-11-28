@@ -19,6 +19,7 @@ enum Capability: string
     case NetworkNetworks = 'network.networks';
     case NetworkPublicIps = 'network.public_ips';
     case NetworkFirewall = 'network.firewall';
+    case NetworkVpc = 'network.vpc';
     case UsageRecords = 'usage.records';
     case AsyncOperations = 'operations.async';
 
@@ -30,7 +31,7 @@ enum Capability: string
             self::DiscoveryResources => DiscoversResources::class,
             self::ComputeInstances, self::ComputeResize => ManagesCompute::class,
             self::StorageVolumes, self::StorageSnapshots => ManagesStorage::class,
-            self::NetworkNetworks, self::NetworkPublicIps, self::NetworkFirewall => ManagesNetworking::class,
+            self::NetworkNetworks, self::NetworkPublicIps, self::NetworkFirewall, self::NetworkVpc => ManagesNetworking::class,
             self::UsageRecords => ReportsUsage::class,
             self::AsyncOperations => TracksOperations::class,
         };

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\ProviderConnections\Infrastructure;
 
+use Modules\ProviderConnections\Contracts\Capability;
 use Modules\ProviderConnections\Contracts\ConnectionDirectory;
 use Modules\ProviderConnections\Contracts\Data\ConnectionSummary;
 use Modules\ProviderConnections\Domain\ConnectionStatus;
+use Modules\ProviderConnections\Domain\Models\ConnectionCapability;
 use Modules\ProviderConnections\Domain\Models\ProviderConnection;
 
 final class EloquentConnectionDirectory implements ConnectionDirectory
@@ -25,6 +27,11 @@ final class EloquentConnectionDirectory implements ConnectionDirectory
             ->orderBy('id')->get()
             ->map(static fn (ProviderConnection $connection): ConnectionSummary => self::summary($connection))
             ->all());
+    }
+
+    public function supports(string $connectionId, Capability $capability): bool
+    {
+        return ConnectionCapability::query()->where('connection_id', $connectionId)->where('capability', $capability->value)->where('supported', true)->exists();
     }
 
     private static function summary(ProviderConnection $connection): ConnectionSummary
