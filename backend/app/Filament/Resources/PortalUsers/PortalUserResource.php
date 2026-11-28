@@ -8,6 +8,7 @@ use App\Filament\Resources\PortalUsers\Pages\CreatePortalUser;
 use App\Filament\Resources\PortalUsers\Pages\EditPortalUser;
 use App\Filament\Resources\PortalUsers\Pages\ListPortalUsers;
 use App\Filament\Resources\PortalUsers\RelationManagers\MembershipsRelationManager;
+use App\Filament\Resources\PortalUsers\RelationManagers\ResellerAccessRelationManager;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -64,7 +65,7 @@ final class PortalUserResource extends Resource
 
     public static function getRelations(): array
     {
-        return [MembershipsRelationManager::class];
+        return [MembershipsRelationManager::class, ResellerAccessRelationManager::class];
     }
 
     public static function getPages(): array

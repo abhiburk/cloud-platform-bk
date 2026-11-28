@@ -61,6 +61,12 @@ final class PortalUser extends Authenticatable
         return $this->hasMany(Membership::class);
     }
 
+    /** @return HasMany<ResellerMembership, $this> */
+    public function resellerMemberships(): HasMany
+    {
+        return $this->hasMany(ResellerMembership::class);
+    }
+
     protected static function newFactory(): PortalUserFactory
     {
         return PortalUserFactory::new();

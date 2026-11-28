@@ -28,7 +28,7 @@ it('signs a portal user in with a session, case-insensitively, and audits it', f
         ->assertJsonPath('data.email', 'pat@example.com')
         ->assertJsonPath('data.memberships.0.customer_id', $customer->id)
         ->assertJsonPath('data.memberships.0.roles', ['customer_member'])
-        ->assertJsonPath('data.memberships.0.permissions', ['customer.view']);
+        ->assertJsonPath('data.memberships.0.permissions', ['customer.view', 'members.view']);
 
     $this->assertAuthenticatedAs($user, 'portal');
     expect(AuditLog::query()->where('action', 'portal_user.login')->where('actor_id', $user->id)->exists())->toBeTrue();

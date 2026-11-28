@@ -26,6 +26,12 @@ final readonly class Audit
      */
     public function record(string $action, ?Model $subject = null, array $changes = [], ?Authenticatable $actor = null): AuditLog
     {
+        return $this->write($action, $subject?->getMorphClass(), self::id($subject?->getKey()), $changes, $actor);
+    }
+
+    /** @param  array<string, mixed>  $changes */
+    private function write(string $action, ?string $subjectType, ?string $subjectId, array $changes, ?Authenticatable $actor): AuditLog
+    {
         $actor ??= $this->request->user();
         $requestId = Context::get(AssignRequestId::CONTEXT_KEY);
 
@@ -39,8 +45,8 @@ final readonly class Audit
             },
             'actor_id' => self::id($actor?->getAuthIdentifier()),
             'action' => $action,
-            'subject_type' => $subject?->getMorphClass(),
-            'subject_id' => self::id($subject?->getKey()),
+            'subject_type' => $subjectType,
+            'subject_id' => $subjectId,
             'changes' => $changes === [] ? null : self::redact($changes),
             'ip' => app()->runningInConsole() ? null : $this->request->ip(),
             'user_agent' => app()->runningInConsole() ? null : Str::limit((string) $this->request->userAgent(), 509),
@@ -51,6 +57,17 @@ final readonly class Audit
     private static function id(mixed $value): ?string
     {
         return is_scalar($value) ? (string) $value : null;
+    }
+
+    /**
+     * Audits against a subject known only by type and id (e.g. Identity auditing a membership on a customer,
+     * without depending on the Customers model). $subjectType is the subject's morph alias.
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    public function recordFor(string $subjectType, string $subjectId, string $action, array $changes = [], ?Authenticatable $actor = null): AuditLog
+    {
+        return $this->write($action, $subjectType, $subjectId, $changes, $actor);
     }
 
     /**

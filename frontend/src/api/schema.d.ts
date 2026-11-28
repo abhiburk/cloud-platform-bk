@@ -64,6 +64,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customers/{customer}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List contacts */
+        get: operations["v1.customers.contacts.index"];
+        put?: never;
+        /** Add a contact */
+        post: operations["v1.customers.contacts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customer}/contacts/{contact}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a contact */
+        delete: operations["v1.customers.contacts.destroy"];
+        options?: never;
+        head?: never;
+        /** Update a contact */
+        patch: operations["v1.customers.contacts.update"];
+        trace?: never;
+    };
     "/customers": {
         parameters: {
             query?: never;
@@ -73,7 +109,7 @@ export interface paths {
         };
         /**
          * List my customers
-         * @description Customers the signed-in user belongs to, oldest first. Cursor-paginated (`limit`, `cursor`).
+         * @description Customers the signed-in user belongs to, directly or through their reseller. Cursor-paginated (`limit`, `cursor`).
          */
         get: operations["v1.customers.index"];
         put?: never;
@@ -91,17 +127,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get a customer
-         * @description Only customers the signed-in user belongs to, with a role that allows viewing it.
-         */
+        /** Get a customer */
         get: operations["v1.customers.show"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update a customer's profile
+         * @description Needs the customer.update permission in that customer. Reference, status and reseller are managed by the provider.
+         */
+        patch: operations["v1.customers.update"];
         trace?: never;
     };
     "/me": {
@@ -116,6 +153,26 @@ export interface paths {
          * @description The user, the customers they belong to, and their roles and permissions in each.
          */
         get: operations["v1.me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customer}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a customer's users
+         * @description Direct members of the customer and their roles. Needs members.view in that customer.
+         */
+        get: operations["v1.customers.members.index"];
         put?: never;
         post?: never;
         delete?: never;
@@ -144,17 +201,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/resellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List my resellers */
+        get: operations["v1.resellers.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resellers/{reseller}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a reseller */
+        get: operations["v1.resellers.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ContactRequest */
+        ContactRequest: {
+            name: string;
+            /** Format: email */
+            email?: string | null;
+            phone?: string | null;
+            /** @enum {string} */
+            role: "primary" | "technical" | "operations" | "other";
+            is_primary?: boolean;
+        };
+        /** ContactResource */
+        ContactResource: {
+            id: string;
+            /** @constant */
+            object: "contact";
+            name: string;
+            email: string | null;
+            phone: string | null;
+            role: string;
+            is_primary: boolean;
+        };
         /** CustomerResource */
         CustomerResource: {
             id: string;
             /** @constant */
             object: "customer";
             name: string;
+            type: string;
+            legal_name: string | null;
+            reference: string | null;
             status: string;
+            email: string | null;
+            phone: string | null;
+            country_code: string | null;
+            website: string | null;
+            reseller_id: string | null;
             created_at: string;
         };
         /** LoginRequest */
@@ -171,6 +291,33 @@ export interface components {
             name: string;
             email: string;
             memberships: unknown[];
+            reseller_memberships: unknown[];
+        };
+        /** ResellerResource */
+        ResellerResource: {
+            id: string;
+            /** @constant */
+            object: "reseller";
+            name: string;
+            status: string;
+            email: string | null;
+            phone: string | null;
+        };
+        /**
+         * UpdateCustomerRequest
+         * @description Profile fields a customer may change itself (reference, status and reseller stay with the provider).
+         */
+        UpdateCustomerRequest: {
+            name?: string;
+            /** @enum {string} */
+            type?: "company" | "individual";
+            legal_name?: string | null;
+            /** Format: email */
+            email?: string | null;
+            phone?: string | null;
+            country_code?: string | null;
+            /** Format: uri */
+            website?: string | null;
         };
     };
     responses: {
@@ -323,6 +470,114 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.customers.contacts.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ContactResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContactResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.customers.contacts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRequest"];
+            };
+        };
+        responses: {
+            /** @description `ContactResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContactResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.customers.contacts.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+                contact: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.customers.contacts.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+                contact: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRequest"];
+            };
+        };
+        responses: {
+            /** @description `ContactResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContactResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.customers.index": {
         parameters: {
             query?: never;
@@ -372,7 +627,51 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.customers.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description `CustomerResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.me": {
@@ -398,6 +697,53 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.customers.members.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @constant */
+                            object: "member";
+                            name: string;
+                            email: string;
+                            roles: string[];
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "v1.portal.config": {
         parameters: {
             query?: never;
@@ -421,6 +767,55 @@ export interface operations {
                     };
                 };
             };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.resellers.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ResellerResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ResellerResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.resellers.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reseller: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ResellerResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ResellerResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };

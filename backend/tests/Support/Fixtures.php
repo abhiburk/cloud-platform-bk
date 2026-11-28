@@ -6,7 +6,9 @@ namespace Tests\Support;
 
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
+use Modules\Customers\Application\Resellers;
 use Modules\Customers\Domain\Models\Customer;
+use Modules\Customers\Domain\Models\Reseller;
 use Modules\Identity\Application\Authorizer;
 use Modules\Identity\Application\PermissionSync;
 use Modules\Identity\Application\PortalUsers;
@@ -70,8 +72,30 @@ final class Fixtures
         });
     }
 
-    public static function customer(Tenant $tenant, string $name = 'Customer'): Customer
+    public static function customer(Tenant $tenant, string $name = 'Customer', ?string $resellerId = null): Customer
     {
-        return self::as($tenant, static fn (): Customer => Customer::factory()->create(['name' => $name]));
+        return self::as($tenant, static function () use ($name, $resellerId): Customer {
+            $customer = Customer::factory()->make(['name' => $name]);
+            $customer->reseller_id = $resellerId;
+            $customer->save();
+
+            return $customer;
+        });
+    }
+
+    public static function reseller(Tenant $tenant, string $name = 'Reseller'): Reseller
+    {
+        return self::as($tenant, static fn () => app(Resellers::class)->create(['name' => $name]));
+    }
+
+    /** A portal user working for a reseller. */
+    public static function resellerUser(Tenant $tenant, string $resellerId, string $role = 'reseller_admin', array $attributes = []): PortalUser
+    {
+        return self::as($tenant, static function () use ($resellerId, $role, $attributes): PortalUser {
+            $user = PortalUser::factory()->create($attributes);
+            app(PortalUsers::class)->grantReseller($user, $resellerId, $role);
+
+            return $user->refresh();
+        });
     }
 }

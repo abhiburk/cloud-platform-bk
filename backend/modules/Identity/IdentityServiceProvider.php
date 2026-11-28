@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Sanctum\Sanctum;
 use Modules\Customers\Contracts\CustomerAccess;
 use Modules\Customers\Contracts\CustomerScoped;
+use Modules\Customers\Contracts\ResellerScoped;
 use Modules\Identity\Application\Authorizer;
 use Modules\Identity\Application\Policies\PortalUserPolicy;
 use Modules\Identity\Application\Policies\StaffUserPolicy;
@@ -54,6 +55,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
             return match (true) {
                 $staffPermission && $user instanceof StaffUser => $authorizer->staffCan($user, $ability),
                 $portalPermission && $user instanceof PortalUser && $scope instanceof CustomerScoped => $authorizer->portalCan($user, $ability, $scope->customerId()),
+                $portalPermission && $user instanceof PortalUser && $scope instanceof ResellerScoped => $authorizer->resellerCan($user, $ability, $scope->resellerId()),
                 default => false,
             };
         });

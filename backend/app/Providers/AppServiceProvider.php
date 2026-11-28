@@ -15,7 +15,13 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Modules\Customers\Domain\Models\Customer;
+use Modules\Customers\Domain\Models\Reseller;
+use Modules\Identity\Domain\Models\Membership;
+use Modules\Identity\Domain\Models\ResellerMembership;
 use Modules\Identity\Domain\Models\StaffUser;
+use Modules\Inventory\Domain\Models\ProviderAccount;
+use Modules\Shared\Infrastructure\Audit\AuditLog;
 
 /** Application glue only: registers modules and framework-wide defaults. Business logic belongs in modules. */
 final class AppServiceProvider extends ServiceProvider
@@ -40,6 +46,13 @@ final class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(120)->by(is_scalar($id) ? 'user:'.$id : 'ip:'.$request->ip());
         });
+
+        // Provider Admin glue: relations across modules, defined here so the modules keep their boundaries.
+        Customer::resolveRelationUsing('memberships', static fn (Customer $customer) => $customer->hasMany(Membership::class));
+        Customer::resolveRelationUsing('providerAccounts', static fn (Customer $customer) => $customer->hasMany(ProviderAccount::class));
+        Customer::resolveRelationUsing('history', static fn (Customer $customer) => $customer->hasMany(AuditLog::class, 'subject_id')->where('subject_type', 'customer'));
+        Reseller::resolveRelationUsing('memberships', static fn (Reseller $reseller) => $reseller->hasMany(ResellerMembership::class));
+        Reseller::resolveRelationUsing('history', static fn (Reseller $reseller) => $reseller->hasMany(AuditLog::class, 'subject_id')->where('subject_type', 'reseller'));
 
         // API docs (/docs/api) outside `local`: signed-in staff only.
         Gate::define('viewApiDocs', static fn ($user = null): bool => $user instanceof StaffUser && $user->can('admin.access'));

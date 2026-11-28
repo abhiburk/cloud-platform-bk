@@ -19,7 +19,7 @@ return [
     'providers' => [
         SharedServiceProvider::class,       // layer 0
         PlatformServiceProvider::class,     // layer 1
-        LicensingServiceProvider::class,    // layer 2
+        LicensingServiceProvider::class,    // layer 1
         CustomersServiceProvider::class,    // layer 2
         IdentityServiceProvider::class,     // layer 3
         ProviderConnectionsServiceProvider::class, // layer 3

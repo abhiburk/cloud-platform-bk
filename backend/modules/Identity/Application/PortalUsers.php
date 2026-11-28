@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Identity\Domain\Models\Membership;
 use Modules\Identity\Domain\Models\PortalUser;
+use Modules\Identity\Domain\Models\ResellerMembership;
 use Modules\Identity\Domain\PermissionCatalog;
 use Modules\Licensing\Contracts\Entitlements;
 use Modules\Shared\Infrastructure\Audit\Audit;
@@ -66,6 +67,7 @@ final readonly class PortalUsers
             $membership = Membership::query()->firstOrCreate(['portal_user_id' => $user->id, 'customer_id' => $customerId]);
             $this->authorizer->inTeam($user, $customerId, static fn () => $user->syncRoles([$role]));
             $this->audit->record('membership.granted', $user, ['customer_id' => $customerId, 'role' => $role]);
+            $this->audit->recordFor('customer', $customerId, 'customer.member_granted', ['portal_user_id' => $user->id, 'email' => $user->email, 'role' => $role]);
 
             return $membership;
         });
@@ -77,6 +79,32 @@ final readonly class PortalUsers
             Membership::query()->where('portal_user_id', $user->id)->where('customer_id', $customerId)->delete();
             $this->authorizer->inTeam($user, $customerId, static fn () => $user->syncRoles([]));
             $this->audit->record('membership.revoked', $user, ['customer_id' => $customerId]);
+            $this->audit->recordFor('customer', $customerId, 'customer.member_revoked', ['portal_user_id' => $user->id, 'email' => $user->email]);
+        });
+    }
+
+    /** Grants (or changes) the user's role at a reseller of the same tenant (DB-enforced). */
+    public function grantReseller(PortalUser $user, string $resellerId, string $role): ResellerMembership
+    {
+        if (! array_key_exists($role, PermissionCatalog::RESELLER_ROLES)) {
+            throw ValidationException::withMessages(['role' => 'Unknown reseller role.']);
+        }
+
+        return DB::transaction(function () use ($user, $resellerId, $role): ResellerMembership {
+            $membership = ResellerMembership::query()->firstOrCreate(['portal_user_id' => $user->id, 'reseller_id' => $resellerId]);
+            $this->authorizer->inTeam($user, $resellerId, static fn () => $user->syncRoles([$role]));
+            $this->audit->recordFor('reseller', $resellerId, 'reseller.member_granted', ['portal_user_id' => $user->id, 'email' => $user->email, 'role' => $role]);
+
+            return $membership;
+        });
+    }
+
+    public function revokeReseller(PortalUser $user, string $resellerId): void
+    {
+        DB::transaction(function () use ($user, $resellerId): void {
+            ResellerMembership::query()->where('portal_user_id', $user->id)->where('reseller_id', $resellerId)->delete();
+            $this->authorizer->inTeam($user, $resellerId, static fn () => $user->syncRoles([]));
+            $this->audit->recordFor('reseller', $resellerId, 'reseller.member_revoked', ['portal_user_id' => $user->id, 'email' => $user->email]);
         });
     }
 }

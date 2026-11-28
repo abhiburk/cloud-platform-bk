@@ -19,7 +19,7 @@ final readonly class PermissionSync
     {
         DB::transaction(function (): void {
             $this->syncGuard(PermissionCatalog::STAFF_GUARD, PermissionCatalog::STAFF_PERMISSIONS, PermissionCatalog::STAFF_ROLES);
-            $this->syncGuard(PermissionCatalog::PORTAL_GUARD, PermissionCatalog::PORTAL_PERMISSIONS, PermissionCatalog::PORTAL_ROLES);
+            $this->syncGuard(PermissionCatalog::PORTAL_GUARD, PermissionCatalog::PORTAL_PERMISSIONS, [...PermissionCatalog::PORTAL_ROLES, ...PermissionCatalog::RESELLER_ROLES]);
         });
 
         $this->registrar->forgetCachedPermissions();

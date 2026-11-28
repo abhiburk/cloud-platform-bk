@@ -6,8 +6,10 @@ namespace Modules\Identity\Application;
 
 use Illuminate\Database\Eloquent\Model;
 use Laravel\Sanctum\PersonalAccessToken;
+use Modules\Customers\Contracts\CustomerDirectory;
 use Modules\Identity\Domain\Models\Membership;
 use Modules\Identity\Domain\Models\PortalUser;
+use Modules\Identity\Domain\Models\ResellerMembership;
 use Modules\Identity\Domain\Models\StaffUser;
 use Modules\Identity\Domain\PermissionCatalog;
 use Modules\Shared\Domain\Scalar;
@@ -18,12 +20,13 @@ use Spatie\Permission\PermissionRegistrar;
  * policies, Filament and API controllers all end here.
  *
  *  - Staff: active, and a role in their own tenant grants the permission.
- *  - Portal: active, a membership in that customer, a role *in that customer* grants it, and — when the request
- *    uses an API token — the token's abilities include it (a token never exceeds its user).
+ *  - Portal: active; the customer not closed (suspended = read-only); a role *in that customer* (direct membership),
+ *    or a reseller role when the user's active reseller owns the customer; with an API token, the token's abilities
+ *    must include it too (a token never exceeds its user).
  */
 final readonly class Authorizer
 {
-    public function __construct(private PermissionRegistrar $registrar) {}
+    public function __construct(private PermissionRegistrar $registrar, private CustomerDirectory $customers) {}
 
     public function staffCan(StaffUser $user, string $permission): bool
     {
@@ -36,20 +39,54 @@ final readonly class Authorizer
 
     public function portalCan(PortalUser $user, string $permission, string $customerId): bool
     {
-        if ($user->status !== PortalUser::STATUS_ACTIVE || ! PermissionCatalog::isPortalPermission($permission)) {
+        if ($user->status !== PortalUser::STATUS_ACTIVE || ! PermissionCatalog::isPortalPermission($permission) || ! $this->tokenAllows($user, $permission)) {
             return false;
         }
 
-        if (! Membership::query()->where('portal_user_id', $user->id)->where('customer_id', $customerId)->exists()) {
+        $ownership = $this->customers->ownership($customerId);
+        if ($ownership === null || $ownership->isClosed()) {
+            return false; // closed customers are out of reach for everyone in the portal
+        }
+        if (! $ownership->isActive() && ! str_ends_with($permission, '.view')) {
+            return false; // suspended: read-only
+        }
+
+        // Direct member: the role in THIS customer decides.
+        if (Membership::query()->where('portal_user_id', $user->id)->where('customer_id', $customerId)->exists()) {
+            return $this->inTeam($user, $customerId, static fn (): bool => $user->checkPermissionTo($permission, PermissionCatalog::PORTAL_GUARD));
+        }
+
+        // Reseller user: only for customers their (active) reseller owns, with their reseller role.
+        if ($ownership->resellerActive() && $ownership->resellerId !== null
+            && ResellerMembership::query()->where('portal_user_id', $user->id)->where('reseller_id', $ownership->resellerId)->exists()) {
+            $resellerId = $ownership->resellerId;
+
+            return $this->inTeam($user, $resellerId, static fn (): bool => $user->checkPermissionTo($permission, PermissionCatalog::PORTAL_GUARD));
+        }
+
+        return false;
+    }
+
+    /** Permissions on the reseller itself (reseller.view), for its own active members. */
+    public function resellerCan(PortalUser $user, string $permission, string $resellerId): bool
+    {
+        if ($user->status !== PortalUser::STATUS_ACTIVE || ! PermissionCatalog::isPortalPermission($permission) || ! $this->tokenAllows($user, $permission)) {
+            return false;
+        }
+        if ($this->customers->resellerStatus($resellerId) !== 'active'
+            || ! ResellerMembership::query()->where('portal_user_id', $user->id)->where('reseller_id', $resellerId)->exists()) {
             return false;
         }
 
+        return $this->inTeam($user, $resellerId, static fn (): bool => $user->checkPermissionTo($permission, PermissionCatalog::PORTAL_GUARD));
+    }
+
+    /** With an API token, the token's abilities must also include the permission (a token never exceeds its user). */
+    private function tokenAllows(PortalUser $user, string $permission): bool
+    {
         $token = $user->currentAccessToken();
-        if ($token instanceof PersonalAccessToken && ! $token->can($permission)) {
-            return false;
-        }
 
-        return $this->inTeam($user, $customerId, static fn (): bool => $user->checkPermissionTo($permission, PermissionCatalog::PORTAL_GUARD));
+        return ! $token instanceof PersonalAccessToken || $token->can($permission);
     }
 
     /**
@@ -64,7 +101,22 @@ final readonly class Authorizer
         return array_values(array_filter($names, fn (string $name): bool => $this->portalCan($user, $name, $customerId)));
     }
 
-    /** @return list<string> */
+    /**
+     * Permission names a reseller user holds through one reseller (for /me), limited by the request's token.
+     *
+     * @return list<string>
+     */
+    public function resellerPermissions(PortalUser $user, string $resellerId): array
+    {
+        if ($this->customers->resellerStatus($resellerId) !== 'active') {
+            return [];
+        }
+        $names = $this->inTeam($user, $resellerId, static fn (): array => Scalar::strings($user->getAllPermissions()->pluck('name')));
+
+        return array_values(array_filter($names, fn (string $name): bool => $this->tokenAllows($user, $name)));
+    }
+
+    /** @return list<string> roles in a team (customer or reseller id) */
     public function portalRoles(PortalUser $user, string $customerId): array
     {
         return $this->inTeam($user, $customerId, static fn (): array => Scalar::strings($user->getRoleNames()));

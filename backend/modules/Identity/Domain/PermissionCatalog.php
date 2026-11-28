@@ -30,30 +30,46 @@ final class PermissionCatalog
         'connections.manage' => 'Add and change provider connections, rotate credentials, disable/enable',
         'inventory.view' => 'See provider infrastructure inventory and synchronisation runs',
         'inventory.sync' => 'Start an inventory synchronisation',
+        'resellers.view' => 'See resellers and their customers',
+        'resellers.manage' => 'Add and change resellers, assign customers to resellers',
     ];
 
     /** @var array<string, string> */
     public const PORTAL_PERMISSIONS = [
-        'customer.view' => 'See the customer',
+        'customer.view' => 'See the customer and its contacts',
+        'customer.update' => 'Change the customer profile and contacts',
+        'members.view' => 'See the customer\'s users and their roles',
+        'members.manage' => 'Change the customer\'s users and their roles',
+        'reseller.view' => 'See the reseller',
     ];
 
     public const OWNER = 'owner';
 
     /** @var array<string, list<string>> staff role => permissions */
     public const STAFF_ROLES = [
-        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync'],
-        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync'],
-        'operator' => ['admin.access', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'inventory.sync'],
-        'support_agent' => ['admin.access', 'portal_users.view', 'customers.view'],
-        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view'],
+        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage'],
+        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage'],
+        'operator' => ['admin.access', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'inventory.sync', 'resellers.view'],
+        'support_agent' => ['admin.access', 'portal_users.view', 'customers.view', 'resellers.view'],
+        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'resellers.view'],
     ];
 
-    /** @var array<string, list<string>> portal role => permissions within one customer */
+    /** @var array<string, list<string>> portal role => permissions within one customer (team = customer id) */
     public const PORTAL_ROLES = [
-        'customer_owner' => ['customer.view'],
-        'customer_admin' => ['customer.view'],
-        'customer_member' => ['customer.view'],
+        'customer_owner' => ['customer.view', 'customer.update', 'members.view', 'members.manage'],
+        'customer_admin' => ['customer.view', 'customer.update', 'members.view', 'members.manage'],
+        'customer_member' => ['customer.view', 'members.view'],
         'customer_billing' => ['customer.view'],
+    ];
+
+    /**
+     * Reseller role => permissions it gives over the reseller and EVERY customer it owns (team = reseller id).
+     *
+     * @var array<string, list<string>>
+     */
+    public const RESELLER_ROLES = [
+        'reseller_admin' => ['reseller.view', 'customer.view', 'customer.update', 'members.view', 'members.manage'],
+        'reseller_agent' => ['reseller.view', 'customer.view', 'members.view'],
     ];
 
     public static function isStaffPermission(string $name): bool
@@ -76,6 +92,12 @@ final class PermissionCatalog
     public static function portalRoleOptions(): array
     {
         return self::labels(self::PORTAL_ROLES);
+    }
+
+    /** @return array<string, string> */
+    public static function resellerRoleOptions(): array
+    {
+        return self::labels(self::RESELLER_ROLES);
     }
 
     /**

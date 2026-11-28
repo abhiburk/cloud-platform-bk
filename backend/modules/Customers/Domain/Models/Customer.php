@@ -7,15 +7,27 @@ namespace Modules\Customers\Domain\Models;
 use Carbon\CarbonImmutable;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Customers\Contracts\CustomerScoped;
 use Modules\Shared\Domain\TenantModel;
 
 /**
- * An operational customer of the provider (docs/MULTI_TENANCY.md §1). Billing identity is CloudBill's (mapped in
- * Phase 14); details, resellers and provider accounts arrive in Phase 6.
+ * An operational customer of the provider (docs/MULTI_TENANCY.md §1): who may sign in and own resources.
+ * Its id is the CMP's own and is never a CloudBill id; the billing customer is linked explicitly in Phase 14.
  *
+ * @property string|null $reseller_id
+ * @property string|null $reference
  * @property string $name
- * @property string $status
+ * @property string $type company|individual
+ * @property string|null $legal_name
+ * @property string $status active|suspended|closed
+ * @property string|null $email
+ * @property string|null $phone
+ * @property string|null $country_code
+ * @property string|null $website
+ * @property string|null $notes
+ * @property CarbonImmutable|null $closed_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
@@ -28,13 +40,29 @@ final class Customer extends TenantModel implements CustomerScoped
 
     public const STATUS_SUSPENDED = 'suspended';
 
-    protected $fillable = ['name', 'status'];
+    public const STATUS_CLOSED = 'closed';
 
-    protected $attributes = ['status' => self::STATUS_ACTIVE];
+    public const PROFILE_FIELDS = ['name', 'type', 'legal_name', 'reference', 'email', 'phone', 'country_code', 'website', 'notes'];
+
+    protected $fillable = self::PROFILE_FIELDS;
+
+    protected $attributes = ['status' => self::STATUS_ACTIVE, 'type' => 'company'];
 
     public function customerId(): string
     {
         return $this->id;
+    }
+
+    /** @return BelongsTo<Reseller, $this> */
+    public function reseller(): BelongsTo
+    {
+        return $this->belongsTo(Reseller::class);
+    }
+
+    /** @return HasMany<CustomerContact, $this> */
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(CustomerContact::class);
     }
 
     protected static function newFactory(): CustomerFactory
@@ -44,6 +72,6 @@ final class Customer extends TenantModel implements CustomerScoped
 
     protected function casts(): array
     {
-        return ['created_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime'];
+        return ['closed_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime'];
     }
 }

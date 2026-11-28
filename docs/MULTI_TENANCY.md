@@ -20,11 +20,11 @@ flowchart TD
 |---|---|---|
 | Installation | This deployment: licence, version, installer state | `installations` table (single row) + env |
 | Tenant | The provider organisation running the installation | `tenants` table; v1 has exactly one |
-| Reseller | A partner of the provider that manages its own customers | `resellers` (tenant-owned) |
-| Customer | An operational customer (company or person) that owns resources | `customers` (tenant-owned, optional `reseller_id`) |
+| Reseller | A partner of the provider that serves its own customers (operational only; no commissions/margins) | `resellers` (Customers) |
+| Customer | An operational customer (company or person) that owns resources; status active / suspended (read-only) / closed (no portal access) | `customers` (Customers; optional `reseller_id`, contacts in `customer_contacts`) |
 | Portal user | A person who signs in to the portal | `portal_users` (tenant-owned) |
 | Membership | A portal user's access to one customer (reseller memberships in Phase 6); the role is a spatie role with team = customer id | `memberships` (Identity) |
-| Provider account | The customer's account/domain/project on one connection (e.g. CloudStack account) | `provider_accounts` |
+| Provider account | The customer's account (and domain) on one connection, mapped explicitly from discovered accounts | `provider_accounts` (Inventory) |
 
 ## 2. Why tenant-aware with one tenant [Recommended]
 
@@ -84,11 +84,20 @@ All checks go through one `Authorizer` (registered as `Gate::before`): staff nee
 in their tenant; portal users need an active account, a membership in that customer, the permission in that customer,
 and — with an API token — the token ability. A portal user never passes a staff permission and vice versa.
 
-## 6. Reseller hierarchy [Open Q-03]
+## 6. Reseller hierarchy (implemented in Phase 6)
 
-Recommended v1 shape: **one level** (tenant → reseller → customer). Reseller staff use a reseller area in the
-Customer Portal, scoped to the reseller's customers. The provider controls which offerings a reseller may sell.
-Financial side of resellers (wholesale price, margins) is CloudBill's concern or out of scope — never computed here.
+One level (Q-03): tenant → reseller → customer. A customer is either direct (`reseller_id` null) or owned by exactly
+one reseller of the same tenant (composite FK).
+
+| Who | Reaches | Permissions from |
+|---|---|---|
+| Customer user (`memberships`) | Only the customers they are a member of | Their role in *that* customer (team = customer id): `customer_owner`, `customer_admin`, `customer_member`, `customer_billing` |
+| Reseller user (`reseller_memberships`) | Every customer their **active** reseller owns, and the reseller itself | Their reseller role (team = reseller id): `reseller_admin`, `reseller_agent` |
+
+Rules (Authorizer, tested): closed customers are unreachable in the portal; suspended customers are read-only;
+a suspended reseller's users reach nothing through it; moving a customer to another reseller moves the access;
+customer users never see sibling customers of the same reseller; API tokens never exceed the user.
+Reseller self-service (creating customers, inviting users) is Phase 21.
 
 ## 7. SaaS later [Open Q-02]
 

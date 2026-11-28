@@ -11,7 +11,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 3 | Multi-provider connection framework | 🔵 in review | Implemented 2026-11-28 (see Phase 3 section). No provider type installed until Phase 4. |
 | 4 | Apache CloudStack adapter and API client | 🔵 in review | Implemented 2026-11-28 (see Phase 4 section); mocked HTTP only, live lab still needed (Q-09) |
 | 5 | Infrastructure discovery and inventory | 🔵 in review | Implemented 2026-11-28 (see Phase 5 section) |
-| 6 | Customer and reseller management | ⬜ | |
+| 6 | Customer and reseller management | 🔵 in review | Implemented 2026-11-28 (see Phase 6 section) |
 | 7 | Infrastructure catalog and technical offerings | ⬜ | |
 | 8 | Compute management | ⬜ | Starts with the operation framework (P-1) |
 | 9 | Storage and networking | ⬜ | |
@@ -128,3 +128,19 @@ Not in Phase 4: inventory synchronisation, provisioning, live CloudStack test su
 | Tests | 174 backend (25 new) incl. CloudStack discovery against mocked HTTP |
 
 Not in Phase 5: customer resources (VMs, volumes, IPs) — Phase 12; manual reconciliation actions (findings resolve themselves on the next complete run).
+
+## Phase 6 — customer and reseller management (2026-11-28)
+
+| Area | Delivered |
+|---|---|
+| Customers | Profile (type, legal name, own reference — never a CloudBill id, contact data, internal notes), status active / suspended (reason) / closed (final), contacts with one primary, reseller ownership; licence limit `customers` |
+| Resellers | Records (one level), status, customers assignment; no financial attributes |
+| Access | Reseller memberships + roles (team = reseller); Authorizer: direct membership or owning active reseller; suspended = read-only, closed = unreachable; tokens limited |
+| Provider accounts | `provider_accounts` (Inventory): discovered account → customer, one customer per account, one account per customer and connection |
+| History | Every customer/reseller change audited on the subject (`customer.*`, `reseller.*`), shown as History |
+| Portal API | `PATCH /customers/{id}`, contacts CRUD, `GET /customers/{id}/members`, `GET /resellers`, `/resellers/{id}`; `/me` lists reseller memberships |
+| Admin | Customers (profile, ownership, suspend/reactivate/close, Contacts, Users, Provider accounts, History, view page), Resellers (Customers, Users, History), Portal users → Reseller access; `resellers.view` / `resellers.manage` |
+| Tests | 203 backend (29 new) |
+
+Not in Phase 6: customer/reseller self-service user invitations (needs email, Phase 17/21), CloudBill customer link (Phase 14).
+Layer change: Licensing moved to layer 1 (it depends on Shared only; Customers uses its gate).
