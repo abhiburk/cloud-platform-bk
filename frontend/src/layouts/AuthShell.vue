@@ -1,27 +1,37 @@
 <script setup lang="ts">
-import { Boxes } from '@lucide/vue'
+import { GalleryVerticalEnd } from '@lucide/vue'
 
 import { logoUrl, portalName, poweredBy } from '@/app/portalConfig'
 import ErrorBanner from '@/components/ErrorBanner.vue'
-import ThemeToggle from '@/components/app/ThemeToggle.vue'
 
-/** Shell for sign-in and account links: the tenant's brand, one card, nothing else to distract. */
+/**
+ * Sign-in and account-link pages: the shadcn-vue login-02 block page (form column, image column). The image becomes
+ * a tenant branding setting with other screen variants (Phase 16); until then the block's placeholder.
+ */
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-background">
-    <ErrorBanner />
-    <div class="flex justify-end p-4"><ThemeToggle /></div>
-    <main id="main" class="flex flex-1 flex-col items-center px-4 pt-6 pb-16">
-      <div class="mb-8 flex items-center gap-2 text-lg font-semibold">
-        <img v-if="logoUrl" :src="logoUrl" :alt="portalName" class="h-9 w-auto" />
-        <span v-else class="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Boxes class="size-5" /></span>
-        <span v-if="!logoUrl">{{ portalName }}</span>
+  <div class="grid min-h-svh lg:grid-cols-2">
+    <div class="flex flex-col gap-4 p-6 md:p-10">
+      <div class="flex justify-center gap-2 md:justify-start">
+        <RouterLink to="/" class="flex items-center gap-2 font-medium">
+          <img v-if="logoUrl" :src="logoUrl" :alt="portalName" class="h-6 w-auto" />
+          <div v-else class="bg-primary text-primary-foreground flex size-6 items-center justify-center rounded-md">
+            <GalleryVerticalEnd class="size-4" />
+          </div>
+          {{ portalName }}
+        </RouterLink>
       </div>
-      <div class="w-full max-w-sm rounded-xl border bg-card p-6 shadow-sm sm:p-8">
-        <slot />
+      <div class="flex flex-1 items-center justify-center">
+        <div id="main" class="w-full max-w-xs">
+          <ErrorBanner />
+          <slot />
+        </div>
       </div>
-    </main>
-    <footer v-if="poweredBy" class="pb-6 text-center text-xs text-muted-foreground">{{ poweredBy }}</footer>
+      <p v-if="poweredBy" class="text-muted-foreground text-center text-xs md:text-left">{{ poweredBy }}</p>
+    </div>
+    <div class="bg-muted relative hidden lg:block">
+      <img src="/placeholder.svg" alt="" class="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale" />
+    </div>
   </div>
 </template>

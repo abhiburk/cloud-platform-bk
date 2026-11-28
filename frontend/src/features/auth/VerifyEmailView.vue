@@ -6,7 +6,11 @@ import { useRoute } from 'vue-router'
 import { api, ensureCsrfCookie, unwrap } from '@/api/client'
 import { ApiProblem } from '@/api/problem'
 import { loadSession } from '@/app/session'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Field, FieldError, FieldGroup } from '@/components/ui/field'
 
+/** Confirms the email from the link; login-02 form structure. */
 const { t } = useI18n()
 const route = useRoute()
 const status = ref<'working' | 'done' | 'failed'>('working')
@@ -23,15 +27,20 @@ onMounted(async () => {
     message.value = error instanceof ApiProblem ? (error.errors[0]?.message ?? error.title) : t('errors.loadFailed')
   }
 })
-import { Alert, AlertDescription } from '@/components/ui/alert'
 </script>
 
 <template>
-  <div class="space-y-4 text-center">
-    <h1 class="text-xl font-semibold">{{ t('auth.verifyTitle') }}</h1>
-    <p v-if="status === 'working'" class="text-sm text-muted-foreground">{{ t('auth.verifying') }}</p>
-    <Alert v-else-if="status === 'done'" role="status"><AlertDescription>{{ t('auth.verified') }}</AlertDescription></Alert>
-    <p v-else class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{{ message }}</p>
-    <RouterLink to="/" class="block text-sm text-primary hover:underline">{{ t('nav.dashboard') }}</RouterLink>
+  <div class="flex flex-col gap-6">
+    <FieldGroup>
+      <div class="flex flex-col items-center gap-1 text-center">
+        <h1 class="text-2xl font-bold">{{ t('auth.verifyTitle') }}</h1>
+        <p v-if="status === 'working'" class="text-muted-foreground text-sm text-balance">{{ t('auth.verifying') }}</p>
+      </div>
+      <Alert v-if="status === 'done'" role="status"><AlertDescription>{{ t('auth.verified') }}</AlertDescription></Alert>
+      <FieldError v-if="status === 'failed'" :errors="[message]" />
+      <Field>
+        <Button as-child variant="outline"><RouterLink to="/">{{ t('nav.dashboard') }}</RouterLink></Button>
+      </Field>
+    </FieldGroup>
   </div>
 </template>

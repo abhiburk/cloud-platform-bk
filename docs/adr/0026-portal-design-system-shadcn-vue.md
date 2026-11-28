@@ -16,7 +16,7 @@ live in `src/components/app`. Separate shells for app, auth and onboarding. Prov
 matching theme. Details: [FRONTEND_DESIGN_SYSTEM.md](../FRONTEND_DESIGN_SYSTEM.md).
 
 **Revision (owner, 2026-11-28):** default theme is shadcn-vue's own, base colour Neutral, unmodified; layout is the
-sidebar-07 block. The DigitalOcean-style token set was dropped. Status badges use shadcn's outline Badge with a
+sidebar-07 block; auth screens use the login-02 block. The DigitalOcean-style token set was dropped. Status badges use shadcn's outline Badge with a
 coloured dot. Theme variations are branding settings (Phase 16, ADR-0027).
 
 ## Consequences

@@ -7,9 +7,10 @@ import { ApiProblem } from '@/api/problem'
 import { reportError } from '@/app/errors'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
+/** Same block form structure as sign-in (login-02). */
 const { t } = useI18n()
 const email = ref('')
 const sent = ref(false)
@@ -33,20 +34,26 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-5">
-    <div>
-      <h1 class="text-xl font-semibold">{{ t('auth.forgotTitle') }}</h1>
-      <p class="mt-1 text-sm text-muted-foreground">{{ t('auth.forgotHelp') }}</p>
-    </div>
-    <Alert v-if="sent" data-test="link-sent"><AlertDescription>{{ t('auth.linkSent') }}</AlertDescription></Alert>
-    <form v-else class="space-y-4" novalidate @submit.prevent="submit">
-      <p v-if="problem" role="alert" class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ problem.errors[0]?.message ?? problem.title }}</p>
-      <div class="space-y-2">
-        <Label for="email">{{ t('auth.email') }}</Label>
-        <Input id="email" v-model="email" type="email" autocomplete="username" required />
+  <form class="flex flex-col gap-6" novalidate @submit.prevent="submit">
+    <FieldGroup>
+      <div class="flex flex-col items-center gap-1 text-center">
+        <h1 class="text-2xl font-bold">{{ t('auth.forgotTitle') }}</h1>
+        <p class="text-muted-foreground text-sm text-balance">{{ t('auth.forgotHelp') }}</p>
       </div>
-      <Button type="submit" class="w-full" :disabled="submitting">{{ t('auth.sendLink') }}</Button>
-    </form>
-    <RouterLink to="/login" class="block text-center text-sm text-primary hover:underline">{{ t('auth.backToSignIn') }}</RouterLink>
-  </div>
+      <Alert v-if="sent" role="status" data-test="link-sent"><AlertDescription>{{ t('auth.linkSent') }}</AlertDescription></Alert>
+      <template v-else>
+        <Field>
+          <FieldLabel for="email">{{ t('auth.email') }}</FieldLabel>
+          <Input id="email" v-model="email" type="email" placeholder="m@example.com" autocomplete="username" required />
+          <FieldError v-if="problem" :errors="[problem.errors[0]?.message ?? problem.title]" />
+        </Field>
+        <Field>
+          <Button type="submit" :disabled="submitting">{{ t('auth.sendLink') }}</Button>
+        </Field>
+      </template>
+      <FieldDescription class="text-center">
+        <RouterLink to="/login">{{ t('auth.backToSignIn') }}</RouterLink>
+      </FieldDescription>
+    </FieldGroup>
+  </form>
 </template>

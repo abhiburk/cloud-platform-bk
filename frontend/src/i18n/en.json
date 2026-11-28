@@ -108,7 +108,9 @@
     "verified": "Your email address is confirmed.",
     "verifyBanner": "Please confirm your email address. We sent a link to {email}.",
     "resend": "Send again",
-    "resent": "Sent. Check your inbox."
+    "resent": "Sent. Check your inbox.",
+    "signInTitle": "Sign in to your account",
+    "signInHelp": "Enter your email below to sign in to your account"
   },
   "dashboard": {
     "title": "Dashboard",

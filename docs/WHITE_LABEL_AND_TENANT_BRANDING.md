@@ -27,7 +27,7 @@ only with the `white_label` entitlement (Phase 22).
 | Radius | One of none / small / medium / large |
 | Font | From a curated, self-hosted list (e.g. Inter, IBM Plex Sans, Source Sans 3, Noto Sans); no font URLs |
 | Theme | Light, dark, or follow the system; whether users may switch |
-| Login and sign-up pages | Headline, sub-text, illustration, per locale |
+| Login and sign-up pages | Choice among shadcn-vue's login block variants (login-02 default), headline, sub-text, side image, per locale |
 | Navigation | Show/hide and order of known sections; rename labels per locale; no custom pages or links in nav (legal links go to the footer) |
 | Dashboard | Toggle and order known widgets |
 | Support and contact | Support email, phone, hours, support URL, status page URL |

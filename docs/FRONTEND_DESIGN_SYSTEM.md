@@ -28,7 +28,9 @@ TypeScript 5.9 before installing; nothing in the existing toolchain is replaced.
 
 Owner decision (Q-31, revised 2026-11-28): **shadcn-vue's default theme, base colour Neutral, exactly as the library
 ships it**, and the **sidebar-07 block** as the application layout (collapsible-to-icons sidebar with customer
-switcher, navigation groups, user menu; header with sidebar trigger and breadcrumb). Components and tokens stay as
+switcher, navigation groups, user menu; header with sidebar trigger and breadcrumb), and the **login-02 block** for
+every auth screen (sign in, forgotten password, set/reset password, email confirmation: form column + image column,
+`Field` components). Components and tokens stay as
 provided; other base colours, primary colours, radius and styles become tenant branding choices (Phase 16).
 
 1. **Operational clarity first.** State (running, provisioning, failed) is always visible, with text and colour,

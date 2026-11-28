@@ -16,7 +16,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 8 | Compute management | 🔵 in review | Implemented 2026-11-28 (see Phase 8 section); mocked CloudStack only (Q-09) |
 | 9 | Storage and networking | 🔵 in review | Implemented 2026-11-28 (see Phase 9 section); mocked CloudStack only (Q-09) |
 | 10 | Provisioning and order orchestration | 🔵 in review | Implemented 2026-11-28 (see Phase 10 section); CloudBill calls not implemented (Phase 14) |
-| 10A | Design system, portal foundation, account basics (supplementary) | 🔵 in review | Implemented 2026-11-28 (see Phase 10A section); shadcn default Neutral theme + sidebar-07 layout (Q-31) |
+| 10A | Design system, portal foundation, account basics (supplementary) | 🔵 in review | Implemented 2026-11-28 (see Phase 10A section); shadcn default Neutral theme, sidebar-07 layout, login-02 auth screens (Q-31) |
 | 11 | Resource lifecycle and automation | ⬜ | |
 | 12 | Existing resource import and migration | ⬜ | |
 | 13 | Usage collection and normalization | ⬜ | |
