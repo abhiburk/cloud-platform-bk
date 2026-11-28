@@ -1,9 +1,9 @@
 {
     "openapi": "3.1.2",
     "info": {
-        "title": "Cloud Platform API",
+        "title": "Jeev Cloud API",
         "version": "1.0.0",
-        "description": "Cloud Platform REST API v1. Conventions: docs/API_STANDARDS.md (RFC 9457 errors, cursor pagination, Idempotency-Key, X-Request-Id)."
+        "description": "REST API v1. Conventions: docs/API_STANDARDS.md (RFC 9457 errors, cursor pagination, Idempotency-Key, X-Request-Id)."
     },
     "servers": [
         {
@@ -1345,7 +1345,7 @@
         "/portal/config": {
             "get": {
                 "operationId": "v1.portal.config",
-                "description": "What the portal needs before sign-in, for the tenant that owns this hostname. Branding fields grow in Phase 16.",
+                "description": "What the portal needs before sign-in, for the tenant that owns this hostname: the tenant's name, the\ninstallation's product brand and its vendor credit (null when removed). Tenant branding grows in Phase 16.",
                 "summary": "Portal configuration",
                 "tags": [
                     "PortalConfig"
@@ -1367,11 +1367,29 @@
                                                 },
                                                 "name": {
                                                     "type": "string"
+                                                },
+                                                "product_name": {
+                                                    "type": "string"
+                                                },
+                                                "logo_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "powered_by": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "object",
-                                                "name"
+                                                "name",
+                                                "product_name",
+                                                "logo_url",
+                                                "powered_by"
                                             ]
                                         }
                                     },

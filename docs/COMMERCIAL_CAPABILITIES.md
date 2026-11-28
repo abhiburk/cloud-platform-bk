@@ -4,6 +4,10 @@
 
 **One portal build for every tenant.** Branding is data, loaded at runtime.
 
+**Two brand levels (ADR-0025).** The installation brand — product name (`APP_NAME`, default "Jeev Cloud"), logo,
+favicon and the "Powered by Jeev" credit — applies to the Provider Admin, API docs and system texts; each tenant's
+branding below overrides it in its portal and emails. Code never carries a brand.
+
 | Piece | Design |
 |---|---|
 | Domains | `tenant_domains(hostname, purpose: portal, verified_at, tls_status, is_primary)`. Hostname ownership verified (DNS TXT or HTTP token) before activation. |

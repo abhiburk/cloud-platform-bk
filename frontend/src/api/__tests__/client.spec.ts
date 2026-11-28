@@ -14,7 +14,7 @@ describe('api client', () => {
   it('calls /api/v1 with cookies, JSON accept and a request id', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () =>
       json({
-        data: { object: 'api', name: 'Cloud Platform', version: 'v1', documentation_url: 'x' },
+        data: { object: 'api', name: 'Jeev Cloud', version: 'v1', documentation_url: 'x' },
       }),
     )
 

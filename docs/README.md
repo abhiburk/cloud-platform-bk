@@ -1,5 +1,8 @@
 # Cloud Platform — documentation index
 
+Product brand: **Jeev Cloud** by default, white-label per installation and tenant. These documents use the code
+names Cloud Platform, CloudBill and Cloud AI on purpose (ADR-0025).
+
 Phase 0 output (architecture and technical design). Status: **approved 2026-11-28** — all ADRs accepted, open questions decided, roadmap refinements P-1…P-7 approved.
 Root rules: [`../CLAUDE.md`](../CLAUDE.md).
 

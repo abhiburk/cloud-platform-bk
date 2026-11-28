@@ -58,11 +58,11 @@ return [
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
          */
-        'description' => 'Cloud Platform REST API v1. Conventions: docs/API_STANDARDS.md (RFC 9457 errors, cursor pagination, Idempotency-Key, X-Request-Id).',
+        'description' => 'REST API v1. Conventions: docs/API_STANDARDS.md (RFC 9457 errors, cursor pagination, Idempotency-Key, X-Request-Id).',
     ],
 
     'ui' => [
-        'title' => 'Cloud Platform API',
+        'title' => env('APP_NAME', 'Jeev Cloud').' API',
     ],
 
     /*

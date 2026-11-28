@@ -73,7 +73,18 @@ Follow this technology direction unless an architectural review identifies a str
 - Do not use Inertia as the primary application architecture.
 - Keep backend and frontend responsibilities clearly separated.
 
-### Naming
+### Naming and brand
+
+Products are sold under the **Jeev** brand: **Jeev Cloud** (this product), **Jeev Bill** (CloudBill), **Jeev AI**
+(Cloud AI). They are installed on clients' premises and white-labelled, so (ADR-0025):
+
+- Code, files, config keys, commands, env vars, prefixes, permissions, API paths, headers, error codes and docs use
+  the **generic code names**: Cloud Platform (`cloud-platform`), CloudBill, Cloud AI. "Jeev" appears only as the
+  default brand values in config.
+- The product name people see is **configuration**: `APP_NAME` (default "Jeev Cloud"), logo/favicon and the
+  "Powered by Jeev" credit, read through `Modules\Shared\Infrastructure\Brand\Brand`; tenants override it for their
+  portal and emails (Phase 16). Never hard-code a product name in user-facing text.
+- Nothing technical may derive from `APP_NAME`.
 
 The Vue application is the **Customer Portal**. "Cloud Compute Portal" (used in the Cloud AI section) and
 "customer portal" refer to the same application. The Filament application is the **Provider Admin**.

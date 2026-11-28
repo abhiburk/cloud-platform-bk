@@ -2,7 +2,8 @@
 
 ## What it is [Confirmed]
 
-Cloud Platform is a **self-hosted, white-label, multi-provider Cloud Management Platform (CMP)**. A cloud provider
+Cloud Platform (sold as **Jeev Cloud** by default; code name used throughout these docs, ADR-0025) is a
+**self-hosted, white-label, multi-provider Cloud Management Platform (CMP)**. A cloud provider
 installs it on its own servers, activates a commercial licence, puts its own brand on it, connects one or more
 infrastructure environments and sells and runs cloud resources for its customers. Billing is done by **CloudBill**, a
 separate product, through its API and webhooks only.

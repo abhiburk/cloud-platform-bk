@@ -454,7 +454,8 @@ export interface paths {
         };
         /**
          * Portal configuration
-         * @description What the portal needs before sign-in, for the tenant that owns this hostname. Branding fields grow in Phase 16.
+         * @description What the portal needs before sign-in, for the tenant that owns this hostname: the tenant's name, the
+         *     installation's product brand and its vendor credit (null when removed). Tenant branding grows in Phase 16.
          */
         get: operations["v1.portal.config"];
         put?: never;
@@ -1650,6 +1651,9 @@ export interface operations {
                             /** @constant */
                             object: "portal_config";
                             name: string;
+                            product_name: string;
+                            logo_url: string | null;
+                            powered_by: string | null;
                         };
                     };
                 };

@@ -15,7 +15,8 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    // The product name people see (white-label, ADR-0025); nothing technical is derived from it.
+    'name' => env('APP_NAME', 'Jeev Cloud'),
 
     /*
     |--------------------------------------------------------------------------

@@ -66,6 +66,16 @@ return [
         'stale_after_minutes' => 60,
     ],
 
+    // The product brand people see (ADR-0025). APP_NAME is the product name (default "Jeev Cloud"); technical
+    // identifiers never derive from it. Tenants override name/logo for their portal and emails (Phase 16).
+    'brand' => [
+        'logo_url' => env('CLOUD_PLATFORM_BRAND_LOGO_URL'),
+        'favicon_url' => env('CLOUD_PLATFORM_BRAND_FAVICON_URL'),
+        // The vendor credit ("Powered by Jeev"). Removing it becomes a licence entitlement in Phase 22.
+        'vendor' => 'Jeev',
+        'show_powered_by' => (bool) env('CLOUD_PLATFORM_BRAND_SHOW_POWERED_BY', true),
+    ],
+
     'billing' => [
         // The billing engine. Until the CloudBill adapter (Phase 14) none is connected: registrations stay pending.
         'provider' => UnconfiguredBillingProvider::class,

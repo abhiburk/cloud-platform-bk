@@ -22,6 +22,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Modules\Platform\Http\Middleware\ResolveTenantFromHost;
+use Modules\Shared\Infrastructure\Brand\Brand;
 
 /**
  * Provider Admin (ADR-0003): staff of the hostname's tenant only (`staff` guard), MFA (TOTP) required,
@@ -35,10 +36,12 @@ final class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->brandName('Cloud Platform')
+            ->brandName(static fn (): string => app(Brand::class)->name())
+            ->brandLogo(static fn (): ?string => app(Brand::class)->logoUrl())
+            ->favicon(app(Brand::class)->faviconUrl())
             ->login(Login::class)
             ->authGuard('staff')
-            ->multiFactorAuthentication([AppAuthentication::make()->brandName('Cloud Platform')], isRequired: true)
+            ->multiFactorAuthentication([AppAuthentication::make()->brandName(app(Brand::class)->name())], isRequired: true)
             ->colors(['primary' => Color::Sky])
             ->sidebarCollapsibleOnDesktop()
             ->navigationItems([
