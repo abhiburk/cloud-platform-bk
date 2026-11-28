@@ -89,6 +89,7 @@ final class OperationService implements Operations
     public static function summary(Operation $operation): OperationSummary
     {
         return new OperationSummary($operation->id, $operation->type, $operation->state, $operation->resource_id, $operation->error_message,
-            $operation->created_at->toIso8601ZuluString(), $operation->finished_at?->toIso8601ZuluString());
+            $operation->created_at->toIso8601ZuluString(), $operation->finished_at?->toIso8601ZuluString(),
+            $operation->result_external_id, $operation->result_resource_id, $operation->error_code);
     }
 }

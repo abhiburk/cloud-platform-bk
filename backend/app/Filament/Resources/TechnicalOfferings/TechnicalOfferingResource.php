@@ -67,6 +67,13 @@ final class TechnicalOfferingResource extends Resource
             Section::make('CloudBill link')->columns(2)->description('Codes of the matching CloudBill service and offering. Prices are kept in CloudBill only.')->schema([
                 TextInput::make('billing_service_code')->label('CloudBill service code')->maxLength(100),
                 TextInput::make('billing_offering_code')->label('CloudBill offering code')->maxLength(100),
+                Select::make('billing_policy')->label('Billing workflow')->placeholder('Tenant default')->options([
+                    'none' => 'No billing integration', 'register' => 'Register after provisioning',
+                    'preauthorize' => 'Preauthorise, then register', 'existing_subscription' => 'Associate with an existing subscription',
+                ])->live(),
+                Select::make('preauthorization_mode')->label('Preauthorisation')->placeholder('Tenant default')
+                    ->options(['price_check' => 'Price check', 'credit_check' => 'Credit check'])
+                    ->visible(static fn (Get $get): bool => $get('billing_policy') === 'preauthorize'),
             ]),
         ]);
     }

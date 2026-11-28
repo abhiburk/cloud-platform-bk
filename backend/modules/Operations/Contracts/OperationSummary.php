@@ -14,5 +14,8 @@ final readonly class OperationSummary
         public ?string $errorMessage,
         public ?string $createdAt = null,
         public ?string $finishedAt = null,
+        public ?string $resultExternalId = null,
+        public ?string $resultResourceId = null,
+        public ?string $errorCode = null,
     ) {}
 }

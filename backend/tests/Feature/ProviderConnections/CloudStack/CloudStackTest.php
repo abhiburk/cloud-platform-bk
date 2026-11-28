@@ -110,7 +110,7 @@ it('tests a configured connection through the registry and reports the version',
     expect($connection->refresh()->status)->toBe(ConnectionStatus::Active)
         ->and($connection->provider_version)->toBe('4.19.1.0')
         ->and($connection->healthChecks()->latest('checked_at')->first()?->message)->toBe('Apache CloudStack 4.19.1.0')
-        ->and($connection->capabilities()->where('supported', true)->pluck('capability')->map->value->sort()->values()->all())->toBe(['compute.instances', 'compute.recover', 'compute.resize', 'discovery.resources', 'discovery.topology', 'network.firewall', 'network.networks', 'network.public_ips', 'network.vpc', 'operations.async', 'storage.snapshots', 'storage.volumes']);
+        ->and($connection->capabilities()->where('supported', true)->pluck('capability')->map->value->sort()->values()->all())->toBe(['compute.instances', 'compute.provision', 'compute.recover', 'compute.resize', 'discovery.resources', 'discovery.topology', 'network.firewall', 'network.networks', 'network.public_ips', 'network.vpc', 'operations.async', 'storage.snapshots', 'storage.volumes']);
 });
 
 it('keeps every connection on its own endpoint and credentials', function (): void {

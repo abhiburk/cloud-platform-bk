@@ -12,6 +12,7 @@ use Modules\ProviderConnections\Contracts\Data\ConnectionTestResult;
 use Modules\ProviderConnections\Contracts\Data\DiscoveredResource;
 use Modules\ProviderConnections\Contracts\Data\FieldDefinition;
 use Modules\ProviderConnections\Contracts\Data\FirewallRuleSpec;
+use Modules\ProviderConnections\Contracts\Data\InstanceSpec;
 use Modules\ProviderConnections\Contracts\Data\InventoryKind;
 use Modules\ProviderConnections\Contracts\Data\InventoryPage;
 use Modules\ProviderConnections\Contracts\Data\NetworkSpec;
@@ -36,14 +37,15 @@ use Modules\ProviderConnections\Contracts\ManagesCompute;
 use Modules\ProviderConnections\Contracts\ManagesNetworking;
 use Modules\ProviderConnections\Contracts\ManagesStorage;
 use Modules\ProviderConnections\Contracts\ProviderAdapter;
+use Modules\ProviderConnections\Contracts\ProvisionsInstances;
 use Modules\ProviderConnections\Contracts\TracksOperations;
 
 /**
  * Apache CloudStack adapter: API client, connection test, async job tracking (Phase 4), infrastructure discovery
  * (Phase 5), virtual machines (Phase 8), volumes, snapshots, backups, networks, VPCs, NICs, public IPs and firewall
- * rules (Phase 9). Provisioning (10) and usage (13) arrive with their phases and are reported unsupported until then.
+ * rules (Phase 9), machine provisioning (Phase 10). Usage (13) arrives with its phase and is reported unsupported until then.
  */
-final readonly class CloudStackAdapter implements DiscoversInfrastructure, DiscoversResources, ManagesBackups, ManagesCompute, ManagesNetworking, ManagesStorage, ProviderAdapter, TracksOperations
+final readonly class CloudStackAdapter implements DiscoversInfrastructure, DiscoversResources, ManagesBackups, ManagesCompute, ManagesNetworking, ManagesStorage, ProviderAdapter, ProvisionsInstances, TracksOperations
 {
     /** Oldest supported release (Q-09: current LTS line and the one before it). */
     public const MINIMUM_VERSION = '4.18';
@@ -111,6 +113,7 @@ final readonly class CloudStackAdapter implements DiscoversInfrastructure, Disco
             new CapabilityState(Capability::ComputeInstances, true),
             new CapabilityState(Capability::ComputeResize, true, ['requires_stopped' => true]),
             new CapabilityState(Capability::ComputeRecover, true),
+            new CapabilityState(Capability::ComputeProvision, true),
             new CapabilityState(Capability::StorageVolumes, true, ['resize_while_attached' => true]),
             new CapabilityState(Capability::StorageSnapshots, true),
             new CapabilityState(Capability::StorageBackups, $this->backupsAvailable()),
@@ -182,6 +185,22 @@ final readonly class CloudStackAdapter implements DiscoversInfrastructure, Disco
     public function recoverInstance(string $externalId): OperationHandle
     {
         return $this->client->submit('recoverVirtualMachine', ['id' => $externalId]);
+    }
+
+    /** deployVirtualMachine (async): the job's instance id is the new machine. */
+    public function createInstance(InstanceSpec $spec): OperationHandle
+    {
+        return $this->client->submit('deployVirtualMachine', array_filter([
+            'zoneid' => $spec->zoneExternalId,
+            'serviceofferingid' => self::required($spec->providerOptions, 'service_offering_id', 'the compute offering'),
+            'templateid' => $spec->templateExternalId,
+            'name' => self::option($spec->providerOptions, 'hostname'),
+            'displayname' => $spec->name,
+            'networkids' => $spec->networkExternalIds === [] ? null : implode(',', $spec->networkExternalIds),
+            'rootdisksize' => $spec->rootDiskGb === null ? null : (string) $spec->rootDiskGb,
+            'startvm' => 'true',
+            ...$this->owner($spec->accountExternalId, $spec->providerOptions),
+        ], static fn (?string $v): bool => $v !== null));
     }
 
     public function createVolume(VolumeSpec $spec): OperationHandle

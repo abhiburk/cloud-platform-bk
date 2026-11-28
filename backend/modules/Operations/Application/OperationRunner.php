@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Operations\Contracts\OperationHandler;
 use Modules\Operations\Contracts\OperationState;
+use Modules\Operations\Domain\Events\OperationFinished;
 use Modules\Operations\Domain\Models\Operation;
 use Modules\Operations\Domain\Models\OperationEvent;
 use Modules\ProviderConnections\Contracts\Capability;
@@ -143,8 +144,8 @@ final readonly class OperationRunner
             $happened = null;
         }
 
-        if ($happened === true) {
-            $this->succeed($operation);
+        if ($happened === true || is_string($happened)) {
+            $this->succeed($operation, is_string($happened) ? $happened : null);
         } elseif ($happened === false) {
             $this->finish($operation, OperationState::Failed, 'not_carried_out', 'The provider did not carry out the operation.');
         } elseif (($operation->timeout_at ?? Date::now())->addMinutes(30)->isPast()) {
@@ -181,6 +182,8 @@ final readonly class OperationRunner
                 'next_check_at' => null,
             ]);
             $this->audit->record($state === OperationState::Succeeded ? 'operation.succeeded' : 'operation.failed', $operation, ['type' => $operation->type, 'error' => $message]);
+            OperationFinished::dispatch($operation->id, $operation->type, $state === OperationState::Succeeded, $operation->resource_id,
+                $operation->refresh()->result_resource_id, $code, $message);
         });
     }
 

@@ -223,6 +223,9 @@ final readonly class Catalog
             'volume_size_gb' => [...$needs('volume_size_gb', [OfferingCategory::Storage]), 'min:1', 'max:65536'],
             'billing_service_code' => ['nullable', 'string', 'regex:'.self::CODE],
             'billing_offering_code' => ['nullable', 'string', 'regex:'.self::CODE],
+            // Billing workflow override (ADR-0024); null = the tenant's default.
+            'billing_policy' => ['nullable', Rule::in(['none', 'register', 'preauthorize', 'existing_subscription'])],
+            'preauthorization_mode' => ['nullable', Rule::in(['price_check', 'credit_check'])],
         ])->validate();
 
         return Scalar::map($valid);

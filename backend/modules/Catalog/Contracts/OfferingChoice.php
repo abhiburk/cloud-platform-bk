@@ -17,5 +17,11 @@ final readonly class OfferingChoice
         public string $zoneItemId,
         /** @var array<string, mixed> the provider item's details (e.g. customizable size) */
         public array $providerItemAttributes = [],
+        public ?int $rootDiskGb = null,
+        public string $category = '',
+        public ?string $billingPolicy = null,
+        public ?string $preauthorizationMode = null,
+        public ?string $billingServiceCode = null,
+        public ?string $billingOfferingCode = null,
     ) {}
 }

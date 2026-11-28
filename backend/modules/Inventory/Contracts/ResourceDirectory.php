@@ -12,6 +12,14 @@ interface ResourceDirectory
 {
     public function find(string $resourceId): ?ResourceSummary;
 
+    public function findByExternalId(string $connectionId, ResourceType $type, string $externalId): ?ResourceSummary;
+
+    /** Billing decision for the resource: pending_decision | billable | non_billable | existing_association. */
+    public function setBillingMode(string $resourceId, string $mode): void;
+
+    /** Resources the customers have that count against the licence (everything not deleted). */
+    public function countManaged(): int;
+
     /** Records what the provider just reported for an existing resource (after an operation, a verification…). */
     public function observe(string $resourceId, DiscoveredResource $observation): ResourceSummary;
 

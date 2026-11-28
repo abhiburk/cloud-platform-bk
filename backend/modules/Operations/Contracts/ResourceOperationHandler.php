@@ -40,10 +40,14 @@ abstract class ResourceOperationHandler implements OperationHandler
         return $created;
     }
 
-    public function verify(OperationContext $operation): ?bool
+    public function verify(OperationContext $operation): bool|string|null
     {
+        if ($operation->resourceId === null) {
+            return $this->findCreated($operation);
+        }
+
         $expected = is_array($operation->request['expect'] ?? null) ? $operation->request['expect'] : [];
-        $target = $operation->resourceId === null ? null : $this->resources->find($operation->resourceId);
+        $target = $this->resources->find($operation->resourceId);
         if ($target === null || $expected === []) {
             return null;
         }
@@ -55,6 +59,38 @@ abstract class ResourceOperationHandler implements OperationHandler
         }
 
         return in_array($observed->state->value, $expected, true) ? true : null;
+    }
+
+    /**
+     * A create whose outcome is unknown: look for exactly one resource of the result type in the customer's account
+     * matching the planned name/hostname and not yet known to the CMP. Never resubmits.
+     */
+    protected function findCreated(OperationContext $operation): ?string
+    {
+        $type = is_string($operation->request['result_type'] ?? null) ? ResourceType::tryFrom($operation->request['result_type']) : null;
+        $match = is_array($operation->request['result_match'] ?? null) ? $operation->request['result_match'] : [];
+        $account = $operation->request['account_external_id'] ?? null;
+        if ($type === null || $match === []) {
+            return null;
+        }
+
+        $found = [];
+        $discovery = $this->discovery($operation);
+        $cursor = null;
+        do {
+            $page = $discovery->resources($type, $cursor);
+            foreach ($page->items as $item) {
+                $values = ['name' => $item->name, ...$item->attributes];
+                $matches = $item->accountExternalId === $account
+                    && array_filter($match, static fn (mixed $v, string $k): bool => ($values[$k] ?? null) !== $v, ARRAY_FILTER_USE_BOTH) === [];
+                if ($matches && $this->resources->findByExternalId($operation->connectionId, $type, $item->externalId) === null) {
+                    $found[] = $item->externalId;
+                }
+            }
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
+
+        return count($found) === 1 ? $found[0] : null;
     }
 
     protected function discovery(OperationContext $operation): DiscoversResources

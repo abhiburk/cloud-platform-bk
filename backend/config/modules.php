@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Modules\Billing\BillingServiceProvider;
 use Modules\Catalog\CatalogServiceProvider;
 use Modules\Compute\ComputeServiceProvider;
 use Modules\Customers\CustomersServiceProvider;
@@ -10,6 +11,7 @@ use Modules\Inventory\InventoryServiceProvider;
 use Modules\Licensing\LicensingServiceProvider;
 use Modules\Networking\NetworkingServiceProvider;
 use Modules\Operations\OperationsServiceProvider;
+use Modules\Orchestration\OrchestrationServiceProvider;
 use Modules\Platform\PlatformServiceProvider;
 use Modules\ProviderConnections\ProviderConnectionsServiceProvider;
 use Modules\Shared\SharedServiceProvider;
@@ -31,9 +33,11 @@ return [
         InventoryServiceProvider::class,    // layer 4
         CatalogServiceProvider::class,      // layer 5
         OperationsServiceProvider::class,   // layer 5
+        BillingServiceProvider::class,      // layer 5
         ComputeServiceProvider::class,      // layer 6
         StorageServiceProvider::class,      // layer 6
         NetworkingServiceProvider::class,   // layer 6
+        OrchestrationServiceProvider::class, // layer 7
     ],
 
 ];

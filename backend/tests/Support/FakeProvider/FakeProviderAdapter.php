@@ -33,6 +33,7 @@ use Modules\ProviderConnections\Contracts\Data\VolumeSpec;
 use Modules\ProviderConnections\Contracts\Data\VpcSpec;
 use Modules\ProviderConnections\Contracts\DiscoversInfrastructure;
 use Modules\ProviderConnections\Contracts\DiscoversResources;
+use Modules\ProviderConnections\Contracts\Exceptions\OutcomeUnknown;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderAuthFailed;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderNotFound;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderUnavailable;
@@ -84,7 +85,10 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
     /** @var array<string, list<string>> endpoint => capability values reported unsupported (default: network.firewall) */
     public static array $disabled = [];
 
-    /** null = actions finish at once; 'pending' = provider job; a Throwable = the call throws. */
+    /**
+     * null = actions finish at once; 'pending' = provider job; a Throwable = the call throws before anything happens;
+     * 'created_then_timeout' = a create happens on the provider but the answer is lost (OutcomeUnknown).
+     */
     public static string|\Throwable|null $computeOutcome = null;
 
     /** What operationStatus() answers for pending jobs. */
@@ -199,7 +203,11 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
 
     public function createInstance(InstanceSpec $spec): OperationHandle
     {
-        return OperationHandle::pending('job-1');
+        $hostname = is_string($spec->providerOptions['hostname'] ?? null) ? $spec->providerOptions['hostname'] : 'vm';
+
+        return $this->create("deploy:{$hostname}", new DiscoveredResource(ResourceType::ComputeInstance, $this->newId('vm'), $spec->name, ResourceState::Running,
+            $spec->zoneExternalId, $spec->accountExternalId, ['hostname' => $hostname, 'cpu_cores' => $spec->cpuCores, 'memory_mb' => $spec->memoryMb,
+                'template_id' => $spec->templateExternalId, 'networks' => implode(',', $spec->networkExternalIds)]));
     }
 
     public function startInstance(string $externalId): OperationHandle
@@ -332,7 +340,8 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
     public function allocatePublicIp(PublicIpSpec $spec): OperationHandle
     {
         return $this->create('allocate-ip', new DiscoveredResource(ResourceType::PublicIp, $this->newId('ip'), '203.0.113.'.(self::$sequence + 10), ResourceState::Available,
-            $spec->zoneExternalId, $spec->accountExternalId, ['is_source_nat' => false], $spec->networkExternalId !== null ? ResourceType::Network : null, $spec->networkExternalId));
+            $spec->zoneExternalId, $spec->accountExternalId, ['is_source_nat' => false],
+            $spec->networkExternalId !== null ? ResourceType::Network : ($spec->vpcExternalId !== null ? ResourceType::Vpc : null), $spec->networkExternalId ?? $spec->vpcExternalId));
     }
 
     public function releasePublicIp(string $publicIpExternalId): OperationHandle
@@ -406,10 +415,15 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
 
     private function create(string $call, DiscoveredResource $resource): OperationHandle
     {
-        $this->fail($call);
-        if (self::$jobState === OperationState::Succeeded) {
+        if (self::$computeOutcome === 'created_then_timeout') {
+            self::$calls[] = $call;
             $this->store($resource);
+
+            throw new OutcomeUnknown('Timed out after sending.');
         }
+        $this->fail($call);
+        // The provider creates it now; a pending job only delays the answer.
+        $this->store($resource);
         if (self::$computeOutcome === 'pending') {
             self::$pendingResults["job-{$call}"] = $resource->externalId;
 

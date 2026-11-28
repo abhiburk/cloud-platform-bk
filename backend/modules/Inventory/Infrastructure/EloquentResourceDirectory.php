@@ -24,6 +24,23 @@ final readonly class EloquentResourceDirectory implements ResourceDirectory
         return $resource === null ? null : self::summary($resource);
     }
 
+    public function findByExternalId(string $connectionId, ResourceType $type, string $externalId): ?ResourceSummary
+    {
+        $resource = Resource::query()->where('connection_id', $connectionId)->where('type', $type->value)->where('external_id', $externalId)->first();
+
+        return $resource === null ? null : self::summary($resource);
+    }
+
+    public function setBillingMode(string $resourceId, string $mode): void
+    {
+        Resource::query()->whereKey($resourceId)->update(['billing_mode' => $mode]);
+    }
+
+    public function countManaged(): int
+    {
+        return Resource::query()->where('lifecycle_state', '!=', ResourceState::Deleted->value)->count();
+    }
+
     public function observe(string $resourceId, DiscoveredResource $observation): ResourceSummary
     {
         $resource = Resource::query()->findOrFail($resourceId);

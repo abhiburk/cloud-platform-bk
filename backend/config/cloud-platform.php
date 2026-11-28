@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Modules\Billing\Infrastructure\UnconfiguredBillingProvider;
 use Modules\ProviderConnections\Infrastructure\CloudStack\CloudStackAdapter;
 use Modules\Shared\Infrastructure\Health\DatabaseCheck;
 use Modules\Shared\Infrastructure\Health\QueueCheck;
@@ -63,6 +64,13 @@ return [
         'max_attempts' => 3,
         // A run still "running" after this long is treated as abandoned.
         'stale_after_minutes' => 60,
+    ],
+
+    'billing' => [
+        // The billing engine. Until the CloudBill adapter (Phase 14) none is connected: registrations stay pending.
+        'provider' => UnconfiguredBillingProvider::class,
+        // How long an order waits for preauthorisation while billing is unreachable before it fails.
+        'preauthorization_wait_hours' => 24,
     ],
 
     'operations' => [

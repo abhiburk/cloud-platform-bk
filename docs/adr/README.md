@@ -27,3 +27,4 @@ Format: Context → Decision → Consequences. Status `Proposed` until the owner
 | [0021](0021-generic-infrastructure-inventory.md) | Generic infrastructure inventory per connection | Accepted (2026-11-28) |
 | [0022](0022-tracked-operations-and-compute-resources.md) | Tracked operations and compute resources | Accepted (2026-11-28) |
 | [0023](0023-resource-action-registry-and-staff-only-billable-creation.md) | Resource action registry and staff-only billable creation | Accepted (2026-11-28) |
+| [0024](0024-orders-provisioning-and-billing-hooks.md) | Orders, provisioning orchestration and billing hooks | Accepted (2026-11-28) |

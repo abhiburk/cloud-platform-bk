@@ -9,6 +9,7 @@ use Modules\Operations\Application\OperationService;
 use Modules\Operations\Application\ResourceActionService;
 use Modules\Operations\Console\SweepOperationsCommand;
 use Modules\Operations\Contracts\Operations;
+use Modules\Operations\Contracts\Provisioning\Provisioners;
 use Modules\Operations\Contracts\ResourceActions;
 use Modules\Operations\Domain\Models\Operation;
 use Modules\Shared\Infrastructure\Modules\ModuleServiceProvider;
@@ -21,6 +22,7 @@ final class OperationsServiceProvider extends ModuleServiceProvider
         $this->app->singleton(OperationService::class);
         $this->app->alias(OperationService::class, Operations::class);
         $this->app->singleton(ResourceActions::class, ResourceActionService::class);
+        $this->app->singleton(Provisioners::class);
     }
 
     public function boot(): void

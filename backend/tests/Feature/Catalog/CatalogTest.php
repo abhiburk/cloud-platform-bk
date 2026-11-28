@@ -201,7 +201,7 @@ it('lets catalog managers define offerings in the admin, others only look', func
     $this->actingAs($support, 'staff')->get('/admin/technical-offerings/create')->assertForbidden();
 });
 
-it('keeps CloudStack offerings invalid until the adapter supports provisioning (Phase 8)', function (): void {
+it('validates CloudStack compute offerings now that the adapter provisions machines (Phase 10)', function (): void {
     config(['cloud-platform.providers.cloudstack' => CloudStackAdapter::class]);
     Http::preventStrayRequests();
     Http::fake(['https://cs.test/*' => static function (Request $request) {
@@ -220,6 +220,5 @@ it('keeps CloudStack offerings invalid until the adapter supports provisioning (
 
     $availability = app(Catalog::class)->makeAvailable(compute(), $location, item($cs->id, 'cso')->id);
 
-    expect($availability->validation_status)->toBe('invalid')
-        ->and($availability->validation_errors)->toBe(['Connection "CloudStack Lab" does not support compute.provision.']);
+    expect($availability->validation_status)->toBe('valid')->and($availability->validation_errors)->toBe([]);
 });

@@ -16,5 +16,6 @@ interface OfferingChoices
      */
     public function available(string $category, string $connectionId, ?string $zoneItemId): array;
 
-    public function find(string $category, string $offeringId, string $connectionId, ?string $zoneItemId): ?OfferingChoice;
+    /** @param  string|null  $category  null = any category */
+    public function find(?string $category, string $offeringId, string $connectionId, ?string $zoneItemId): ?OfferingChoice;
 }

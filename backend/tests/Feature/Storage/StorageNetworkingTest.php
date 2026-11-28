@@ -3,15 +3,14 @@
 declare(strict_types=1);
 
 use App\Filament\Resources\CloudResources\Pages\ListCloudResources;
-use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Modules\Catalog\Application\Catalog;
 use Modules\Inventory\Application\InventorySynchronizer;
 use Modules\Inventory\Application\ProviderAccounts;
 use Modules\Inventory\Domain\Models\InventoryItem;
 use Modules\Inventory\Domain\Models\Resource;
-use Modules\Networking\Application\NetworkProvisioning;
 use Modules\Operations\Domain\Models\Operation;
+use Modules\Orchestration\Domain\Models\Order;
 use Modules\ProviderConnections\Application\ConnectionHealthChecker;
 use Modules\ProviderConnections\Contracts\Data\DiscoveredResource as R;
 use Modules\ProviderConnections\Contracts\Data\InventoryItemData as Item;
@@ -19,7 +18,6 @@ use Modules\ProviderConnections\Contracts\Data\InventoryKind as Kind;
 use Modules\ProviderConnections\Contracts\Data\InventoryStatus as Status;
 use Modules\ProviderConnections\Contracts\Data\ResourceState as S;
 use Modules\ProviderConnections\Contracts\Data\ResourceType as T;
-use Modules\Storage\Application\StorageProvisioning;
 use Tests\Support\FakeProvider\FakeProviderAdapter;
 use Tests\Support\Fixtures;
 use Tests\Support\ProviderFixtures;
@@ -193,41 +191,32 @@ it('backs up machines that have a backup offering and restores only stopped ones
     expect(FakeProviderAdapter::$calls)->toContain('backup:vm2', 'restore:bak1');
 });
 
-it('keeps billable creation in the Provider Admin: staff create volumes, snapshots, VPCs, networks and IPs for a customer', function (): void {
+it('creates VPCs, networks and public IPs through orders, and lets only staff take snapshots', function (): void {
     $catalog = app(Catalog::class);
     $location = $catalog->createLocation($this->connection->id, InventoryItem::query()->where('external_id', 'z1')->firstOrFail()->id, 'z1', 'Zone 1');
-    $disk = $catalog->createOffering(['code' => 'storage.custom', 'name' => 'Block storage', 'category' => 'storage', 'volume_size_gb' => 10]);
-    $catalog->makeAvailable($disk, $location, InventoryItem::query()->where('external_id', 'do-custom')->firstOrFail()->id);
-    $catalog->publish($disk);
     $vpcOffering = $catalog->createOffering(['code' => 'net.vpc', 'name' => 'VPC', 'category' => 'vpc']);
     $catalog->makeAvailable($vpcOffering, $location, InventoryItem::query()->where('external_id', 'no-tier')->firstOrFail()->id);
     $catalog->publish($vpcOffering);
     $ipOffering = $catalog->createOffering(['code' => 'ip.v4', 'name' => 'Public IPv4', 'category' => 'public_ip']);
     $catalog->makeAvailable($ipOffering, $location, null);
     $catalog->publish($ipOffering);
-    $staff = Fixtures::staff($this->tenant, 'operator');
+    $order = fn (string $offering, string $name, array $parameters) => $this->postJson('/api/v1/orders', [
+        'customer_id' => $this->customer->id, 'offering_id' => $offering, 'location_id' => $location->id, 'name' => $name, 'parameters' => $parameters,
+    ]);
 
-    // Customers cannot take snapshots (billable) through the API.
+    $order($vpcOffering->id, 'prod', ['cidr' => '10.20.0.0/33'])->assertUnprocessable();
+    $vpc = Order::query()->findOrFail($order($vpcOffering->id, 'prod', ['cidr' => '10.20.0.0/16'])->assertStatus(202)->json('data.id'))->resource_id;
+    expect(Resource::query()->findOrFail($vpc)->customer_id)->toBe($this->customer->id);
+
+    $order($ipOffering->id, 'ip', ['target_id' => res('netX')->id])->assertUnprocessable();       // another customer's network
+    $ip = Order::query()->findOrFail($order($ipOffering->id, 'ip', ['target_id' => $vpc])->json('data.id'));
+    expect($ip->status->value)->toBe('completed')
+        ->and(Resource::query()->findOrFail($ip->resource_id)->parent_resource_id)->toBe($vpc);
+
+    // Snapshots are billable: staff only (customers order nothing billable outside orders).
     act(res('data1')->id, ['action' => 'snapshot'])->assertForbidden();
-
-    $op = app(StorageProvisioning::class)->createVolume($this->customer->id, $this->connection->id, $location->zone_item_id, $disk->id, 'logs', 200, $staff);
-    $volume = Resource::query()->findOrFail(Operation::query()->findOrFail($op->id)->result_resource_id);
-    expect($volume->customer_id)->toBe($this->customer->id)->and($volume->attributes['size_gb'])->toBe(200);
-
-    $vpcOp = app(NetworkProvisioning::class)->createVpc($this->customer->id, $this->connection->id, $location->zone_item_id, $vpcOffering->id, 'prod', '10.20.0.0/16', $staff);
-    $vpc = Resource::query()->findOrFail(Operation::query()->findOrFail($vpcOp->id)->result_resource_id);
-    $ipOp = app(NetworkProvisioning::class)->allocatePublicIp($this->customer->id, $this->connection->id, $location->zone_item_id, $ipOffering->id, $vpc->id, $staff);
-    expect(Resource::query()->find(Operation::query()->findOrFail($ipOp->id)->result_resource_id)?->customer_id)->toBe($this->customer->id);
-
-    // Never into another customer's VPC; never for a customer without a provider account here.
-    $noAccount = Fixtures::customer($this->tenant, 'Hooli');
-    expect(fn () => app(NetworkProvisioning::class)->allocatePublicIp($this->other->id, $this->connection->id, $location->zone_item_id, $ipOffering->id, $vpc->id, $staff))
-        ->toThrow(ValidationException::class)
-        ->and(fn () => app(StorageProvisioning::class)->createVolume($noAccount->id, $this->connection->id, $location->zone_item_id, $disk->id, 'x', 10, $staff))
-        ->toThrow(ValidationException::class);
-
     $this->app['auth']->forgetGuards();
-    $this->actingAs($staff, 'staff');
+    $this->actingAs(Fixtures::staff($this->tenant, 'operator'), 'staff');
     Livewire::test(ListCloudResources::class)->assertCanSeeTableRecords([res('data1'), res('ip1')])
         ->callTableAction('act_snapshot', res('data1'), ['name' => 'before-upgrade']);
     expect(FakeProviderAdapter::$calls)->toContain('snapshot:data1');

@@ -26,9 +26,10 @@ interface OperationHandler
     public function completed(OperationContext $operation): ?string;
 
     /**
-     * Outcome unknown: look at the provider. true = it happened, false = it did not, null = still cannot tell.
+     * Outcome unknown: look at the provider. true = it happened, false = it did not, null = still cannot tell;
+     * a string = it happened and created the resource with this provider id.
      *
      * @throws ProviderException
      */
-    public function verify(OperationContext $operation): ?bool;
+    public function verify(OperationContext $operation): bool|string|null;
 }

@@ -15,7 +15,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 7 | Infrastructure catalog and technical offerings | 🔵 in review | Implemented 2026-11-28 (see Phase 7 section) |
 | 8 | Compute management | 🔵 in review | Implemented 2026-11-28 (see Phase 8 section); mocked CloudStack only (Q-09) |
 | 9 | Storage and networking | 🔵 in review | Implemented 2026-11-28 (see Phase 9 section); mocked CloudStack only (Q-09) |
-| 10 | Provisioning and order orchestration | ⬜ | |
+| 10 | Provisioning and order orchestration | 🔵 in review | Implemented 2026-11-28 (see Phase 10 section); CloudBill calls not implemented (Phase 14) |
 | 11 | Resource lifecycle and automation | ⬜ | |
 | 12 | Existing resource import and migration | ⬜ | |
 | 13 | Usage collection and normalization | ⬜ | |
@@ -190,3 +190,20 @@ pending, P-4), live CloudStack lab (Q-09). CloudStack offerings now validate as 
 Not in Phase 9: customer self-service creation (Phase 10 orders), network ACLs, port forwarding / static NAT / load
 balancers, backup schedules and backup offering assignment, portal screens (UI input pending), live CloudStack lab (Q-09).
 Catalog storage/network/VPC/public IP offerings on CloudStack now validate as supported (capabilities exist).
+
+## Phase 10 — provisioning and order orchestration (2026-11-28)
+
+| Area | Delivered |
+|---|---|
+| Orders (ADR-0024) | Orchestration module: `orders` + `order_events`; one resource per order; checks at placement and again before provisioning (customer eligibility, permission, location → connection + zone, offering published and valid, capability, zone usable, provider account mapped, licence limit, parameters); statuses received / awaiting_preauthorization / provisioning / completed / failed / rejected / cancelled; lease, sweeper, audit |
+| Provisioners | compute (image + optional own network; hostname from the order), storage (custom or fixed size), network (incl. VPC tier), vpc (CIDR), public_ip (own network or VPC), each one tracked create operation |
+| Retry & compensation | Retries before provider acceptance; unknown outcomes matched to exactly one new resource in the customer's account (never resubmitted); retry of failed orders (after unknown outcome: staff only); preauthorisation released on failure/cancel; lost events settled by the sweeper; resources appearing later linked to their order |
+| Billing hooks | Billing module (contract only, provisional): policies none / register / preauthorize (price/credit check) / existing_subscription per tenant (default none) with per-offering override; registrations one per resource via outbox; pending while no billing engine is connected, re-queued hourly; provisioning never waits for or is undone by registration |
+| Catalog | Images (offered templates, ready in the zone), offering billing workflow fields, `GET /catalog/images?location=` |
+| CloudStack | `deployVirtualMachine`; `compute.provision` supported, so compute offerings now validate |
+| Portal API | `POST /orders` (202, `Idempotency-Key`), `GET /orders`, `/orders/{id}` (status, billing, operation, resource, history), `POST /orders/{id}/cancel`, `/retry`; permissions `orders.view`, `orders.create` (owners/admins), staff `orders.view`, `orders.manage`, `billing.manage` |
+| Admin | Compute → Orders (history, billing registration, retry/cancel, Place order for customer, Billing workflow defaults), Catalog → Images, offering billing workflow; Phase 9 direct create forms replaced by staff orders |
+| Tests | 257 backend (12 new); all pass except the health check needing a running Redis (environment) |
+
+Not in Phase 10: CloudBill calls (Phase 14), multi-item orders, quotas beyond the licence limit, SSH keys / user data /
+passwords for machines, wallet holds (Q-10), portal screens (UI input pending), live CloudStack lab (Q-09).

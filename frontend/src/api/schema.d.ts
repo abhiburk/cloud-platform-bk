@@ -104,6 +104,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List images for a location
+         * @description Operating system images machines can be ordered from at the `location`.
+         */
+        get: operations["v1.catalog.images"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers/{customer}/contacts": {
         parameters: {
             query?: never;
@@ -332,6 +352,93 @@ export interface paths {
         get: operations["v1.operations.show"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my orders
+         * @description Newest first, for the customers the user may see orders of.
+         */
+        get: operations["v1.orders.index"];
+        put?: never;
+        /**
+         * Place an order
+         * @description Parameters by category — compute: `image_id`, optional `network_id`; storage: `size_gb` (custom sizes);
+         *     network: optional `vpc_id` with `gateway` and `netmask`; vpc: `cidr`; public_ip: `target_id` (network or VPC).
+         *     `subscription_reference` is required when the offering is added to an existing subscription. Answers 202;
+         *     follow the order with GET /orders/{id}. Send an `Idempotency-Key` so a retried request never orders twice.
+         */
+        post: operations["v1.orders.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{order}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an order
+         * @description Its status, billing workflow, resulting resource and history.
+         */
+        get: operations["v1.orders.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{order}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an order
+         * @description Only before provisioning has started.
+         */
+        post: operations["v1.orders.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{order}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry a failed order
+         * @description Runs every check again. Orders whose outcome was unknown need the provider to check them first.
+         */
+        post: operations["v1.orders.retry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -603,6 +710,62 @@ export interface components {
             created_at: string | null;
             finished_at: string | null;
         };
+        /** OrderResource */
+        OrderResource: {
+            id: string;
+            /** @constant */
+            object: "order";
+            customer_id: string;
+            category: string;
+            offering_id: string;
+            location_id: string;
+            name: string;
+            parameters: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "received" | "awaiting_preauthorization" | "provisioning" | "completed" | "failed" | "rejected" | "cancelled";
+            attempts: number;
+            billing: {
+                policy: string;
+                status: string | null;
+            };
+            operation_id: string | null;
+            resource_id: string | null;
+            error_code: string | null;
+            error_message: string | null;
+            created_at: string;
+            completed_at: string | null;
+            history: unknown[];
+        };
+        /**
+         * PlaceOrderRequest
+         * @description The order's shape; what the parameters must be depends on the offering's category (checked by its provisioner).
+         */
+        PlaceOrderRequest: {
+            /** Format: uuid */
+            customer_id: string;
+            /** Format: uuid */
+            offering_id: string;
+            /** Format: uuid */
+            location_id: string;
+            name: string;
+            parameters?: {
+                /** Format: uuid */
+                image_id?: string;
+                /** Format: uuid */
+                network_id?: string;
+                /** Format: uuid */
+                vpc_id?: string;
+                /** Format: uuid */
+                target_id?: string;
+                size_gb?: number;
+                cidr?: string;
+                gateway?: string;
+                netmask?: string;
+            };
+            subscription_reference?: string | null;
+        };
         /** ResellerResource */
         ResellerResource: {
             id: string;
@@ -871,6 +1034,37 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["OfferingResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.catalog.images": {
+        parameters: {
+            query: {
+                location: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @constant */
+                            object: "image";
+                            name: string;
+                            os_family: string;
+                        }[];
                     };
                 };
             };
@@ -1309,6 +1503,132 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.orders.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `OrderResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.orders.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description `OrderResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.orders.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `OrderResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.orders.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `OrderResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.orders.retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `OrderResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OrderResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "v1.portal.config": {

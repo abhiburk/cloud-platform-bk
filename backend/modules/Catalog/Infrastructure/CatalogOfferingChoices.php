@@ -27,7 +27,7 @@ final readonly class CatalogOfferingChoices implements OfferingChoices
         return array_values($choices);
     }
 
-    public function find(string $category, string $offeringId, string $connectionId, ?string $zoneItemId): ?OfferingChoice
+    public function find(?string $category, string $offeringId, string $connectionId, ?string $zoneItemId): ?OfferingChoice
     {
         foreach ($this->availabilities($category, $connectionId, $zoneItemId) as $availability) {
             if ($availability->offering_id === $offeringId) {
@@ -39,12 +39,12 @@ final readonly class CatalogOfferingChoices implements OfferingChoices
     }
 
     /** @return iterable<OfferingAvailability> */
-    private function availabilities(string $category, string $connectionId, ?string $zoneItemId): iterable
+    private function availabilities(?string $category, string $connectionId, ?string $zoneItemId): iterable
     {
         return OfferingAvailability::query()
             ->where('connection_id', $connectionId)
             ->where('validation_status', 'valid')
-            ->whereHas('offering', static fn ($q) => $q->where('status', 'published')->where('category', $category))
+            ->whereHas('offering', static fn ($q) => $q->where('status', 'published')->when($category !== null, static fn ($q) => $q->where('category', $category)))
             ->when($zoneItemId !== null, static fn ($q) => $q->whereIn('location_id', Location::query()->where('zone_item_id', $zoneItemId)->select('id')))
             ->with(['offering', 'location'])->get();
     }
@@ -62,6 +62,7 @@ final readonly class CatalogOfferingChoices implements OfferingChoices
         }
 
         return new OfferingChoice($offering->id, $offering->name, $offering->cpu_cores, $offering->memory_mb, $offering->volume_size_gb,
-            $item?->externalId, $location->zone_item_id, $item->attributes ?? []);
+            $item?->externalId, $location->zone_item_id, $item->attributes ?? [], $offering->root_disk_gb, $offering->category->value,
+            $offering->billing_policy, $offering->preauthorization_mode, $offering->billing_service_code, $offering->billing_offering_code);
     }
 }

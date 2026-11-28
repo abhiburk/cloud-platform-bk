@@ -264,6 +264,77 @@
                 }
             }
         },
+        "/catalog/images": {
+            "get": {
+                "operationId": "v1.catalog.images",
+                "description": "Operating system images machines can be ordered from at the `location`.",
+                "summary": "List images for a location",
+                "tags": [
+                    "Catalog"
+                ],
+                "parameters": [
+                    {
+                        "name": "location",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "object": {
+                                                        "type": "string",
+                                                        "const": "image"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "os_family": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "object",
+                                                    "name",
+                                                    "os_family"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/customers/{customer}/contacts": {
             "get": {
                 "operationId": "v1.customers.contacts.index",
@@ -1058,6 +1129,215 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/orders": {
+            "get": {
+                "operationId": "v1.orders.index",
+                "description": "Newest first, for the customers the user may see orders of.",
+                "summary": "List my orders",
+                "tags": [
+                    "Order"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/OrderResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.orders.store",
+                "description": "Parameters by category \u2014 compute: `image_id`, optional `network_id`; storage: `size_gb` (custom sizes);\nnetwork: optional `vpc_id` with `gateway` and `netmask`; vpc: `cidr`; public_ip: `target_id` (network or VPC).\n`subscription_reference` is required when the offering is added to an existing subscription. Answers 202;\nfollow the order with GET /orders/{id}. Send an `Idempotency-Key` so a retried request never orders twice.",
+                "summary": "Place an order",
+                "tags": [
+                    "Order"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlaceOrderRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/orders/{order}": {
+            "get": {
+                "operationId": "v1.orders.show",
+                "description": "Its status, billing workflow, resulting resource and history.",
+                "summary": "Get an order",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/orders/{order}/cancel": {
+            "post": {
+                "operationId": "v1.orders.cancel",
+                "description": "Only before provisioning has started.",
+                "summary": "Cancel an order",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/orders/{order}/retry": {
+            "post": {
+                "operationId": "v1.orders.retry",
+                "description": "Runs every check again. Orders whose outcome was unknown need the provider to check them first.",
+                "summary": "Retry a failed order",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -1959,6 +2239,202 @@
                     "finished_at"
                 ],
                 "title": "OperationSummaryResource"
+            },
+            "OrderResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "object": {
+                        "type": "string",
+                        "const": "order"
+                    },
+                    "customer_id": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "offering_id": {
+                        "type": "string"
+                    },
+                    "location_id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "parameters": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "received",
+                            "awaiting_preauthorization",
+                            "provisioning",
+                            "completed",
+                            "failed",
+                            "rejected",
+                            "cancelled"
+                        ]
+                    },
+                    "attempts": {
+                        "type": "integer"
+                    },
+                    "billing": {
+                        "type": "object",
+                        "properties": {
+                            "policy": {
+                                "type": "string"
+                            },
+                            "status": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "policy",
+                            "status"
+                        ]
+                    },
+                    "operation_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "resource_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "error_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "error_message": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "completed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "history": {
+                        "type": "array",
+                        "items": {}
+                    }
+                },
+                "required": [
+                    "id",
+                    "object",
+                    "customer_id",
+                    "category",
+                    "offering_id",
+                    "location_id",
+                    "name",
+                    "parameters",
+                    "status",
+                    "attempts",
+                    "billing",
+                    "operation_id",
+                    "resource_id",
+                    "error_code",
+                    "error_message",
+                    "created_at",
+                    "completed_at",
+                    "history"
+                ],
+                "title": "OrderResource"
+            },
+            "PlaceOrderRequest": {
+                "type": "object",
+                "description": "The order's shape; what the parameters must be depends on the offering's category (checked by its provisioner).",
+                "properties": {
+                    "customer_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "offering_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "location_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]*$",
+                        "minLength": 1,
+                        "maxLength": 63
+                    },
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "image_id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "network_id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "vpc_id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "target_id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "size_gb": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 65536
+                            },
+                            "cidr": {
+                                "type": "string",
+                                "maxLength": 18
+                            },
+                            "gateway": {
+                                "type": "string"
+                            },
+                            "netmask": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "subscription_reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "customer_id",
+                    "offering_id",
+                    "location_id",
+                    "name"
+                ],
+                "title": "PlaceOrderRequest"
             },
             "ResellerResource": {
                 "type": "object",
