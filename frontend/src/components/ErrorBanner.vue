@@ -1,22 +1,19 @@
 <script setup lang="ts">
+import { AlertTriangle, X } from '@lucide/vue'
+
 import { clearError, lastError } from '@/app/errors'
+
+/** Errors no view handled itself: title, detail, and the request id to quote to support. */
 </script>
 
 <template>
-  <div
-    v-if="lastError"
-    role="alert"
-    class="flex items-start justify-between gap-4 border-b border-red-200 bg-red-50 px-6 py-3 text-sm text-red-900"
-  >
-    <div>
+  <div v-if="lastError" role="alert" class="flex items-start gap-3 border-b border-destructive/20 bg-destructive/10 px-6 py-3 text-sm">
+    <AlertTriangle class="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
+    <div class="flex-1">
       <p class="font-medium">{{ lastError.title }}</p>
-      <p v-if="lastError.detail">{{ lastError.detail }}</p>
-      <p v-if="lastError.requestId" class="mt-1 text-xs text-red-700">
-        Reference: <code>{{ lastError.requestId }}</code>
-      </p>
+      <p v-if="lastError.detail" class="text-muted-foreground">{{ lastError.detail }}</p>
+      <p v-if="lastError.requestId" class="mt-1 text-xs text-muted-foreground">Reference: <code>{{ lastError.requestId }}</code></p>
     </div>
-    <button type="button" class="rounded px-2 py-1 hover:bg-red-100" @click="clearError">
-      Dismiss
-    </button>
+    <button type="button" class="rounded p-1 hover:bg-destructive/10" aria-label="Dismiss" @click="clearError"><X class="size-4" /></button>
   </div>
 </template>

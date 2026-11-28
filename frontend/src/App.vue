@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import 'vue-sonner/style.css'
 
-import AppLayout from '@/layouts/AppLayout.vue'
-import AuthLayout from '@/layouts/AuthLayout.vue'
+import { Toaster } from '@/components/ui/sonner'
+import AppShell from '@/layouts/AppShell.vue'
+import AuthShell from '@/layouts/AuthShell.vue'
 
 const route = useRoute()
-const layout = computed(() => (route.meta.layout === 'auth' ? AuthLayout : AppLayout))
+const layout = computed(() => (route.meta.layout === 'auth' ? AuthShell : AppShell))
 </script>
 
 <template>
-  <component :is="layout">
+  <!-- Nothing until the first route is resolved, so the signed-in shell never flashes on the sign-in page. -->
+  <component :is="layout" v-if="route.matched.length">
     <RouterView />
   </component>
+  <Toaster rich-colors position="bottom-right" />
 </template>

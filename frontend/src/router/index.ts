@@ -1,30 +1,71 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
+import type { OfferingCategory } from '@/api/types'
 import { currentUser, loadSession } from '@/app/session'
-import HomeView from '@/views/HomeView.vue'
+import DashboardView from '@/features/dashboard/DashboardView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
     /** Reachable without signing in. */
     public?: boolean
+    /** Only for signed-out visitors (sign-in, forgotten password). */
+    guestOnly?: boolean
     layout?: 'app' | 'auth'
   }
 }
 
+const CATEGORIES: OfferingCategory[] = ['compute', 'storage', 'network', 'vpc', 'public_ip']
+
 export const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'home', component: HomeView },
+  { path: '/', name: 'home', component: DashboardView },
+  { path: '/compute', name: 'compute', component: () => import('@/features/compute/InstancesView.vue') },
+  { path: '/compute/:id', name: 'compute.detail', component: () => import('@/features/compute/InstanceDetailView.vue'), props: true },
   {
-    path: '/login',
-    name: 'login',
-    component: () => import('@/views/LoginView.vue'),
-    meta: { public: true, layout: 'auth' },
+    path: '/volumes',
+    name: 'volumes',
+    component: () => import('@/features/resources/ResourceListView.vue'),
+    props: {
+      title: 'resources.volumes',
+      description: 'resources.volumesDescription',
+      tabs: [
+        { key: 'volumes', label: 'resources.volumes', type: 'storage.volume', detail: 'size_gb' },
+        { key: 'snapshots', label: 'resources.type.storage.snapshot', type: 'storage.snapshot', detail: 'created_at' },
+        { key: 'backups', label: 'resources.type.storage.backup', type: 'storage.backup', detail: 'created_at' },
+      ],
+    },
   },
   {
-    path: '/:pathMatch(.*)*',
-    name: 'not-found',
-    component: () => import('@/views/NotFoundView.vue'),
-    meta: { public: true },
+    path: '/networking',
+    name: 'networking',
+    component: () => import('@/features/resources/ResourceListView.vue'),
+    props: {
+      title: 'resources.networking',
+      description: 'resources.networkingDescription',
+      tabs: [
+        { key: 'networks', label: 'resources.networks', type: 'network.network', detail: 'cidr' },
+        { key: 'vpcs', label: 'resources.vpcs', type: 'network.vpc', detail: 'cidr' },
+        { key: 'ips', label: 'resources.ips', type: 'network.public_ip', detail: 'ip_address' },
+        { key: 'firewall', label: 'resources.firewall', type: 'network.firewall_rule', detail: 'source_cidrs' },
+      ],
+    },
   },
+  { path: '/resources/:id', name: 'resource', component: () => import('@/features/resources/ResourceDetailView.vue'), props: true },
+  { path: '/orders', name: 'orders', component: () => import('@/features/orders/OrdersView.vue') },
+  { path: '/orders/:id', name: 'order', component: () => import('@/features/orders/OrderDetailView.vue'), props: true },
+  {
+    path: '/create/:category',
+    name: 'create',
+    component: () => import('@/features/orders/CreateView.vue'),
+    props: true,
+    beforeEnter: (to) => (CATEGORIES.includes(to.params.category as OfferingCategory) ? true : { name: 'not-found', params: { pathMatch: ['create'] } }),
+  },
+  { path: '/account', name: 'account', component: () => import('@/features/account/AccountView.vue') },
+
+  { path: '/login', name: 'login', component: () => import('@/features/auth/LoginView.vue'), meta: { public: true, guestOnly: true, layout: 'auth' } },
+  { path: '/forgot-password', name: 'forgot-password', component: () => import('@/features/auth/ForgotPasswordView.vue'), meta: { public: true, guestOnly: true, layout: 'auth' } },
+  { path: '/reset-password', name: 'reset-password', component: () => import('@/features/auth/ResetPasswordView.vue'), meta: { public: true, layout: 'auth' } },
+  { path: '/verify-email', name: 'verify-email', component: () => import('@/features/auth/VerifyEmailView.vue'), meta: { public: true, layout: 'auth' } },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue'), meta: { public: true } },
 ]
 
 export function createAppRouter() {
@@ -36,7 +77,7 @@ export function createAppRouter() {
     if (!to.meta.public && !currentUser.value) {
       return { name: 'login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
     }
-    if (to.name === 'login' && currentUser.value) {
+    if (to.meta.guestOnly && currentUser.value) {
       return { name: 'home' }
     }
     return true

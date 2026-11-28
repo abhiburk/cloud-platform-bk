@@ -16,7 +16,7 @@ export function loadSession(force = false): Promise<void> {
   if (!loaded || force) {
     loaded = unwrap(api.GET('/me'))
       .then(({ data }) => {
-        currentUser.value = data
+        currentUser.value = data as unknown as Me
       })
       .catch((error: unknown) => {
         currentUser.value = null
@@ -29,7 +29,7 @@ export function loadSession(force = false): Promise<void> {
 export async function signIn(email: string, password: string): Promise<void> {
   await ensureCsrfCookie()
   const { data } = await unwrap(api.POST('/auth/login', { body: { email, password } }))
-  currentUser.value = data
+  currentUser.value = data as unknown as Me
   loaded = Promise.resolve()
 }
 

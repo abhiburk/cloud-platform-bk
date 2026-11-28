@@ -13,16 +13,15 @@ components.
 |---|---|---|
 | Components | **shadcn-vue** (copied into `src/components/ui`, owned by us) on **Reka UI** primitives | Decided (Q-20); accessible primitives, no runtime library lock-in |
 | Styling | **Tailwind CSS 4** with CSS variables (`@theme`) | Already installed; tokens are plain CSS variables, so branding is runtime data |
-| Icons | **lucide-vue-next** | shadcn-vue's icon set; tree-shaken |
+| Icons | **@lucide/vue** | shadcn-vue's icon set; tree-shaken |
 | Tables | **@tanstack/vue-table** (shadcn-vue data-table pattern) | Sorting, filtering, column visibility, server-side pagination with our cursors |
-| Charts | **shadcn-vue chart components** (Unovis) | Same family as the components; themed by the same tokens |
-| Forms | **vee-validate + zod** (shadcn-vue form pattern) | Typed validation; server errors (RFC 9457 `errors[]`) mapped onto fields |
+| Charts | **shadcn-vue chart components** (Unovis) — added with the first chart (usage, Phase 13) | Same family as the components; themed by the same tokens |
+| Forms | Native forms with shadcn-vue inputs; the API's RFC 9457 `errors[]` are shown per field. vee-validate + zod join when a form needs rich client-side validation | The backend validates everything anyway; no duplicate rules in the browser |
 | Utilities | **@vueuse/core** (colour mode, media queries, clipboard) | Small, standard |
 | i18n | **vue-i18n** (English first; every string through `t()`) | Localisation without retrofit |
 | Fonts | Self-hosted (`@fontsource`), default **Inter**; curated list for tenants | On-premise installs must not call external CDNs |
 
-Not used: React shadcn/ui, any second component library, CSS-in-JS, Storybook (a `/dev/ui` route in development
-builds shows every component instead). Versions are checked for compatibility with Vue 3.5 / Vite 8 / Tailwind 4 /
+Not used: React shadcn/ui, any second component library, CSS-in-JS, Storybook. Versions are checked for compatibility with Vue 3.5 / Vite 8 / Tailwind 4 /
 TypeScript 5.9 before installing; nothing in the existing toolchain is replaced.
 
 ## 2. Design principles and visual direction

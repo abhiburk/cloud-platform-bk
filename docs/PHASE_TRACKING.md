@@ -16,7 +16,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 8 | Compute management | 🔵 in review | Implemented 2026-11-28 (see Phase 8 section); mocked CloudStack only (Q-09) |
 | 9 | Storage and networking | 🔵 in review | Implemented 2026-11-28 (see Phase 9 section); mocked CloudStack only (Q-09) |
 | 10 | Provisioning and order orchestration | 🔵 in review | Implemented 2026-11-28 (see Phase 10 section); CloudBill calls not implemented (Phase 14) |
-| 10A | Design system, portal foundation, account basics (supplementary) | 🟡 in progress | Approved 2026-11-28 (P-8); DigitalOcean-style direction (Q-31) |
+| 10A | Design system, portal foundation, account basics (supplementary) | 🔵 in review | Implemented 2026-11-28 (see Phase 10A section); DigitalOcean-style direction (Q-31) |
 | 11 | Resource lifecycle and automation | ⬜ | |
 | 12 | Existing resource import and migration | ⬜ | |
 | 13 | Usage collection and normalization | ⬜ | |
@@ -209,3 +209,18 @@ Catalog storage/network/VPC/public IP offerings on CloudStack now validate as su
 
 Not in Phase 10: CloudBill calls (Phase 14), multi-item orders, quotas beyond the licence limit, SSH keys / user data /
 passwords for machines, wallet holds (Q-10), portal screens (UI input pending), live CloudStack lab (Q-09).
+
+## Phase 10A — design system, portal foundation and account basics (2026-11-28)
+
+| Area | Delivered |
+|---|---|
+| Design system (ADR-0026) | shadcn-vue on Reka UI, Tailwind 4 semantic tokens (light/dark, status, sidebar, chart), DigitalOcean-style default (Q-31), Inter self-hosted, `@lucide/vue`, `vue-sonner` toasts, `vue-i18n` (English), `@vueuse/core` colour mode; Filament uses the same primary colour |
+| Theme runtime (ADR-0027) | `GET /portal/config` → `theme` (`primary`, `default_mode`) validated server-side and again in the browser (`#rrggbb` only); installation colour `CLOUD_PLATFORM_BRAND_PRIMARY_COLOR` |
+| Shells and components | App shell (sidebar with customer switcher, Create menu, theme toggle, user menu, verify-email and error banners), auth shell; `StatusBadge`, `PageHeader`, `EmptyState`, `ErrorState`, `TableSkeleton`, `KeyValueList`, `ResourceActions` (only backend-listed actions, inputs, confirmations, type-the-name for destroy/delete, idempotent), `OperationTracker` |
+| Portal screens | Dashboard, virtual machines (list, detail with volumes/NICs/history, actions, resize), volumes/snapshots/backups, networking (networks, VPCs, IPs, firewall rules), any resource detail with children and history, create flow for all five categories, orders (list, detail with live status, retry/cancel), account (profile, time zone, password, organisation, contacts, team) |
+| Account basics (C-1, C-3) | Password reset, staff invitations (set your password; Provider Admin "Send invitation", invite on create), email verification, profile (name, locale, timezone), password change; tenant-scoped single-use tokens (`portal_user_tokens`); `email_verified_at`, `locale`, `timezone` on portal users |
+| Mail foundation (ADR-0029) | Branded layout (brand name/logo/credit), `TransactionalMail` through the outbox with encrypted payloads, `email_deliveries` log, links on the tenant's verified domain (`PortalUrls`) |
+| Tests | 265 backend (5 new account tests + brand), 21 frontend (StatusBadge, ResourceActions, theme guard, reset/invitation view, login, guard); production build 142 KB gzip initial JS; Chromium smoke run of every screen in light, dark and mobile |
+
+Not in 10A: command search (⌘K), development component gallery, charts (Phase 13), tenant branding admin (16), portal
+MFA and onboarding (14A), cursor pagination in tables (lists are capped server-side).

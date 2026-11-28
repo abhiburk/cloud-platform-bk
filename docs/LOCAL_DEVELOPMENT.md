@@ -50,6 +50,10 @@ Brand: `APP_NAME` is the product name shown everywhere (default "Jeev Cloud"); o
 `CLOUD_PLATFORM_BRAND_LOGO_URL`, `CLOUD_PLATFORM_BRAND_FAVICON_URL`, `CLOUD_PLATFORM_BRAND_SHOW_POWERED_BY=false`
 (ADR-0025). Changing them needs no migration and keeps caches, queues and sessions.
 
+Portal accounts: staff invite portal users from **Access → Portal users** (the invitation email lands in
+`storage/logs/laravel.log` locally, `MAIL_MAILER=log`); the link opens the portal's set-password page. Emails are
+sent by the outbox relay (`php artisan cloud-platform:outbox:relay`, scheduled every minute).
+
 Sign in at `http://cloud-platform.test/admin` and enrol an authenticator app (required). Portal users and customers
 are created under **Access → Portal users** and **Customers**; the portal (`npm run dev`) signs in on
 `http://localhost:5173`. Only hostnames registered as the tenant's verified domains answer (unknown hosts → 404).

@@ -10,7 +10,7 @@ shadcn-vue was decided for all portal UI but never installed; the portal has thr
 ## Decision
 
 Build the design system first (Phase 10A): shadcn-vue on Reka UI, Tailwind 4 semantic tokens (OKLCH, light/dark),
-lucide-vue-next, TanStack Vue Table, shadcn-vue charts, vee-validate + zod, @vueuse/core, vue-i18n, self-hosted fonts.
+@lucide/vue, TanStack Vue Table, shadcn-vue charts, vee-validate + zod, @vueuse/core, vue-i18n, self-hosted fonts.
 Our compositions (`PageHeader`, `StatusBadge`, `DataTable`, `ResourceActions`, `OperationTracker`, state components)
 live in `src/components/app`. Separate shells for app, auth and onboarding. Provider Admin stays Filament with a
 matching theme. Details: [FRONTEND_DESIGN_SYSTEM.md](../FRONTEND_DESIGN_SYSTEM.md).
