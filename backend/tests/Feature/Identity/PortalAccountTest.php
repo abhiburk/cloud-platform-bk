@@ -105,8 +105,9 @@ it('verifies email addresses and updates profile and password', function (): voi
 });
 
 it('serves the theme colour as a validated value only', function (): void {
+    $this->getJson('/api/v1/portal/config')->assertJsonPath('data.theme.primary', null);          // shadcn Neutral as shipped
     config(['cloud-platform.brand.primary_color' => 'red;}body{display:none']);
-    $this->getJson('/api/v1/portal/config')->assertJsonPath('data.theme.primary', '#0069ff');
+    $this->getJson('/api/v1/portal/config')->assertJsonPath('data.theme.primary', null);
     config(['cloud-platform.brand.primary_color' => '#FF5500']);
     $this->getJson('/api/v1/portal/config')->assertJsonPath('data.theme.primary', '#ff5500')->assertJsonPath('data.theme.default_mode', 'light');
 });

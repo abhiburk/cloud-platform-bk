@@ -5,7 +5,8 @@ import { useColorMode } from '@vueuse/core'
  * colours are accepted here as a second guard, so nothing from the network can inject CSS.
  */
 export interface ThemeConfig {
-  primary: string
+  /** null = shadcn's default Neutral theme as shipped */
+  primary: string | null
   default_mode: string
 }
 
@@ -13,7 +14,7 @@ const HEX = /^#[0-9a-f]{6}$/i
 
 export function applyTheme(theme: ThemeConfig | null | undefined, root: HTMLElement = document.documentElement): void {
   if (!theme) return
-  if (HEX.test(theme.primary)) {
+  if (theme.primary && HEX.test(theme.primary)) {
     root.style.setProperty('--primary', theme.primary)
     root.style.setProperty('--ring', theme.primary)
     root.style.setProperty('--sidebar-primary', theme.primary)

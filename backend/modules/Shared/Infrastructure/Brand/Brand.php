@@ -29,12 +29,12 @@ final class Brand
         return self::nullable(config('cloud-platform.brand.favicon_url'));
     }
 
-    /** Validated `#rrggbb`; anything else falls back to the default so no value can carry CSS. */
-    public function primaryColor(): string
+    /** Validated `#rrggbb`, or null for shadcn's default Neutral theme; nothing else can pass, so no CSS injection. */
+    public function primaryColor(): ?string
     {
         $color = config('cloud-platform.brand.primary_color');
 
-        return is_string($color) && preg_match('/^#[0-9a-fA-F]{6}$/D', $color) === 1 ? strtolower($color) : '#0069ff';
+        return is_string($color) && preg_match('/^#[0-9a-fA-F]{6}$/D', $color) === 1 ? strtolower($color) : null;
     }
 
     /** light | dark | system */

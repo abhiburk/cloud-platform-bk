@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiProblem } from '@/api/problem'
 import { reportError } from '@/app/errors'
 import { signIn } from '@/app/session'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -42,7 +43,7 @@ async function submit(): Promise<void> {
   <form class="space-y-5" novalidate @submit.prevent="submit">
     <h1 class="text-xl font-semibold">{{ t('auth.signIn') }}</h1>
 
-    <p v-if="route.query.reset === '1'" class="rounded-md bg-success/10 px-3 py-2 text-sm text-success" role="status">{{ t('auth.passwordSet') }}</p>
+    <Alert v-if="route.query.reset === '1'" role="status"><AlertDescription>{{ t('auth.passwordSet') }}</AlertDescription></Alert>
     <p v-if="problem" role="alert" class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" data-test="login-error">
       {{ problem.fieldErrors('email')[0] ?? problem.title }}
     </p>

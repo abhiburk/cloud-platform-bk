@@ -1788,7 +1788,10 @@
                                                     "type": "object",
                                                     "properties": {
                                                         "primary": {
-                                                            "type": "string"
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         },
                                                         "default_mode": {
                                                             "type": "string"

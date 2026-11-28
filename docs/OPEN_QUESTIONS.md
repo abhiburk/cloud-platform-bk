@@ -54,7 +54,8 @@ phase. CloudBill dependencies (Q-10, Q-16, Q-17) still need CloudBill's confirma
 
 ## Post-Phase-10 review (decided 2026-11-28)
 
-Owner: DigitalOcean's look for Q-31; every other recommendation below accepted.
+Owner: Q-31 = shadcn-vue default theme (Neutral) with the sidebar-07 layout (revised from a DigitalOcean look the
+same day); every other recommendation below accepted.
 
 | ID | Question | Recommendation | Needed by |
 |---|---|---|---|

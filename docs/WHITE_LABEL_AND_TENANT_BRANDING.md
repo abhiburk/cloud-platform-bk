@@ -22,6 +22,7 @@ only with the `white_label` entitlement (Phase 22).
 |---|---|
 | Portal name, short name | Text, ≤ 60 / 20 chars |
 | Logo (light and dark), favicon, login illustration | Uploaded raster images (PNG, JPEG, WebP, ICO), re-encoded server-side, size limits; **no SVG** (XSS) |
+| Base colour | One of shadcn's base colours (Neutral default, Stone, Zinc, Gray, Slate), switching the whole token set as shadcn defines it |
 | Primary, secondary, accent colours | Hex input → stored as OKLCH; foreground colours derived; **WCAG AA contrast enforced** on save (refused, with the failing pair shown) |
 | Radius | One of none / small / medium / large |
 | Font | From a curated, self-hosted list (e.g. Inter, IBM Plex Sans, Source Sans 3, Noto Sans); no font URLs |

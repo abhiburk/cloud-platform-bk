@@ -24,8 +24,8 @@ async function resend(): Promise<void> {
 </script>
 
 <template>
-  <div v-if="currentUser && !currentUser.email_verified" class="flex flex-wrap items-center gap-3 border-b bg-warning/10 px-6 py-2.5 text-sm" role="status">
-    <MailWarning class="size-4 text-warning-foreground dark:text-warning" aria-hidden="true" />
+  <div v-if="currentUser && !currentUser.email_verified" class="mx-4 mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-2.5 text-sm" role="status">
+    <MailWarning class="size-4 text-muted-foreground" aria-hidden="true" />
     <span>{{ t('auth.verifyBanner', { email: currentUser.email }) }}</span>
     <span v-if="sent" class="text-muted-foreground">{{ t('auth.resent') }}</span>
     <Button v-else variant="link" size="sm" class="h-auto p-0" @click="resend">{{ t('auth.resend') }}</Button>

@@ -77,7 +77,7 @@ function finished(): void {
           <p v-if="!volumes.length" class="py-4 text-sm text-muted-foreground">{{ t('compute.noVolumes') }}</p>
           <div v-for="v in volumes" :key="v.id" class="flex items-center justify-between gap-3 py-3">
             <RouterLink :to="`/resources/${v.id}`" class="font-medium hover:text-primary">{{ v.name }}</RouterLink>
-            <span class="text-sm text-muted-foreground tabular">{{ v.details.size_gb ?? '—' }} GB · {{ v.details.volume_type }}</span>
+            <span class="text-sm text-muted-foreground tabular-nums">{{ v.details.size_gb ?? '—' }} GB · {{ v.details.volume_type }}</span>
           </div>
         </CardContent></Card>
       </TabsContent>

@@ -7,7 +7,7 @@ import { clearError, lastError } from '@/app/errors'
 </script>
 
 <template>
-  <div v-if="lastError" role="alert" class="flex items-start gap-3 border-b border-destructive/20 bg-destructive/10 px-6 py-3 text-sm">
+  <div v-if="lastError" role="alert" class="mx-4 mb-4 flex items-start gap-3 rounded-lg border border-destructive/30 px-4 py-3 text-sm text-destructive">
     <AlertTriangle class="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
     <div class="flex-1">
       <p class="font-medium">{{ lastError.title }}</p>

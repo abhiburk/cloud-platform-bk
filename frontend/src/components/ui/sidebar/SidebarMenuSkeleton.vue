@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
-import { cn } from "@/lib/utils"
+import { cn } from "cn"
 import { useId } from "reka-ui"
 import { computed } from "vue"
 import { Skeleton } from '@/components/ui/skeleton'

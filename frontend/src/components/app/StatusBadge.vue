@@ -2,9 +2,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { Badge } from '@/components/ui/badge'
+
 /**
- * One place that maps backend states (resources, operations, orders) to a label and a status token, with a dot so
- * state never depends on colour alone.
+ * One place that maps backend states (resources, operations, orders) to a label and a tone: shadcn's outline Badge
+ * with a coloured dot, so state never depends on colour alone.
  */
 const props = defineProps<{ state: string; missing?: boolean }>()
 const { t, te } = useI18n()
@@ -36,31 +38,19 @@ const tone = computed(() => {
   }
 })
 
-const classes: Record<string, string> = {
-  success: 'bg-success/10 text-success',
-  destructive: 'bg-destructive/10 text-destructive',
-  warning: 'bg-warning/15 text-warning-foreground dark:text-warning',
-  muted: 'bg-muted text-muted-foreground',
-  info: 'bg-info/10 text-info',
-}
 const dots: Record<string, string> = {
-  success: 'bg-success',
+  success: 'bg-emerald-500',
   destructive: 'bg-destructive',
-  warning: 'bg-warning',
+  warning: 'bg-amber-500',
   muted: 'bg-muted-foreground',
-  info: 'bg-info animate-pulse',
+  info: 'bg-sky-500 animate-pulse',
 }
 const label = computed(() => (props.missing ? t('state.missing') : te(`state.${props.state}`) ? t(`state.${props.state}`) : props.state))
 </script>
 
 <template>
-  <span
-    class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
-    :class="classes[tone]"
-    data-test="status"
-    :data-tone="tone"
-  >
+  <Badge variant="outline" class="gap-1.5" data-test="status" :data-tone="tone">
     <span class="size-1.5 rounded-full" :class="dots[tone]" aria-hidden="true" />
     {{ label }}
-  </span>
+  </Badge>
 </template>

@@ -11,18 +11,20 @@ declare module 'vue-router' {
     /** Only for signed-out visitors (sign-in, forgotten password). */
     guestOnly?: boolean
     layout?: 'app' | 'auth'
+    /** i18n key of the page name in the header breadcrumb. */
+    crumb?: string
   }
 }
 
 const CATEGORIES: OfferingCategory[] = ['compute', 'storage', 'network', 'vpc', 'public_ip']
 
 export const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'home', component: DashboardView },
-  { path: '/compute', name: 'compute', component: () => import('@/features/compute/InstancesView.vue') },
-  { path: '/compute/:id', name: 'compute.detail', component: () => import('@/features/compute/InstanceDetailView.vue'), props: true },
+  { path: '/', name: 'home', meta: { crumb: 'nav.dashboard' }, component: DashboardView },
+  { path: '/compute', name: 'compute', meta: { crumb: 'nav.compute' }, component: () => import('@/features/compute/InstancesView.vue') },
+  { path: '/compute/:id', name: 'compute.detail', meta: { crumb: 'nav.compute' }, component: () => import('@/features/compute/InstanceDetailView.vue'), props: true },
   {
     path: '/volumes',
-    name: 'volumes',
+    name: 'volumes', meta: { crumb: 'nav.volumes' },
     component: () => import('@/features/resources/ResourceListView.vue'),
     props: {
       title: 'resources.volumes',
@@ -36,7 +38,7 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: '/networking',
-    name: 'networking',
+    name: 'networking', meta: { crumb: 'nav.networking' },
     component: () => import('@/features/resources/ResourceListView.vue'),
     props: {
       title: 'resources.networking',
@@ -49,17 +51,17 @@ export const routes: RouteRecordRaw[] = [
       ],
     },
   },
-  { path: '/resources/:id', name: 'resource', component: () => import('@/features/resources/ResourceDetailView.vue'), props: true },
-  { path: '/orders', name: 'orders', component: () => import('@/features/orders/OrdersView.vue') },
-  { path: '/orders/:id', name: 'order', component: () => import('@/features/orders/OrderDetailView.vue'), props: true },
+  { path: '/resources/:id', name: 'resource', meta: { crumb: 'common.details' }, component: () => import('@/features/resources/ResourceDetailView.vue'), props: true },
+  { path: '/orders', name: 'orders', meta: { crumb: 'nav.orders' }, component: () => import('@/features/orders/OrdersView.vue') },
+  { path: '/orders/:id', name: 'order', meta: { crumb: 'nav.orders' }, component: () => import('@/features/orders/OrderDetailView.vue'), props: true },
   {
     path: '/create/:category',
-    name: 'create',
+    name: 'create', meta: { crumb: 'nav.create' },
     component: () => import('@/features/orders/CreateView.vue'),
     props: true,
     beforeEnter: (to) => (CATEGORIES.includes(to.params.category as OfferingCategory) ? true : { name: 'not-found', params: { pathMatch: ['create'] } }),
   },
-  { path: '/account', name: 'account', component: () => import('@/features/account/AccountView.vue') },
+  { path: '/account', name: 'account', meta: { crumb: 'nav.account' }, component: () => import('@/features/account/AccountView.vue') },
 
   { path: '/login', name: 'login', component: () => import('@/features/auth/LoginView.vue'), meta: { public: true, guestOnly: true, layout: 'auth' } },
   { path: '/forgot-password', name: 'forgot-password', component: () => import('@/features/auth/ForgotPasswordView.vue'), meta: { public: true, guestOnly: true, layout: 'auth' } },

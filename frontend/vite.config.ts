@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
+        // shadcn-vue's CLI imports the class helper as `cn`; keep its generated files unmodified.
+        cn: fileURLToPath(new URL('./src/lib/utils.ts', import.meta.url)),
       },
     },
     server: {

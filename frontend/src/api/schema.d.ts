@@ -1990,7 +1990,7 @@ export interface operations {
                             logo_url: string | null;
                             powered_by: string | null;
                             theme: {
-                                primary: string;
+                                primary: string | null;
                                 default_mode: string;
                             };
                         };

@@ -56,7 +56,7 @@ const cards = computed(() => [
             <component :is="card.icon" class="size-4 text-primary" aria-hidden="true" />
           </CardHeader>
           <CardContent>
-            <p class="text-3xl font-semibold tabular">{{ card.value }}</p>
+            <p class="text-3xl font-semibold tabular-nums">{{ card.value }}</p>
             <p v-if="card.hint" class="text-xs text-muted-foreground">{{ card.hint }}</p>
           </CardContent>
         </Card>

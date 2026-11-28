@@ -58,7 +58,7 @@ const names = computed(() => new Map((data.value ?? []).map((r) => [r.id, r.name
       <TableBody>
         <TableRow v-for="r in items" :key="r.id" data-test="resource-row">
           <TableCell><RouterLink :to="`/resources/${r.id}`" class="font-medium hover:text-primary">{{ r.name }}</RouterLink></TableCell>
-          <TableCell class="hidden text-sm text-muted-foreground tabular md:table-cell">{{ r.details[current.detail] ?? '—' }}</TableCell>
+          <TableCell class="hidden text-sm text-muted-foreground tabular-nums md:table-cell">{{ r.details[current.detail] ?? '—' }}</TableCell>
           <TableCell class="hidden text-sm sm:table-cell">{{ r.parent_id ? (names.get(r.parent_id) ?? '—') : '—' }}</TableCell>
           <TableCell><StatusBadge :state="r.state" :missing="r.missing" /></TableCell>
           <TableCell><ResourceActions :resource="r" @requested="reload" /></TableCell>

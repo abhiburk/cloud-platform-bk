@@ -19,17 +19,17 @@ components.
 | Forms | Native forms with shadcn-vue inputs; the API's RFC 9457 `errors[]` are shown per field. vee-validate + zod join when a form needs rich client-side validation | The backend validates everything anyway; no duplicate rules in the browser |
 | Utilities | **@vueuse/core** (colour mode, media queries, clipboard) | Small, standard |
 | i18n | **vue-i18n** (English first; every string through `t()`) | Localisation without retrofit |
-| Fonts | Self-hosted (`@fontsource`), default **Inter**; curated list for tenants | On-premise installs must not call external CDNs |
+| Fonts | System font stack (shadcn default); curated self-hosted fonts become a branding option (Phase 16) | On-premise installs must not call external CDNs |
 
 Not used: React shadcn/ui, any second component library, CSS-in-JS, Storybook. Versions are checked for compatibility with Vue 3.5 / Vite 8 / Tailwind 4 /
 TypeScript 5.9 before installing; nothing in the existing toolchain is replaced.
 
 ## 2. Design principles and visual direction
 
-Owner input (Q-31, 2026-11-28): **DigitalOcean's control panel** is the reference — clean white surfaces, light-grey
-workspace, one strong blue (`#0069ff`) for primary actions and links, left sidebar navigation, compact resource
-tables, plain status dots. Light theme by default, dark available, system preference respected; comfortable forms,
-compact tables; Inter.
+Owner decision (Q-31, revised 2026-11-28): **shadcn-vue's default theme, base colour Neutral, exactly as the library
+ships it**, and the **sidebar-07 block** as the application layout (collapsible-to-icons sidebar with customer
+switcher, navigation groups, user menu; header with sidebar trigger and breadcrumb). Components and tokens stay as
+provided; other base colours, primary colours, radius and styles become tenant branding choices (Phase 16).
 
 1. **Operational clarity first.** State (running, provisioning, failed) is always visible, with text and colour,
    never colour alone. Long-running work shows its operation and history.

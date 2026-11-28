@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { api, ensureCsrfCookie, unwrap } from '@/api/client'
 import { ApiProblem } from '@/api/problem'
 import { reportError } from '@/app/errors'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -37,7 +38,7 @@ async function submit(): Promise<void> {
       <h1 class="text-xl font-semibold">{{ t('auth.forgotTitle') }}</h1>
       <p class="mt-1 text-sm text-muted-foreground">{{ t('auth.forgotHelp') }}</p>
     </div>
-    <p v-if="sent" role="status" class="rounded-md bg-success/10 px-3 py-2 text-sm text-success" data-test="link-sent">{{ t('auth.linkSent') }}</p>
+    <Alert v-if="sent" data-test="link-sent"><AlertDescription>{{ t('auth.linkSent') }}</AlertDescription></Alert>
     <form v-else class="space-y-4" novalidate @submit.prevent="submit">
       <p v-if="problem" role="alert" class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ problem.errors[0]?.message ?? problem.title }}</p>
       <div class="space-y-2">

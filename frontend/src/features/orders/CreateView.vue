@@ -148,7 +148,7 @@ const spec = (o: Offering) => [
               class="rounded-lg border p-3 text-left transition-colors hover:border-primary/60"
               :class="offeringId === o.id ? 'border-primary bg-accent' : ''" @click="offeringId = o.id">
               <p class="font-medium">{{ o.name }}</p>
-              <p class="text-xs text-muted-foreground tabular">{{ spec(o) }}</p>
+              <p class="text-xs text-muted-foreground tabular-nums">{{ spec(o) }}</p>
             </button>
           </div>
         </CardContent>

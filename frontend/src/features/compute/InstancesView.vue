@@ -48,7 +48,7 @@ const machines = computed(() => (data.value ?? []).filter((m) => m.customer_id =
         <TableRow v-for="m in machines" :key="m.id" data-test="machine-row">
           <TableCell><RouterLink :to="`/compute/${m.id}`" class="font-medium hover:text-primary">{{ m.name }}</RouterLink></TableCell>
           <TableCell class="hidden font-mono text-xs md:table-cell">{{ m.ip_addresses ?? '—' }}</TableCell>
-          <TableCell class="hidden tabular sm:table-cell">{{ m.cpu_cores ?? '—' }} vCPU · {{ formatMemory(m.memory_mb) }}</TableCell>
+          <TableCell class="hidden tabular-nums sm:table-cell">{{ m.cpu_cores ?? '—' }} vCPU · {{ formatMemory(m.memory_mb) }}</TableCell>
           <TableCell><StatusBadge :state="m.state" /></TableCell>
           <TableCell><ResourceActions :resource="{ ...m, type: 'compute.instance' }" @requested="reload" /></TableCell>
         </TableRow>

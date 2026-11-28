@@ -71,8 +71,9 @@ return [
     'brand' => [
         'logo_url' => env('CLOUD_PLATFORM_BRAND_LOGO_URL'),
         'favicon_url' => env('CLOUD_PLATFORM_BRAND_FAVICON_URL'),
-        // Primary colour (hex) and default theme for the Provider Admin and portals without their own branding.
-        'primary_color' => env('CLOUD_PLATFORM_BRAND_PRIMARY_COLOR', '#0069ff'),
+        // Optional primary colour (#rrggbb) over shadcn's default Neutral theme; empty = Neutral as shipped. Tenants
+        // choose base colour, primary, radius and style in branding settings (Phase 16).
+        'primary_color' => env('CLOUD_PLATFORM_BRAND_PRIMARY_COLOR'),
         'default_theme' => env('CLOUD_PLATFORM_BRAND_DEFAULT_THEME', 'light'),
         // The vendor credit ("Powered by Jeev"). Removing it becomes a licence entitlement in Phase 22.
         'vendor' => 'Jeev',

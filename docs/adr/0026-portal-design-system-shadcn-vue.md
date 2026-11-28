@@ -15,6 +15,10 @@ Our compositions (`PageHeader`, `StatusBadge`, `DataTable`, `ResourceActions`, `
 live in `src/components/app`. Separate shells for app, auth and onboarding. Provider Admin stays Filament with a
 matching theme. Details: [FRONTEND_DESIGN_SYSTEM.md](../FRONTEND_DESIGN_SYSTEM.md).
 
+**Revision (owner, 2026-11-28):** default theme is shadcn-vue's own, base colour Neutral, unmodified; layout is the
+sidebar-07 block. The DigitalOcean-style token set was dropped. Status badges use shadcn's outline Badge with a
+coloured dot. Theme variations are branding settings (Phase 16, ADR-0027).
+
 ## Consequences
 
 From 10A on, each phase ships its portal screens again (P-4). Dependencies are added only after a compatibility

@@ -19,7 +19,7 @@ final class PortalConfigController
      *
      * @unauthenticated
      *
-     * @response array{data: array{object: 'portal_config', name: string, product_name: string, logo_url: string|null, powered_by: string|null, theme: array{primary: string, default_mode: string}}}
+     * @response array{data: array{object: 'portal_config', name: string, product_name: string, logo_url: string|null, powered_by: string|null, theme: array{primary: string|null, default_mode: string}}}
      */
     public function __invoke(TenantContext $context, Brand $brand): JsonResponse
     {
