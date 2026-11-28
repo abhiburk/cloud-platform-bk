@@ -18,6 +18,7 @@ const MODULE_LAYERS = [
     'Customers' => 2,
     'Identity' => 3,
     'ProviderConnections' => 3,
+    'Inventory' => 4,
 ];
 
 /** @return list<string> */

@@ -26,6 +26,7 @@ their `Contracts/` and `Domain/Events/` (Shared is fully public). Keep it in syn
 | 1 | Platform |
 | 2 | Licensing, Customers |
 | 3 | Identity, ProviderConnections |
+| 4 | Inventory |
 
 Identity sits above Customers because memberships reference customers; Customers checks access through Laravel's
 Gate and its own `CustomerAccess` contract, which Identity implements. Later modules are added to the table when built.

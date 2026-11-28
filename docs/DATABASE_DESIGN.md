@@ -98,8 +98,8 @@ erDiagram
 | Platform | `installations`, `tenants`, `tenant_settings`, `tenant_domains` |
 | Identity | `staff_users`, `portal_users`, `memberships`, `personal_access_tokens`, `mfa_*`; spatie/laravel-permission tables (`roles`, `permissions`, `model_has_roles`, `model_has_permissions`, `role_has_permissions`, with team key) |
 | Licensing | `licence_documents`, `licence_events` |
-| ProviderConnections | `provider_connections`, `connection_capabilities`, `provider_regions`, `provider_zones`, `connection_health_checks` |
-| Inventory | `resources`, `provider_accounts`, `sync_runs`, `sync_findings` |
+| ProviderConnections | `provider_connections`, `connection_capabilities`, `connection_health_checks` (regions and zones are inventory items, ADR-0021) |
+| Inventory | Phase 5 (ADR-0021): `inventory_items` (all infrastructure kinds, per connection), `inventory_sync_runs`, `inventory_sync_states`. Later: `resources`, `provider_accounts` |
 | Customers | `customers`, `resellers`, `customer_contacts` |
 | Catalog | `technical_offerings`, `locations`, `offering_availability`, `templates` (images) |
 | Orchestration | `orders`, `order_items`, `operations`, `operation_events` |

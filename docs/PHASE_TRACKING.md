@@ -10,7 +10,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 2 | Tenancy, identity and access control | 🔵 in review | Implemented 2026-11-28 (see Phase 2 section). Local checks green; GitHub CI paused during development, Docker smoke test not re-run since the first-owner licence fix. |
 | 3 | Multi-provider connection framework | 🔵 in review | Implemented 2026-11-28 (see Phase 3 section). No provider type installed until Phase 4. |
 | 4 | Apache CloudStack adapter and API client | 🔵 in review | Implemented 2026-11-28 (see Phase 4 section); mocked HTTP only, live lab still needed (Q-09) |
-| 5 | Infrastructure discovery and inventory | ⬜ | |
+| 5 | Infrastructure discovery and inventory | 🔵 in review | Implemented 2026-11-28 (see Phase 5 section) |
 | 6 | Customer and reseller management | ⬜ | |
 | 7 | Infrastructure catalog and technical offerings | ⬜ | |
 | 8 | Compute management | ⬜ | Starts with the operation framework (P-1) |
@@ -115,3 +115,16 @@ Not in Phase 3: CloudStack (Phase 4), regions/zones tables (Phase 5), per-connec
 | Tests | 149 backend (25 new, mocked HTTP; signing checked against the CloudStack documentation example) |
 
 Not in Phase 4: inventory synchronisation, provisioning, live CloudStack test suite (needs a lab, Q-09).
+
+## Phase 5 — infrastructure discovery and inventory (2026-11-28)
+
+| Area | Delivered |
+|---|---|
+| Contracts | `InventoryKind` (13 kinds + region), `InventoryItemData`/`InventoryPage`, `DiscoversInfrastructure` (paged), `DiscoversResources` split off (Phase 12), `ConnectionDirectory` |
+| CloudStack | Documented list commands per kind, state normalisation, paging by `count`, synthetic region, template/ISO merge across zones; limiter paces instead of failing |
+| Inventory module | `inventory_items` (ADR-0021), `inventory_sync_runs` (one running per connection, DB-enforced; abandoned runs recovered), `inventory_sync_states` (last success, failures, next retry) |
+| Synchronisation | Repeatable upsert by provider id; parents resolved within the run; missing → removed after 3 complete runs, restored on return; kinds not read completely are never reconciled; provider loss stops the run with retry (1 / 5 / 15 min); scheduled hourly + manual |
+| Admin | Inventory (filter by connection, kind, status, missing/removed; detail with provider details), Synchronisation runs (per-kind results), connection list: Sync inventory, Inventory link, last synced; `inventory.view` / `inventory.sync` |
+| Tests | 174 backend (25 new) incl. CloudStack discovery against mocked HTTP |
+
+Not in Phase 5: customer resources (VMs, volumes, IPs) — Phase 12; manual reconciliation actions (findings resolve themselves on the next complete run).

@@ -49,9 +49,9 @@ function capabilities(string $version = '4.19.1.0'): array
     return ['capability' => ['cloudstackversion' => $version, 'apilimitmax' => 0]];
 }
 
-function csClient(string $endpoint = CS_API, string $limiter = 'cloudstack:test', int $perSecond = 10): CloudStackClient
+function csClient(string $endpoint = CS_API, string $limiter = 'cloudstack:test', int $perSecond = 10, int $maxWait = 10): CloudStackClient
 {
-    return new CloudStackClient($endpoint, CS_KEY, CS_SECRET, $limiter, requestsPerSecond: $perSecond);
+    return new CloudStackClient($endpoint, CS_KEY, CS_SECRET, $limiter, requestsPerSecond: $perSecond, maxThrottleWaitSeconds: $maxWait);
 }
 
 /** @return array<string, string> query parameters of a recorded request */
@@ -110,7 +110,7 @@ it('tests a configured connection through the registry and reports the version',
     expect($connection->refresh()->status)->toBe(ConnectionStatus::Active)
         ->and($connection->provider_version)->toBe('4.19.1.0')
         ->and($connection->healthChecks()->latest('checked_at')->first()?->message)->toBe('Apache CloudStack 4.19.1.0')
-        ->and($connection->capabilities()->where('supported', true)->pluck('capability')->map->value->all())->toBe(['operations.async']);
+        ->and($connection->capabilities()->where('supported', true)->pluck('capability')->map->value->sort()->values()->all())->toBe(['discovery.topology', 'operations.async']);
 });
 
 it('keeps every connection on its own endpoint and credentials', function (): void {
@@ -207,13 +207,26 @@ it('passes the Retry-After of CloudStack throttling on', function (): void {
 
 it('limits requests per connection without affecting other connections', function (): void {
     Http::fake([CS_API.'*' => csJson('listCapabilities', capabilities())]);
-    $busy = csClient(limiter: 'cloudstack:busy', perSecond: 2);
+    $busy = csClient(limiter: 'cloudstack:busy', perSecond: 2, maxWait: 0);
 
     $busy->query('listCapabilities');
     $busy->query('listCapabilities');
     expect(fn () => $busy->query('listCapabilities'))->toThrow(ProviderRateLimited::class);
 
     expect(csClient(limiter: 'cloudstack:other', perSecond: 2)->query('listCapabilities'))->toHaveKey('capability');
+});
+
+it('paces bursts instead of failing them', function (): void {
+    Http::fake([CS_API.'*' => csJson('listCapabilities', capabilities())]);
+    $client = csClient(limiter: 'cloudstack:paced', perSecond: 2);
+    $started = microtime(true);
+
+    foreach (range(1, 3) as $_) {
+        $client->query('listCapabilities');
+    }
+
+    expect(microtime(true) - $started)->toBeGreaterThan(0.5);
+    Http::assertSentCount(3);
 });
 
 it('keeps CloudStack job ids for asynchronous commands', function (): void {

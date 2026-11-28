@@ -54,6 +54,17 @@ return [
         'unreachable_after' => 3,
     ],
 
+    'inventory' => [
+        // How often each usable connection's infrastructure is synchronised.
+        'sync_every_minutes' => 60,
+        // Complete runs an item may be missing from the provider before it is flagged removed (never deleted).
+        'remove_after_missed' => 3,
+        // Attempts (with backoff 1 / 5 / 15 min) when the provider is unavailable.
+        'max_attempts' => 3,
+        // A run still "running" after this long is treated as abandoned.
+        'stale_after_minutes' => 60,
+    ],
+
     'licensing' => [
         // "development" = everything allowed (never in production). Anything else = unlicensed until Phase 22.
         'driver' => env('CLOUD_PLATFORM_LICENSING_DRIVER', 'unlicensed'),

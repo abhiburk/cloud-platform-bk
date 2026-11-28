@@ -24,3 +24,4 @@ Format: Context → Decision → Consequences. Status `Proposed` until the owner
 | [0018](0018-api-conventions-aligned-with-cloudbill-openapi-via-scramble.md) | API conventions aligned with CloudBill; OpenAPI via Scramble | Accepted (2026-11-28) |
 | [0019](0019-cloud-ai-readiness-without-ai-code.md) | Cloud AI readiness without AI code | Accepted (2026-11-28) |
 | [0020](0020-module-layout-aligned-with-cloudbill.md) | Module layout aligned with CloudBill | Accepted (2026-11-28) |
+| [0021](0021-generic-infrastructure-inventory.md) | Generic infrastructure inventory per connection | Accepted (2026-11-28) |

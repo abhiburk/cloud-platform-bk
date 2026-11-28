@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Modules\Inventory\Application\InventorySynchronizer;
+use Modules\Inventory\Domain\Models\InventoryItem;
+use Modules\ProviderConnections\Application\ProviderConnections;
+use Modules\ProviderConnections\Contracts\Data\ConnectionSettings;
+use Modules\ProviderConnections\Contracts\Data\InventoryKind;
+use Modules\ProviderConnections\Contracts\Data\InventoryStatus;
+use Modules\ProviderConnections\Infrastructure\CloudStack\CloudStackAdapter;
+use Modules\ProviderConnections\Infrastructure\CloudStack\CloudStackInventory;
+use Tests\Support\Fixtures;
+
+/*
+| CloudStack infrastructure discovery (Phase 5) against mocked HTTP: documented list commands, mapping, paging.
+*/
+
+const DISCOVERY_API = 'https://lab.cloud.test/client/api';
+
+/** @param  array<string, array<string, mixed>|callable>  $responses command => response object (or callable(params)) */
+function fakeCloudStack(array $responses): void
+{
+    Http::fake([DISCOVERY_API.'*' => static function (Request $request) use ($responses) {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $params);
+        $command = (string) $params['command'];
+        $payload = $responses[$command] ?? ['count' => 0];
+        $payload = is_callable($payload) ? $payload($params) : $payload;
+
+        return Http::response(isset($payload['errorcode']) ? [strtolower($command).'response' => $payload] : [strtolower($command).'response' => $payload], (int) ($payload['errorcode'] ?? 200));
+    }]);
+}
+
+function labTopology(): array
+{
+    return [
+        'listCapabilities' => ['capability' => ['cloudstackversion' => '4.19.1.0']],
+        'listZones' => ['count' => 1, 'zone' => [['id' => 'zone-1', 'name' => 'Mumbai-Z1', 'allocationstate' => 'Enabled', 'networktype' => 'Advanced']]],
+        'listPods' => ['count' => 1, 'pod' => [['id' => 'pod-1', 'name' => 'Pod 1', 'zoneid' => 'zone-1', 'allocationstate' => 'Enabled']]],
+        'listClusters' => ['count' => 1, 'cluster' => [['id' => 'cl-1', 'name' => 'KVM-1', 'podid' => 'pod-1', 'zoneid' => 'zone-1', 'allocationstate' => 'Enabled', 'hypervisortype' => 'KVM']]],
+        'listHosts' => ['count' => 2, 'host' => [
+            ['id' => 'host-1', 'name' => 'kvm01', 'clusterid' => 'cl-1', 'zoneid' => 'zone-1', 'state' => 'Up', 'resourcestate' => 'Enabled', 'cpunumber' => 32, 'memorytotal' => 274877906944],
+            ['id' => 'host-2', 'name' => 'kvm02', 'clusterid' => 'cl-1', 'zoneid' => 'zone-1', 'state' => 'Up', 'resourcestate' => 'Maintenance'],
+        ]],
+        'listStoragePools' => ['count' => 1, 'storagepool' => [['id' => 'pool-1', 'name' => 'ceph-1', 'zoneid' => 'zone-1', 'clusterid' => 'cl-1', 'state' => 'Up', 'scope' => 'CLUSTER', 'disksizetotal' => 1000]]],
+        'listDomains' => ['count' => 2, 'domain' => [['id' => 'dom-2', 'name' => 'Customers', 'parentdomainid' => 'dom-1', 'path' => 'ROOT/Customers'], ['id' => 'dom-1', 'name' => 'ROOT', 'path' => 'ROOT']]],
+        'listAccounts' => ['count' => 1, 'account' => [['id' => 'acc-1', 'name' => 'globex', 'domainid' => 'dom-2', 'state' => 'enabled', 'accounttype' => 0]]],
+        'listNetworkOfferings' => ['count' => 1, 'networkoffering' => [['id' => 'no-1', 'name' => 'Isolated', 'state' => 'Enabled', 'guestiptype' => 'Isolated']]],
+        'listServiceOfferings' => ['count' => 1, 'serviceoffering' => [['id' => 'so-1', 'name' => 'Small', 'cpunumber' => 1, 'memory' => 1024]]],
+        'listDiskOfferings' => ['count' => 1, 'diskoffering' => [['id' => 'do-1', 'name' => '50 GB', 'disksize' => 50]]],
+        'listNetworks' => ['count' => 1, 'network' => [['id' => 'net-1', 'name' => 'globex-net', 'zoneid' => 'zone-1', 'state' => 'Implemented', 'type' => 'Isolated', 'cidr' => '10.1.1.0/24']]],
+        'listTemplates' => ['count' => 2, 'template' => [
+            ['id' => 'tpl-1', 'name' => 'Ubuntu 24.04', 'zoneid' => 'zone-1', 'isready' => true, 'ostypename' => 'Ubuntu'],
+            ['id' => 'tpl-1', 'name' => 'Ubuntu 24.04', 'zoneid' => 'zone-2', 'isready' => false, 'ostypename' => 'Ubuntu'],
+        ]],
+        'listIsos' => ['count' => 0],
+    ];
+}
+
+function labAdapter(): CloudStackAdapter
+{
+    return new CloudStackAdapter(new ConnectionSettings('lab-1', DISCOVERY_API, ['api_key' => 'k', 'secret_key' => 's']));
+}
+
+beforeEach(fn () => Http::preventStrayRequests());
+
+it('reports CloudStack as able to discover infrastructure, parents first', function (): void {
+    expect(labAdapter()->inventoryKinds()[0])->toBe(InventoryKind::Region)
+        ->and(labAdapter()->inventoryKinds())->toContain(InventoryKind::Pod, InventoryKind::Cluster, InventoryKind::Host, InventoryKind::StoragePool, InventoryKind::Account, InventoryKind::Image);
+});
+
+it('uses the documented list commands with admin-wide parameters and paging', function (): void {
+    fakeCloudStack(labTopology());
+
+    labAdapter()->inventory(InventoryKind::Host);
+    labAdapter()->inventory(InventoryKind::Network);
+    labAdapter()->inventory(InventoryKind::Template);
+
+    $sent = fn (string $command, array $expected) => Http::assertSent(function (Request $request) use ($command, $expected): bool {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $params);
+
+        return $params['command'] === $command && array_intersect_assoc($expected, $params) === $expected;
+    });
+    $sent('listHosts', ['type' => 'Routing', 'page' => '1', 'pagesize' => '500']);
+    $sent('listNetworks', ['listall' => 'true']);
+    $sent('listTemplates', ['templatefilter' => 'all', 'listall' => 'true']);
+});
+
+it('maps hosts, states and provider details', function (): void {
+    fakeCloudStack(labTopology());
+
+    $hosts = labAdapter()->inventory(InventoryKind::Host)->items;
+
+    expect($hosts[0]->externalId)->toBe('host-1')
+        ->and($hosts[0]->status)->toBe(InventoryStatus::Available)->and($hosts[0]->providerState)->toBe('Up/Enabled')
+        ->and($hosts[0]->parentKind)->toBe(InventoryKind::Cluster)->and($hosts[0]->parentExternalId)->toBe('cl-1')
+        ->and($hosts[0]->attributes['cpu_cores'])->toBe(32)
+        ->and($hosts[1]->status)->toBe(InventoryStatus::Disabled);
+});
+
+it('follows CloudStack paging by count', function (): void {
+    fakeCloudStack(['listZones' => static fn (array $params): array => [
+        'count' => 501,
+        'zone' => $params['page'] === '1'
+            ? array_map(static fn (int $i): array => ['id' => "z{$i}", 'name' => "Z{$i}", 'allocationstate' => 'Enabled'], range(1, 500))
+            : [['id' => 'z501', 'name' => 'Z501', 'allocationstate' => 'Enabled']],
+    ]]);
+
+    $first = labAdapter()->inventory(InventoryKind::Zone);
+    $second = labAdapter()->inventory(InventoryKind::Zone, $first->nextCursor);
+
+    expect($first->items)->toHaveCount(500)->and($first->nextCursor)->toBe('2')
+        ->and($second->items)->toHaveCount(1)->and($second->nextCursor)->toBeNull();
+});
+
+it('merges a template listed once per zone into one item', function (): void {
+    fakeCloudStack(labTopology());
+
+    $templates = labAdapter()->inventory(InventoryKind::Template)->items;
+
+    expect($templates)->toHaveCount(1)
+        ->and($templates[0]->attributes['zone_ids'])->toBe(['zone-1', 'zone-2'])
+        ->and($templates[0]->status)->toBe(InventoryStatus::Available);
+});
+
+it('reports one synthetic region per connection', function (): void {
+    $regions = labAdapter()->inventory(InventoryKind::Region)->items;
+
+    expect($regions)->toHaveCount(1)->and($regions[0]->externalId)->toBe(CloudStackInventory::SYNTHETIC_REGION);
+    Http::assertNothingSent();
+});
+
+it('synchronises a CloudStack connection end to end with provider ids preserved', function (): void {
+    fakeCloudStack(labTopology());
+    $connection = Fixtures::as($this->tenant, fn () => app(ProviderConnections::class)
+        ->create('cloudstack', 'CloudStack Mumbai', DISCOVERY_API, ['api_key' => 'k', 'secret_key' => 's']));
+
+    $run = app(InventorySynchronizer::class)->run($connection->id);
+    $byKind = InventoryItem::query()->with(['parent', 'zone'])->where('connection_id', $connection->id)->get()->groupBy(fn ($i) => $i->kind->value);
+
+    expect($run->error)->toBeNull()
+        ->and($run->status)->toBe('succeeded')
+        ->and($byKind['host']->pluck('external_id')->sort()->values()->all())->toBe(['host-1', 'host-2'])
+        ->and($byKind['cluster']->first()->parent?->external_id)->toBe('pod-1')
+        ->and($byKind['pod']->first()->zone?->external_id)->toBe('zone-1')
+        ->and($byKind['account']->first()->parent?->name)->toBe('Customers')
+        ->and($byKind['domain']->firstWhere('external_id', 'dom-2')->parent?->name)->toBe('ROOT')
+        ->and($byKind->has('image'))->toBeFalse();
+});
+
+it('records a command the API key may not use, and still reads the rest', function (): void {
+    fakeCloudStack([...labTopology(), 'listHosts' => ['errorcode' => 432, 'errortext' => 'The given command does not exist or it is not available for the user']]);
+    $connection = Fixtures::as($this->tenant, fn () => app(ProviderConnections::class)
+        ->create('cloudstack', 'Restricted', DISCOVERY_API, ['api_key' => 'k', 'secret_key' => 's']));
+
+    $run = app(InventorySynchronizer::class)->run($connection->id);
+
+    expect($run->status)->toBe('partially_failed')
+        ->and($run->summary['host']['error'])->toContain('not available for the user')
+        ->and($run->summary['zone']['created'])->toBe(1);
+});

@@ -42,6 +42,7 @@ final readonly class CloudStackClient
         private int $connectTimeoutSeconds = 5,
         private bool $verifyTls = true,
         private int $requestsPerSecond = 10,
+        private int $maxThrottleWaitSeconds = 10,
     ) {}
 
     /**
@@ -158,11 +159,19 @@ final readonly class CloudStackClient
         };
     }
 
-    /** Our own per-connection limit, so one busy connection never floods its CloudStack (docs/PROVIDER_ADAPTERS.md §5). */
+    /**
+     * Our own per-connection limit, so one busy connection never floods its CloudStack (docs/PROVIDER_ADAPTERS.md §5).
+     * It paces requests (waits for the next slot); only if a slot does not free up in time is it reported.
+     */
     private function throttle(): void
     {
-        if (RateLimiter::tooManyAttempts($this->limiterKey, $this->requestsPerSecond)) {
-            throw new ProviderRateLimited('Request limit for this connection reached.', max(1, RateLimiter::availableIn($this->limiterKey)));
+        $deadline = microtime(true) + $this->maxThrottleWaitSeconds;
+
+        while (RateLimiter::tooManyAttempts($this->limiterKey, $this->requestsPerSecond)) {
+            if (microtime(true) >= $deadline) {
+                throw new ProviderRateLimited('Request limit for this connection reached.', max(1, RateLimiter::availableIn($this->limiterKey)));
+            }
+            usleep(50_000);
         }
 
         RateLimiter::hit($this->limiterKey, 1);

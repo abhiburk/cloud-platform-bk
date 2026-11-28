@@ -35,7 +35,8 @@ provider names out of every module except an adapter's own `Infrastructure/<Prov
 | Contract | Methods | Capabilities |
 |---|---|---|
 | `ProviderAdapter` (every adapter) | `__construct(ConnectionSettings)`, static `definition()` (label, credential and setting fields with validation rules), `testConnection()`, `detectCapabilities()` | — |
-| `DiscoversInfrastructure` | `regions()`, `zones()`, `resources(ResourceType, cursor)` | `discovery.topology`, `discovery.resources` |
+| `DiscoversInfrastructure` | `inventoryKinds()`, `inventory(InventoryKind, cursor)` → `InventoryItemData` pages | `discovery.topology` |
+| `DiscoversResources` | `resources(ResourceType, cursor)` (Phase 12) | `discovery.resources` |
 | `ManagesCompute` | create / start / stop / reboot / resize / destroy instance | `compute.instances`, `compute.resize` |
 | `ManagesStorage` | create / attach / detach / resize / destroy volume, create / delete snapshot | `storage.volumes`, `storage.snapshots` |
 | `ManagesNetworking` | create / delete network, allocate / release public IP, create / delete firewall rule | `network.networks`, `network.public_ips`, `network.firewall` |
@@ -108,9 +109,10 @@ Code: `backend/modules/ProviderConnections/Infrastructure/CloudStack/` (`CloudSt
 | Errors | `errorcode` 401/511 → `ProviderAuthFailed`; 429 or HTTP 429 → `ProviderRateLimited` (honours `Retry-After`); 431 "does not exist" → `ProviderNotFound`; other codes (431, 432, 530–537) → `ProviderRejected` with CloudStack's `errortext`; non-API answers (wrong URL, proxy/HTML pages, 5xx without body) → `ProviderUnavailable`. |
 | Network | cURL 6 (DNS), 7 (connect), 35/51/58/60 (TLS), 28 (timeout) → `ProviderUnavailable`; a timeout on a **state-changing** command → `OutcomeUnknown` (never resubmitted). The original exception (whose message contains the signed URL) is never attached. |
 | Async jobs | `submit()` returns `OperationHandle::pending(jobid, id)` for async commands; `operationStatus()` maps `queryAsyncJobResult` `jobstatus` 0/1/2 → running/succeeded/failed with `jobinstanceid` and `errortext`. Capability `operations.async`. |
-| Limits | Per-connection request limiter (`cloudstack:<connection id>`) so one connection never floods its CloudStack. |
+| Limits | Per-connection request limiter (`cloudstack:<connection id>`): requests are **paced** (wait for a slot, up to 10 s), so long synchronisations slow down instead of failing. |
 | Secrets | Keys only in memory; never in messages, logs, health history or audit (tested). |
-| Not yet | Discovery (Phase 5), accounts (6), compute (8), storage/networking (9), usage (13) — reported unsupported until built. Admin/domain-admin key checks arrive with discovery. |
+| Discovery (Phase 5) | `listZones`, `listPods`, `listClusters`, `listHosts type=Routing`, `listStoragePools`, `listDomains`, `listAccounts`, `listNetworkOfferings`, `listServiceOfferings`, `listDiskOfferings`, `listNetworks`, `listTemplates templatefilter=all`, `listIsos isofilter=all` (`listall=true` where needed), `page`/`pagesize=500` by `count`. One synthetic region; templates/ISOs merged across zones. A command the key may not use (432) fails only that kind. |
+| Not yet | Customer resources (12), accounts management (6), compute (8), storage/networking (9), usage (13). |
 | Testing | Mocked HTTP (`Http::fake`, stray requests blocked). A live lab CloudStack test suite is still open (Q-09). |
 
 ## 7. Adding a provider later

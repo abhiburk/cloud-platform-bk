@@ -28,6 +28,8 @@ final class PermissionCatalog
         'customers.manage' => 'Add, change and suspend customers',
         'connections.view' => 'See provider connections, their capabilities and health',
         'connections.manage' => 'Add and change provider connections, rotate credentials, disable/enable',
+        'inventory.view' => 'See provider infrastructure inventory and synchronisation runs',
+        'inventory.sync' => 'Start an inventory synchronisation',
     ];
 
     /** @var array<string, string> */
@@ -39,11 +41,11 @@ final class PermissionCatalog
 
     /** @var array<string, list<string>> staff role => permissions */
     public const STAFF_ROLES = [
-        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage'],
-        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage'],
-        'operator' => ['admin.access', 'portal_users.view', 'customers.view', 'connections.view'],
+        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync'],
+        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync'],
+        'operator' => ['admin.access', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'inventory.sync'],
         'support_agent' => ['admin.access', 'portal_users.view', 'customers.view'],
-        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view', 'connections.view'],
+        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view'],
     ];
 
     /** @var array<string, list<string>> portal role => permissions within one customer */

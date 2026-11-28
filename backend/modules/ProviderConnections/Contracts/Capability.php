@@ -26,7 +26,8 @@ enum Capability: string
     public function requiredInterface(): string
     {
         return match ($this) {
-            self::DiscoveryTopology, self::DiscoveryResources => DiscoversInfrastructure::class,
+            self::DiscoveryTopology => DiscoversInfrastructure::class,
+            self::DiscoveryResources => DiscoversResources::class,
             self::ComputeInstances, self::ComputeResize => ManagesCompute::class,
             self::StorageVolumes, self::StorageSnapshots => ManagesStorage::class,
             self::NetworkNetworks, self::NetworkPublicIps, self::NetworkFirewall => ManagesNetworking::class,

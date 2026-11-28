@@ -10,19 +10,23 @@ use Modules\ProviderConnections\Contracts\Data\CapabilityState;
 use Modules\ProviderConnections\Contracts\Data\ConnectionSettings;
 use Modules\ProviderConnections\Contracts\Data\ConnectionTestResult;
 use Modules\ProviderConnections\Contracts\Data\FieldDefinition;
+use Modules\ProviderConnections\Contracts\Data\InventoryKind;
+use Modules\ProviderConnections\Contracts\Data\InventoryPage;
 use Modules\ProviderConnections\Contracts\Data\OperationState;
 use Modules\ProviderConnections\Contracts\Data\OperationStatus;
 use Modules\ProviderConnections\Contracts\Data\ProviderDefinition;
+use Modules\ProviderConnections\Contracts\DiscoversInfrastructure;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderRejected;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderUnavailable;
 use Modules\ProviderConnections\Contracts\ProviderAdapter;
 use Modules\ProviderConnections\Contracts\TracksOperations;
 
 /**
- * Apache CloudStack adapter (Phase 4: API client, connection test, async job tracking). Discovery, compute,
- * storage, networking and usage arrive with their phases (5, 8, 9, 13) and are reported unsupported until then.
+ * Apache CloudStack adapter: API client, connection test, async job tracking (Phase 4), infrastructure discovery
+ * (Phase 5). Customer resources, compute, storage, networking and usage arrive with their phases (12, 8, 9, 13) and
+ * are reported unsupported until then.
  */
-final readonly class CloudStackAdapter implements ProviderAdapter, TracksOperations
+final readonly class CloudStackAdapter implements DiscoversInfrastructure, ProviderAdapter, TracksOperations
 {
     /** Oldest supported release (Q-09: current LTS line and the one before it). */
     public const MINIMUM_VERSION = '4.18';
@@ -80,7 +84,20 @@ final readonly class CloudStackAdapter implements ProviderAdapter, TracksOperati
 
     public function detectCapabilities(): CapabilitySet
     {
-        return new CapabilitySet(new CapabilityState(Capability::AsyncOperations, true));
+        return new CapabilitySet(
+            new CapabilityState(Capability::AsyncOperations, true),
+            new CapabilityState(Capability::DiscoveryTopology, true),
+        );
+    }
+
+    public function inventoryKinds(): array
+    {
+        return CloudStackInventory::kinds();
+    }
+
+    public function inventory(InventoryKind $kind, ?string $cursor = null): InventoryPage
+    {
+        return (new CloudStackInventory($this->client))->page($kind, $cursor);
     }
 
     /** queryAsyncJobResult: jobstatus 0 = in progress, 1 = succeeded, 2 = failed. The job id is kept as is. */

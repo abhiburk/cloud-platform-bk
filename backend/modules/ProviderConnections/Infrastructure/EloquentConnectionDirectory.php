@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ProviderConnections\Infrastructure;
+
+use Modules\ProviderConnections\Contracts\ConnectionDirectory;
+use Modules\ProviderConnections\Contracts\Data\ConnectionSummary;
+use Modules\ProviderConnections\Domain\ConnectionStatus;
+use Modules\ProviderConnections\Domain\Models\ProviderConnection;
+
+final class EloquentConnectionDirectory implements ConnectionDirectory
+{
+    public function find(string $connectionId): ?ConnectionSummary
+    {
+        $connection = ProviderConnection::query()->find($connectionId);
+
+        return $connection === null ? null : self::summary($connection);
+    }
+
+    public function allEnabled(): array
+    {
+        return array_values(ProviderConnection::query()->withoutGlobalScope('tenant')
+            ->where('status', '!=', ConnectionStatus::Disabled->value)
+            ->orderBy('id')->get()
+            ->map(static fn (ProviderConnection $connection): ConnectionSummary => self::summary($connection))
+            ->all());
+    }
+
+    private static function summary(ProviderConnection $connection): ConnectionSummary
+    {
+        return new ConnectionSummary($connection->id, $connection->tenant_id, $connection->name, $connection->provider_type, $connection->status->value, $connection->status->acceptsWork());
+    }
+}

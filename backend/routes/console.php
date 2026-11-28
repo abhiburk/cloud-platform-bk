@@ -9,4 +9,5 @@ Schedule::call(SchedulerCheck::beat(...))->name('scheduler-heartbeat')->everyMin
 Schedule::command('cloud-platform:outbox:relay')->everyMinute()->withoutOverlapping();
 Schedule::command('horizon:snapshot')->everyFiveMinutes();
 Schedule::command('cloud-platform:connections:check')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('cloud-platform:inventory:sync')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('queue:prune-failed', ['--hours' => 24 * 14])->daily();

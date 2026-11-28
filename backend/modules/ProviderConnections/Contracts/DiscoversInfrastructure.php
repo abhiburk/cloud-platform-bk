@@ -4,21 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\ProviderConnections\Contracts;
 
-use Modules\ProviderConnections\Contracts\Data\RegionData;
-use Modules\ProviderConnections\Contracts\Data\ResourcePage;
-use Modules\ProviderConnections\Contracts\Data\ResourceType;
-use Modules\ProviderConnections\Contracts\Data\ZoneData;
+use Modules\ProviderConnections\Contracts\Data\InventoryKind;
+use Modules\ProviderConnections\Contracts\Data\InventoryPage;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderException;
 
-/** Capabilities discovery.topology and discovery.resources. All methods @throws ProviderException */
+/** Capability discovery.topology: the provider's infrastructure (zones, hosts, offerings, templates…). */
 interface DiscoversInfrastructure
 {
-    /** @return list<RegionData> */
-    public function regions(): array;
+    /** @return list<InventoryKind> the kinds this provider has, parents first */
+    public function inventoryKinds(): array;
 
-    /** @return list<ZoneData> */
-    public function zones(): array;
-
-    /** All resources of a type visible to the connection, page by page. */
-    public function resources(ResourceType $type, ?string $cursor = null): ResourcePage;
+    /** All items of a kind, page by page. @throws ProviderException */
+    public function inventory(InventoryKind $kind, ?string $cursor = null): InventoryPage;
 }

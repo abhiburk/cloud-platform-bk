@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\ProviderConnections;
 
+use App\Filament\Resources\InventoryItems\InventoryItemResource;
 use App\Filament\Resources\ProviderConnections\Pages\CreateProviderConnection;
 use App\Filament\Resources\ProviderConnections\Pages\EditProviderConnection;
 use App\Filament\Resources\ProviderConnections\Pages\ListProviderConnections;
@@ -22,6 +23,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Modules\Inventory\Domain\Models\InventorySyncState;
+use Modules\Inventory\Infrastructure\Jobs\SyncConnectionInventory;
 use Modules\ProviderConnections\Application\ConnectionHealthChecker;
 use Modules\ProviderConnections\Application\ProviderConnections;
 use Modules\ProviderConnections\Contracts\Data\FieldDefinition;
@@ -83,10 +86,24 @@ final class ProviderConnectionResource extends Resource
                 TextColumn::make('last_checked_at')->label('Last check')->since()->placeholder('never'),
                 TextColumn::make('last_healthy_at')->label('Last healthy')->since()->placeholder('never'),
                 TextColumn::make('provider_version')->label('Version')->placeholder('—'),
+                TextColumn::make('inventory_synced')->label('Inventory synced')
+                    ->state(static fn (ProviderConnection $record): ?string => InventorySyncState::query()->find($record->id)?->last_success_at?->diffForHumans())
+                    ->description(static fn (ProviderConnection $record): ?string => InventorySyncState::query()->find($record->id)?->last_status)
+                    ->placeholder('never'),
             ])
             ->defaultSort('name')
             ->recordActions([
                 EditAction::make(),
+                Action::make('sync')->label('Sync inventory')->icon('heroicon-o-arrow-path')
+                    ->visible(static fn (ProviderConnection $record): bool => auth('staff')->user()?->can('inventory.sync') === true && $record->status->acceptsWork())
+                    ->authorize(static fn (): bool => auth('staff')->user()?->can('inventory.sync') === true)
+                    ->action(static function (ProviderConnection $record): void {
+                        SyncConnectionInventory::dispatch($record->id, 'manual');
+                        Notification::make()->success()->title('Synchronisation queued')->body('See Infrastructure → Synchronisation runs.')->send();
+                    }),
+                Action::make('inventory')->label('Inventory')->icon('heroicon-o-circle-stack')->color('gray')
+                    ->visible(static fn (): bool => auth('staff')->user()?->can('inventory.view') === true)
+                    ->url(static fn (ProviderConnection $record): string => InventoryItemResource::getUrl('index', ['filters' => ['connection_id' => ['value' => $record->id]]])),
                 Action::make('test')->label('Test now')->icon('heroicon-o-signal')->visible($manage)->authorize($manage)
                     ->action(static function (ProviderConnection $record): void {
                         $check = app(ConnectionHealthChecker::class)->check($record);
