@@ -29,3 +29,7 @@ Format: Context → Decision → Consequences. Status `Proposed` until the owner
 | [0023](0023-resource-action-registry-and-staff-only-billable-creation.md) | Resource action registry and staff-only billable creation | Accepted (2026-11-28) |
 | [0024](0024-orders-provisioning-and-billing-hooks.md) | Orders, provisioning orchestration and billing hooks | Accepted (2026-11-28) |
 | [0025](0025-generic-code-names-configurable-brand.md) | Generic code names, configurable product brand | Accepted (2026-11-28) |
+| [0026](0026-portal-design-system-shadcn-vue.md) | Portal design system on shadcn-vue | Proposed (2026-11-28) |
+| [0027](0027-tenant-theme-as-validated-tokens.md) | Tenant theme as validated design tokens | Proposed (2026-11-28) |
+| [0028](0028-onboarding-in-cmp-money-in-cloudbill.md) | Onboarding in the CMP, money in CloudBill | Proposed (2026-11-28) |
+| [0029](0029-cmp-sends-all-customer-email.md) | The CMP sends all customer email with the tenant's branding | Proposed (2026-11-28) |

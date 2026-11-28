@@ -51,3 +51,20 @@ phase. CloudBill dependencies (Q-10, Q-16, Q-17) still need CloudBill's confirma
 | Q-17 | How a billable resource binds to a subscription item; do usage-only offerings need a subscription? | Confirm against CloudBill before Phase 14 build (P-5). | Phase 14 |
 | Q-18 | `billing_account`-scope enforcement: which resource types are affected (all, or compute only)? | Configurable per tenant; default all billable resources. | Phase 15 |
 | Q-22 | Branding of CloudBill's customer emails: CMP pushes branding to CloudBill, or provider configures CloudBill separately? | Provider configures CloudBill separately in v1; automate later via CloudBill API. | Phase 17 |
+
+## Post-Phase-10 review (open, 2026-11-28)
+
+| ID | Question | Recommendation | Needed by |
+|---|---|---|---|
+| Q-31 | Visual direction for the portal: references you like, default brand colour, density (compact vs comfortable), dark mode by default? | Owner design input session before 10A builds screens; default proposal in FRONTEND_DESIGN_SYSTEM.md §2 | 10A |
+| Q-32 | Which portal screens first in 10A (all of phases 6–10, or dashboard + compute + orders first)? | Dashboard, compute, orders, catalog/order wizard, account; storage/network next | 10A |
+| Q-33 | How does a customer create a saved payment method (card/mandate) through CloudBill without the CMP handling gateway keys? | Ask CloudBill for a hosted/`next_action` setup flow; until then prepaid top-ups and invoice payment links only | 14 |
+| Q-34 | KYC in v1: manual document review only, or an identity-verification provider (which)? | Manual review in v1, `KycProvider` contract for later | 14A |
+| Q-35 | Mobile verification: needed in v1? Which SMS provider(s)? | Optional; generic SMS channel in 17; mobile verification enabled once a channel exists | 14A |
+| Q-36 | Should resellers brand their own portal (own domain, logo)? | Yes later (Phase 21), off by default, provider-controlled | 21 |
+| Q-37 | Languages for v1? | English only, i18n-ready from 10A | 10A |
+| Q-38 | Default registration policy for new installations? | `closed` (Q-05), onboarding wizard lets the provider open it | 14A |
+| Q-39 | Public status page, or in-portal maintenance banners only? | Banners + incident list in the portal (19); external status page integration via URL in branding | 19 |
+| Q-40 | Should billing-model selection allow switching later by the customer? | No; staff action only | 14A |
+| Q-41 | Customer quotas: per customer only, or also per reseller and per offering category? | Per customer and per category; reseller limits in 21 | 11 |
+| Q-42 | Terms documents: hosted in the CMP (editable text) or links to the provider's site? | Both; hosted text is versioned automatically | 14A |

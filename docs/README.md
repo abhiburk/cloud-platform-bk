@@ -21,6 +21,11 @@ Root rules: [`../CLAUDE.md`](../CLAUDE.md).
 - [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md) — requirements by capability, with source.
 - [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) — 25 phases, dependencies, approved refinements.
 - [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) — every unresolved decision in one place.
+- [PRODUCT_GAP_ANALYSIS.md](PRODUCT_GAP_ANALYSIS.md) — post-Phase-10 audit: implemented, partial, missing (proposed).
+- [PHASE_PROMPTS.md](PHASE_PROMPTS.md) — prompts for every remaining phase, incl. 10A and 14A (proposed).
+- [FRONTEND_DESIGN_SYSTEM.md](FRONTEND_DESIGN_SYSTEM.md) — portal design system (proposed).
+- [WHITE_LABEL_AND_TENANT_BRANDING.md](WHITE_LABEL_AND_TENANT_BRANDING.md) — branding levels, theme runtime (proposed).
+- [CUSTOMER_ONBOARDING_AND_PAYMENT_FLOW.md](CUSTOMER_ONBOARDING_AND_PAYMENT_FLOW.md) — self-service journey, billing model, payments (proposed).
 
 ## Architecture
 

@@ -76,3 +76,32 @@ flowchart LR
 
 Phase numbering and order. P-1 moves the operation framework from Phase 10 into the start of Phase 8. No future adapters (OpenStack, VMware, Proxmox) and no Cloud
 AI implementation without approval.
+
+## 4. Post-Phase-10 refinements (proposed 2026-11-28, awaiting approval)
+
+From the [product gap analysis](PRODUCT_GAP_ANALYSIS.md). No renumbering: two supplementary phases are inserted
+and existing phases gain scope. Prompts for every remaining phase: [PHASE_PROMPTS.md](PHASE_PROMPTS.md).
+
+| ID | Proposal | Why |
+|---|---|---|
+| **P-8** | New **Phase 10A — Design system, portal foundation and account basics**: shadcn-vue stack and tokens, theme runtime from `/portal/config`, shells, shared components, i18n; portal screens for phases 6–10; password reset, invitations and email verification on a minimal branded mail foundation (corrective C-1, C-3) | The portal has no screens for five finished phases; the review asks for the design system first |
+| **P-9** | **P-4 restored** from 10A: every later phase ships its portal screens with its API | Avoid another backlog of UI |
+| **P-10** | New **Phase 14A — Self-service onboarding and payment setup** after 14: registration policies, sign-up, verification, profile, KYC review, terms, billing-model request/approval, CloudBill-hosted payment steps, pending customers (C-4), portal MFA and sessions | Needs CloudBill customers/billing accounts (14) |
+| **P-11** | Scope additions to existing phases (below) | Fill gaps where they belong |
+| **P-12** | All customer email through the CMP with tenant branding, CloudBill notices via `integration_event` (ADR-0029, confirm in 14) | One brand for customers |
+
+| Phase | Added scope |
+|---|---|
+| 11 | Customer quotas (per customer / per offering category) checked by the order planner |
+| 13 | Usage views in the portal; usage alerts (thresholds) |
+| 14 | Customer and billing-account sync with requested/assigned payment model; currency validation against price books; balances, invoices, pay-now links in the portal; confirm `integration_event` relay and payment-method setup flow (Q-33) |
+| 16 | Tenant branding administration and assets, on-demand TLS "ask" endpoint, legal/support links, navigation configuration, customer activity log, CSV exports of lists |
+| 17 | Per-tenant sender and templates on the 10A mail foundation; relay of CloudBill notices; notification preferences; new-device sign-in email |
+| 19 | Maintenance notices and incident banner in the portal; admin reports and exports |
+| 20 | Customer API keys UI, per-token rate limits, outbound webhooks, staff impersonation (Q-26) |
+| 21 | Reseller area UI; optional reseller branding (Q-36) |
+| 22 | `white_label` entitlement (removes the vendor credit) |
+| 23 | Installer wizard: brand, domains/TLS, registration and billing-model policy, CloudBill connection, email delivery, first owner; payment gateways stay in CloudBill |
+| 24 | Accessibility audit, performance budgets, localisation check |
+
+Order: 10A → 11 → 12 → 13 → 14 → 14A → 15 → 16 → 17 → 18 → 19 → 20 → 21 → 22 → 23 → 24.
