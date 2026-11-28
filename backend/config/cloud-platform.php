@@ -65,6 +65,13 @@ return [
         'stale_after_minutes' => 60,
     ],
 
+    'operations' => [
+        // After this long without a final provider answer, the operation is verified against the resource.
+        'timeout_minutes' => 30,
+        // Submissions retried while the provider is unreachable (before it accepted the request).
+        'max_attempts' => 3,
+    ],
+
     'licensing' => [
         // "development" = everything allowed (never in production). Anything else = unlicensed until Phase 22.
         'driver' => env('CLOUD_PLATFORM_LICENSING_DRIVER', 'unlicensed'),

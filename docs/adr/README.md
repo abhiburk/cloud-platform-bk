@@ -25,3 +25,4 @@ Format: Context → Decision → Consequences. Status `Proposed` until the owner
 | [0019](0019-cloud-ai-readiness-without-ai-code.md) | Cloud AI readiness without AI code | Accepted (2026-11-28) |
 | [0020](0020-module-layout-aligned-with-cloudbill.md) | Module layout aligned with CloudBill | Accepted (2026-11-28) |
 | [0021](0021-generic-infrastructure-inventory.md) | Generic infrastructure inventory per connection | Accepted (2026-11-28) |
+| [0022](0022-tracked-operations-and-compute-resources.md) | Tracked operations and compute resources | Accepted (2026-11-28) |

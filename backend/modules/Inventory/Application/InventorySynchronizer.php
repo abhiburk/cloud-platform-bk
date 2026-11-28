@@ -17,6 +17,7 @@ use Modules\ProviderConnections\Contracts\ConnectionDirectory;
 use Modules\ProviderConnections\Contracts\Data\InventoryItemData;
 use Modules\ProviderConnections\Contracts\Data\InventoryKind;
 use Modules\ProviderConnections\Contracts\DiscoversInfrastructure;
+use Modules\ProviderConnections\Contracts\DiscoversResources;
 use Modules\ProviderConnections\Contracts\Exceptions\CapabilityNotSupported;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderAuthFailed;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderException;
@@ -40,6 +41,7 @@ final readonly class InventorySynchronizer
         private ConnectionDirectory $connections,
         private ProviderAdapters $adapters,
         private LoggerInterface $logger,
+        private ResourceReconciler $resources,
     ) {}
 
     /** @return InventorySyncRun|null null when a run for this connection is already in progress */
@@ -84,6 +86,8 @@ final readonly class InventorySynchronizer
             $summary[$kind->value] = $this->reconcile($run, $kind, $items);
         }
 
+        $this->discoverResources($run, $summary);
+
         $failedKinds = count(array_filter($summary, static fn (array $result): bool => isset($result['error'])));
         $status = match (true) {
             $failedKinds === 0 => 'succeeded',
@@ -92,6 +96,43 @@ final readonly class InventorySynchronizer
         };
 
         return $this->finish($run, $status, $summary, $failedKinds > 0 ? "{$failedKinds} kind(s) could not be read." : null, retryable: false);
+    }
+
+    /**
+     * Customer resources (VMs…) when the connection can discover them (Phase 8). Same safety rules as kinds: a type is
+     * reconciled only after all its pages were read.
+     *
+     * @param  array<string, array<string, int|string>>  $summary
+     */
+    private function discoverResources(InventorySyncRun $run, array &$summary): void
+    {
+        if (! $this->connections->supports($run->connection_id, Capability::DiscoveryResources)) {
+            return;
+        }
+
+        try {
+            $adapter = $this->adapters->withCapability($run->connection_id, Capability::DiscoveryResources, DiscoversResources::class);
+        } catch (CapabilityNotSupported) {
+            return;
+        }
+
+        foreach ($adapter->resourceTypes() as $type) {
+            try {
+                $items = [];
+                $cursor = null;
+                do {
+                    $page = $adapter->resources($type, $cursor);
+                    array_push($items, ...$page->items);
+                    $cursor = $page->nextCursor;
+                } while ($cursor !== null);
+            } catch (ProviderException $exception) {
+                $summary['resource:'.$type->value] = ['error' => Str::limit($exception->getMessage(), 300)];
+
+                continue;
+            }
+
+            $summary['resource:'.$type->value] = $this->resources->reconcile($run->connection_id, $type, $items);
+        }
     }
 
     private function start(string $connectionId, string $trigger, int $attempt): ?InventorySyncRun

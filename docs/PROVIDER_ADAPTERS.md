@@ -112,7 +112,8 @@ Code: `backend/modules/ProviderConnections/Infrastructure/CloudStack/` (`CloudSt
 | Limits | Per-connection request limiter (`cloudstack:<connection id>`): requests are **paced** (wait for a slot, up to 10 s), so long synchronisations slow down instead of failing. |
 | Secrets | Keys only in memory; never in messages, logs, health history or audit (tested). |
 | Discovery (Phase 5) | `listZones`, `listPods`, `listClusters`, `listHosts type=Routing`, `listStoragePools`, `listDomains`, `listAccounts`, `listNetworkOfferings`, `listServiceOfferings`, `listDiskOfferings`, `listNetworks`, `listTemplates templatefilter=all`, `listIsos isofilter=all` (`listall=true` where needed), `page`/`pagesize=500` by `count`. One synthetic region; templates/ISOs merged across zones. A command the key may not use (432) fails only that kind. |
-| Not yet | Customer resources (12), accounts management (6), compute (8), storage/networking (9), usage (13). |
+| Compute (Phase 8) | `DiscoversResources`: `listVirtualMachines listall=true` (paged), account resolved from `account`+`domainid` via `listAccounts`; states Running/Stopped/Starting·Stopping·Migrating (transitioning)/Destroyed/Expunging/Error. `ManagesCompute`: `start`/`stop` (`forced`)/`reboot`/`destroyVirtualMachine expunge=false` as async jobs; `changeServiceForVirtualMachine` (resize by service offering, stopped only: `compute.resize requires_stopped`); `recoverVirtualMachine`. All writes go through `submit()`, so a timeout is `OutcomeUnknown` and is verified, not retried. |
+| Not yet | Provisioning `compute.provision` (10), storage/networking (9), usage (13). |
 | Testing | Mocked HTTP (`Http::fake`, stray requests blocked). A live lab CloudStack test suite is still open (Q-09). |
 
 ## 7. Adding a provider later

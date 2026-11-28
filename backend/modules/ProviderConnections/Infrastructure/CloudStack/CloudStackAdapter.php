@@ -9,24 +9,31 @@ use Modules\ProviderConnections\Contracts\Data\CapabilitySet;
 use Modules\ProviderConnections\Contracts\Data\CapabilityState;
 use Modules\ProviderConnections\Contracts\Data\ConnectionSettings;
 use Modules\ProviderConnections\Contracts\Data\ConnectionTestResult;
+use Modules\ProviderConnections\Contracts\Data\DiscoveredResource;
 use Modules\ProviderConnections\Contracts\Data\FieldDefinition;
 use Modules\ProviderConnections\Contracts\Data\InventoryKind;
 use Modules\ProviderConnections\Contracts\Data\InventoryPage;
+use Modules\ProviderConnections\Contracts\Data\OperationHandle;
 use Modules\ProviderConnections\Contracts\Data\OperationState;
 use Modules\ProviderConnections\Contracts\Data\OperationStatus;
 use Modules\ProviderConnections\Contracts\Data\ProviderDefinition;
+use Modules\ProviderConnections\Contracts\Data\ResizeSpec;
+use Modules\ProviderConnections\Contracts\Data\ResourcePage;
+use Modules\ProviderConnections\Contracts\Data\ResourceType;
 use Modules\ProviderConnections\Contracts\DiscoversInfrastructure;
+use Modules\ProviderConnections\Contracts\DiscoversResources;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderRejected;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderUnavailable;
+use Modules\ProviderConnections\Contracts\ManagesCompute;
 use Modules\ProviderConnections\Contracts\ProviderAdapter;
 use Modules\ProviderConnections\Contracts\TracksOperations;
 
 /**
  * Apache CloudStack adapter: API client, connection test, async job tracking (Phase 4), infrastructure discovery
- * (Phase 5). Customer resources, compute, storage, networking and usage arrive with their phases (12, 8, 9, 13) and
- * are reported unsupported until then.
+ * (Phase 5), virtual machine discovery and lifecycle (Phase 8). Provisioning (10), storage/networking (9) and usage
+ * (13) arrive with their phases and are reported unsupported until then.
  */
-final readonly class CloudStackAdapter implements DiscoversInfrastructure, ProviderAdapter, TracksOperations
+final readonly class CloudStackAdapter implements DiscoversInfrastructure, DiscoversResources, ManagesCompute, ProviderAdapter, TracksOperations
 {
     /** Oldest supported release (Q-09: current LTS line and the one before it). */
     public const MINIMUM_VERSION = '4.18';
@@ -87,7 +94,61 @@ final readonly class CloudStackAdapter implements DiscoversInfrastructure, Provi
         return new CapabilitySet(
             new CapabilityState(Capability::AsyncOperations, true),
             new CapabilityState(Capability::DiscoveryTopology, true),
+            new CapabilityState(Capability::DiscoveryResources, true),
+            new CapabilityState(Capability::ComputeInstances, true),
+            new CapabilityState(Capability::ComputeResize, true, ['requires_stopped' => true]),
+            new CapabilityState(Capability::ComputeRecover, true),
         );
+    }
+
+    public function resourceTypes(): array
+    {
+        return [ResourceType::ComputeInstance];
+    }
+
+    public function resources(ResourceType $type, ?string $cursor = null): ResourcePage
+    {
+        return $type === ResourceType::ComputeInstance ? $this->compute()->instances($cursor) : new ResourcePage([]);
+    }
+
+    public function describeInstance(string $externalId): DiscoveredResource
+    {
+        return $this->compute()->describe($externalId);
+    }
+
+    public function startInstance(string $externalId): OperationHandle
+    {
+        return $this->compute()->start($externalId);
+    }
+
+    public function stopInstance(string $externalId, bool $force = false): OperationHandle
+    {
+        return $this->compute()->stop($externalId, $force);
+    }
+
+    public function rebootInstance(string $externalId): OperationHandle
+    {
+        return $this->compute()->reboot($externalId);
+    }
+
+    public function resizeInstance(string $externalId, ResizeSpec $spec): OperationHandle
+    {
+        return $this->compute()->resize($externalId, $spec);
+    }
+
+    public function destroyInstance(string $externalId): OperationHandle
+    {
+        return $this->compute()->destroy($externalId);
+    }
+
+    public function recoverInstance(string $externalId): OperationHandle
+    {
+        return $this->compute()->recover($externalId);
+    }
+
+    private function compute(): CloudStackCompute
+    {
+        return new CloudStackCompute($this->client);
     }
 
     public function inventoryKinds(): array

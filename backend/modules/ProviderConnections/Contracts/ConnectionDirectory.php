@@ -21,4 +21,7 @@ interface ConnectionDirectory
 
     /** Whether the connection (current tenant) currently supports a capability, as last detected. */
     public function supports(string $connectionId, Capability $capability): bool;
+
+    /** @return array<string, scalar|null> the capability's detected constraints (e.g. requires_stopped) */
+    public function constraints(string $connectionId, Capability $capability): array;
 }

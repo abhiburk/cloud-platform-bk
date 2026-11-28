@@ -9,14 +9,21 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Modules\Catalog\Application\Policies\CatalogPolicy;
 use Modules\Catalog\Application\RevalidateAfterSync;
+use Modules\Catalog\Contracts\ComputeSizes;
 use Modules\Catalog\Domain\Models\Location;
 use Modules\Catalog\Domain\Models\TechnicalOffering;
+use Modules\Catalog\Infrastructure\CatalogComputeSizes;
 use Modules\Inventory\Domain\Events\InventorySynchronized;
 use Modules\Shared\Infrastructure\Modules\ModuleServiceProvider;
 
 /** Technical catalog: locations, technical offerings, availability per location (Phase 7). */
 final class CatalogServiceProvider extends ModuleServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(ComputeSizes::class, CatalogComputeSizes::class);
+    }
+
     public function boot(): void
     {
         parent::boot();

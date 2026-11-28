@@ -181,6 +181,102 @@ export interface paths {
         patch: operations["v1.customers.update"];
         trace?: never;
     };
+    "/compute/instances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my virtual machines
+         * @description Machines of the customers the user may see compute for.
+         */
+        get: operations["v1.compute.instances.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compute/instances/{instance}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a virtual machine */
+        get: operations["v1.compute.instances.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compute/instances/{instance}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run an action on a virtual machine
+         * @description `start`, `stop` (optional `force`), `reboot` need compute.operate; `resize` (`offering_id`), `destroy`, `recover`
+         *     need compute.manage. Answers 202 with the operation; follow it with GET /operations/{id}. One action at a time
+         *     per machine (409 operation_in_progress).
+         */
+        post: operations["v1.compute.instances.action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compute/instances/{instance}/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a machine's operations
+         * @description Newest first, with their states.
+         */
+        get: operations["v1.compute.instances.operations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compute/instances/{instance}/sizes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List sizes a machine can be resized to */
+        get: operations["v1.compute.instances.sizes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -213,6 +309,26 @@ export interface paths {
          * @description Direct members of the customer and their roles. Needs members.view in that customer.
          */
         get: operations["v1.customers.members.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/operations/{operation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an operation
+         * @description Its current state and history. Visible to users who may see operations of the resource's customer.
+         */
+        get: operations["v1.operations.show"];
         put?: never;
         post?: never;
         delete?: never;
@@ -279,6 +395,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ComputeAction
+         * @description Supported virtual machine actions, the capability each needs and the states it may start from.
+         * @enum {string}
+         */
+        ComputeAction: "start" | "stop" | "reboot" | "resize" | "destroy" | "recover";
         /** ContactRequest */
         ContactRequest: {
             name: string;
@@ -316,6 +438,26 @@ export interface components {
             website: string | null;
             reseller_id: string | null;
             created_at: string;
+        };
+        /** InstanceActionRequest */
+        InstanceActionRequest: {
+            action: components["schemas"]["ComputeAction"];
+            force?: boolean;
+            /** Format: uuid */
+            offering_id?: string | null;
+        };
+        /** InstanceResource */
+        InstanceResource: {
+            id: string;
+            /** @constant */
+            object: "instance";
+            name: string;
+            /** @enum {string} */
+            state: "provisioning" | "transitioning" | "running" | "stopped" | "suspended" | "error" | "destroyed" | "deleting" | "deleted" | "unknown";
+            customer_id: string | null;
+            cpu_cores: unknown;
+            memory_mb: unknown;
+            ip_addresses: unknown;
         };
         /** LocationResource */
         LocationResource: {
@@ -365,6 +507,34 @@ export interface components {
                 volume_size_gb: number | null;
             };
             location_ids: unknown[];
+        };
+        /** OperationResource */
+        OperationResource: {
+            id: string;
+            /** @constant */
+            object: "operation";
+            type: string;
+            /** @enum {string} */
+            state: "pending" | "submitted" | "in_progress" | "verifying" | "succeeded" | "failed" | "cancelled";
+            resource_id: string | null;
+            error_code: string | null;
+            error_message: string | null;
+            created_at: string;
+            finished_at: string | null;
+            history: unknown[];
+        };
+        /** OperationSummaryResource */
+        OperationSummaryResource: {
+            id: string;
+            /** @constant */
+            object: "operation";
+            type: string;
+            /** @enum {string} */
+            state: "pending" | "submitted" | "in_progress" | "verifying" | "succeeded" | "failed" | "cancelled";
+            resource_id: string | null;
+            error_message: string | null;
+            created_at: string | null;
+            finished_at: string | null;
         };
         /** ResellerResource */
         ResellerResource: {
@@ -797,6 +967,153 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.compute.instances.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `InstanceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstanceResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.compute.instances.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InstanceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstanceResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.compute.instances.action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstanceActionRequest"];
+            };
+        };
+        responses: {
+            /** @description `OperationSummaryResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OperationSummaryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.compute.instances.operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `OperationSummaryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OperationSummaryResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.compute.instances.sizes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            offering_id: string;
+                            name: string;
+                            cpu_cores: number;
+                            memory_mb: number;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "v1.me": {
         parameters: {
             query?: never;
@@ -864,6 +1181,32 @@ export interface operations {
                     };
                 };
             };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.operations.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                operation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `OperationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OperationResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };

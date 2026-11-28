@@ -9,6 +9,7 @@ use Modules\ProviderConnections\Contracts\Data\CapabilitySet;
 use Modules\ProviderConnections\Contracts\Data\CapabilityState;
 use Modules\ProviderConnections\Contracts\Data\ConnectionSettings;
 use Modules\ProviderConnections\Contracts\Data\ConnectionTestResult;
+use Modules\ProviderConnections\Contracts\Data\DiscoveredResource;
 use Modules\ProviderConnections\Contracts\Data\FieldDefinition;
 use Modules\ProviderConnections\Contracts\Data\FirewallRuleSpec;
 use Modules\ProviderConnections\Contracts\Data\InstanceSpec;
@@ -23,6 +24,7 @@ use Modules\ProviderConnections\Contracts\Data\ProviderDefinition;
 use Modules\ProviderConnections\Contracts\Data\PublicIpSpec;
 use Modules\ProviderConnections\Contracts\Data\ResizeSpec;
 use Modules\ProviderConnections\Contracts\Data\ResourcePage;
+use Modules\ProviderConnections\Contracts\Data\ResourceState;
 use Modules\ProviderConnections\Contracts\Data\ResourceType;
 use Modules\ProviderConnections\Contracts\Data\SnapshotSpec;
 use Modules\ProviderConnections\Contracts\Data\UsagePage;
@@ -31,11 +33,13 @@ use Modules\ProviderConnections\Contracts\Data\VolumeSpec;
 use Modules\ProviderConnections\Contracts\DiscoversInfrastructure;
 use Modules\ProviderConnections\Contracts\DiscoversResources;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderAuthFailed;
+use Modules\ProviderConnections\Contracts\Exceptions\ProviderNotFound;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderUnavailable;
 use Modules\ProviderConnections\Contracts\ManagesCompute;
 use Modules\ProviderConnections\Contracts\ManagesNetworking;
 use Modules\ProviderConnections\Contracts\ManagesStorage;
 use Modules\ProviderConnections\Contracts\ProviderAdapter;
+use Modules\ProviderConnections\Contracts\ProvisionsInstances;
 use Modules\ProviderConnections\Contracts\ReportsUsage;
 use Modules\ProviderConnections\Contracts\TracksOperations;
 use RuntimeException;
@@ -44,7 +48,7 @@ use RuntimeException;
  * TEST-ONLY provider adapter. Behaviour per endpoint URL via FakeProviderAdapter::$health
  * ('ok' | 'auth' | 'down' | 'boom'); every constructed adapter's settings are kept in $instances.
  */
-final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversResources, ManagesCompute, ManagesNetworking, ManagesStorage, ProviderAdapter, ReportsUsage, TracksOperations
+final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversResources, ManagesCompute, ManagesNetworking, ManagesStorage, ProviderAdapter, ProvisionsInstances, ReportsUsage, TracksOperations
 {
     /** @var array<string, string> endpoint => outcome */
     public static array $health = [];
@@ -62,6 +66,10 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
         self::$health = [];
         self::$instances = [];
         self::$inventory = [];
+        self::$machines = [];
+        self::$computeOutcome = null;
+        self::$jobState = OperationState::Succeeded;
+        self::$calls = [];
     }
 
     public static function definition(): ProviderDefinition
@@ -88,7 +96,11 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
     {
         return new CapabilitySet(
             new CapabilityState(Capability::DiscoveryTopology, true),
+            new CapabilityState(Capability::DiscoveryResources, true),
+            new CapabilityState(Capability::AsyncOperations, true),
             new CapabilityState(Capability::ComputeInstances, true),
+            new CapabilityState(Capability::ComputeProvision, true),
+            new CapabilityState(Capability::ComputeRecover, true),
             new CapabilityState(Capability::ComputeResize, true, ['requires_stopped' => true]),
             new CapabilityState(Capability::StorageVolumes, true),
             new CapabilityState(Capability::NetworkFirewall, false),
@@ -120,9 +132,43 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
         return new InventoryPage(array_slice($items, $offset, 2), $offset + 2 < count($items) ? (string) ($offset + 2) : null);
     }
 
+    /**
+     * Scripted machines per endpoint: id => DiscoveredResource (state changes when an action completes), or a
+     * Throwable to fail discovery.
+     *
+     * @var array<string, array<string, DiscoveredResource>|\Throwable>
+     */
+    public static array $machines = [];
+
+    /** null = actions finish at once; 'pending' = provider job; a Throwable = the call throws. */
+    public static string|\Throwable|null $computeOutcome = null;
+
+    /** What operationStatus() answers for pending jobs. */
+    public static OperationState $jobState = OperationState::Succeeded;
+
+    /** @var list<string> "action:externalId" sent to the provider */
+    public static array $calls = [];
+
+    public function resourceTypes(): array
+    {
+        return [ResourceType::ComputeInstance];
+    }
+
     public function resources(ResourceType $type, ?string $cursor = null): ResourcePage
     {
-        return new ResourcePage([]);
+        $machines = self::$machines[$this->settings->endpointUrl] ?? [];
+        if ($machines instanceof \Throwable) {
+            throw $machines;
+        }
+
+        return new ResourcePage(array_values($machines));
+    }
+
+    public function describeInstance(string $externalId): DiscoveredResource
+    {
+        $machines = self::$machines[$this->settings->endpointUrl] ?? [];
+
+        return is_array($machines) && isset($machines[$externalId]) ? $machines[$externalId] : throw new ProviderNotFound("No machine {$externalId}.");
     }
 
     public function createInstance(InstanceSpec $spec): OperationHandle
@@ -132,27 +178,50 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
 
     public function startInstance(string $externalId): OperationHandle
     {
-        return OperationHandle::completed($externalId);
+        return $this->act('start', $externalId, ResourceState::Running);
     }
 
     public function stopInstance(string $externalId, bool $force = false): OperationHandle
     {
-        return OperationHandle::completed($externalId);
+        return $this->act($force ? 'stop-forced' : 'stop', $externalId, ResourceState::Stopped);
     }
 
     public function rebootInstance(string $externalId): OperationHandle
     {
-        return OperationHandle::completed($externalId);
+        return $this->act('reboot', $externalId, ResourceState::Running);
     }
 
     public function resizeInstance(string $externalId, ResizeSpec $spec): OperationHandle
     {
-        return OperationHandle::completed($externalId);
+        return $this->act('resize:'.$spec->providerOptions['compute_offering_external_id'], $externalId, null, ['cpu_cores' => $spec->cpuCores, 'memory_mb' => $spec->memoryMb]);
     }
 
     public function destroyInstance(string $externalId): OperationHandle
     {
-        return OperationHandle::completed($externalId);
+        return $this->act('destroy', $externalId, ResourceState::Destroyed);
+    }
+
+    public function recoverInstance(string $externalId): OperationHandle
+    {
+        return $this->act('recover', $externalId, ResourceState::Stopped);
+    }
+
+    /** @param  array<string, scalar|null>  $attributes */
+    private function act(string $action, string $externalId, ?ResourceState $state, array $attributes = []): OperationHandle
+    {
+        self::$calls[] = "{$action}:{$externalId}";
+        if (self::$computeOutcome instanceof \Throwable) {
+            throw self::$computeOutcome;
+        }
+
+        $machines = self::$machines[$this->settings->endpointUrl] ?? [];
+        if (is_array($machines) && isset($machines[$externalId]) && self::$jobState === OperationState::Succeeded) {
+            $m = $machines[$externalId];
+            self::$machines[$this->settings->endpointUrl][$externalId] = new DiscoveredResource($m->type, $m->externalId, $m->name, $state ?? $m->state,
+                $m->zoneExternalId, $m->accountExternalId, [...$m->attributes, ...$attributes]);
+        }
+
+        return self::$computeOutcome === 'pending' ? OperationHandle::pending("job-{$action}") : OperationHandle::completed($externalId);
     }
 
     public function createVolume(VolumeSpec $spec): OperationHandle
@@ -227,6 +296,6 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
 
     public function operationStatus(string $providerJobRef): OperationStatus
     {
-        return new OperationStatus(OperationState::Succeeded, 'vm-1');
+        return new OperationStatus(self::$jobState, 'vm-1', self::$jobState === OperationState::Failed ? 'Insufficient capacity' : null);
     }
 }

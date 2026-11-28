@@ -15,7 +15,7 @@ use Modules\Shared\Infrastructure\Audit\Audit;
 /** Maps discovered provider accounts to customers, explicitly and audited on the customer (Phase 6). */
 final readonly class ProviderAccounts
 {
-    public function __construct(private CustomerDirectory $customers, private Audit $audit) {}
+    public function __construct(private CustomerDirectory $customers, private Audit $audit, private ResourceReconciler $resources) {}
 
     public function map(string $customerId, string $accountItemId): ProviderAccount
     {
@@ -46,6 +46,7 @@ final readonly class ProviderAccounts
             $this->audit->recordFor('customer', $customerId, 'customer.provider_account_mapped', [
                 'connection_id' => $account->connection_id, 'account' => $account->name, 'external_account_id' => $account->external_id,
             ]);
+            $this->resources->reassignAccount($account->connection_id, $account->external_id);
 
             return $mapping;
         });
@@ -55,6 +56,7 @@ final readonly class ProviderAccounts
     {
         DB::transaction(function () use ($mapping): void {
             $mapping->delete();
+            $this->resources->reassignAccount($mapping->connection_id, $mapping->external_account_id);
             $this->audit->recordFor('customer', $mapping->customer_id, 'customer.provider_account_unmapped', [
                 'connection_id' => $mapping->connection_id, 'external_account_id' => $mapping->external_account_id,
             ]);

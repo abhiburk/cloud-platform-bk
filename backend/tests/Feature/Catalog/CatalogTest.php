@@ -219,5 +219,5 @@ it('keeps CloudStack offerings invalid until the adapter supports provisioning (
     $availability = app(Catalog::class)->makeAvailable(compute(), $location, item($cs->id, 'cso')->id);
 
     expect($availability->validation_status)->toBe('invalid')
-        ->and($availability->validation_errors)->toBe(['Connection "CloudStack Lab" does not support compute.instances.']);
+        ->and($availability->validation_errors)->toBe(['Connection "CloudStack Lab" does not support compute.provision.']);
 });

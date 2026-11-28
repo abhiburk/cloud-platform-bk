@@ -13,7 +13,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 5 | Infrastructure discovery and inventory | 🔵 in review | Implemented 2026-11-28 (see Phase 5 section) |
 | 6 | Customer and reseller management | 🔵 in review | Implemented 2026-11-28 (see Phase 6 section) |
 | 7 | Infrastructure catalog and technical offerings | 🔵 in review | Implemented 2026-11-28 (see Phase 7 section) |
-| 8 | Compute management | ⬜ | Starts with the operation framework (P-1) |
+| 8 | Compute management | 🔵 in review | Implemented 2026-11-28 (see Phase 8 section); mocked CloudStack only (Q-09) |
 | 9 | Storage and networking | ⬜ | |
 | 10 | Provisioning and order orchestration | ⬜ | |
 | 11 | Resource lifecycle and automation | ⬜ | |
@@ -157,3 +157,19 @@ Layer change: Licensing moved to layer 1 (it depends on Shared only; Customers u
 
 CloudStack offerings validate as "does not support compute.instances" until the Phase 8 adapter implements compute
 (by design: never advertise what cannot be provisioned). Images/templates per location arrive with Phase 8.
+
+## Phase 8 — compute management (2026-11-28)
+
+| Area | Delivered |
+|---|---|
+| Operation framework (P-1, ADR-0022) | Operations module: `operations` + `operation_events`, one active operation per resource (partial unique index → 409), states pending/submitted/in_progress/verifying/succeeded/failed, DB lease per worker, retries only before the provider accepted (3 attempts, rate-limit aware), provider job polling, 30 min timeout → verification against the resource, unknown outcome → verify (never resubmit), sweeper every minute, audit `operation.requested/succeeded/failed` |
+| Resources | `resources` table (Inventory): VMs per connection with zone, owner from the explicit provider account mapping (re-assigned on map/unmap), lifecycle/management/billing (`pending_decision`) states, missing → deleted after 3 complete syncs; discovered during inventory sync when the connection supports `discovery.resources` |
+| Contracts | `ManagesCompute` gains `describeInstance`, `recoverInstance`; provisioning split into `ProvisionsInstances` / `compute.provision` (Phase 10, catalog compute check uses it); new `compute.recover`; `ResourceState` gains `transitioning`, `destroyed` |
+| CloudStack | VM discovery and lifecycle (see PROVIDER_ADAPTERS.md §6) |
+| Compute | Start, stop (force), reboot, resize (published catalog size at the machine's location; stopped-only on CloudStack), destroy (recoverable), recover; state, connection and capability checks before queueing |
+| Portal API | `GET /compute/instances`, `/compute/instances/{id}`, `/{id}/operations`, `/{id}/sizes`, `POST /{id}/actions` (202 + operation, `Idempotency-Key`), `GET /operations/{id}` (state + history). Portal permissions `compute.view`, `compute.operate` (start/stop/reboot), `compute.manage` (resize/destroy/recover), `operations.view` added to customer and reseller roles |
+| Admin | Compute → Virtual machines (state, owner, provider details, actions, operations tab) and Operations (job, attempts, error, request, history); staff `compute.view` / `compute.manage` |
+| Tests | 232 backend (13 new): ownership and isolation, missing/removal, idempotent replay, provider job tracking, duplicate refusal, unknown outcome verification, retries and rejection, permissions/state/constraint checks, resize/destroy/recover, cross-tenant, Filament, sweeper, CloudStack mapping and commands |
+
+Not in Phase 8: provisioning (10), console access, image/template per location (10), portal screens (UI design input
+pending, P-4), live CloudStack lab (Q-09). CloudStack offerings now validate as "does not support compute.provision".

@@ -14,6 +14,8 @@ enum Capability: string
     case DiscoveryResources = 'discovery.resources';
     case ComputeInstances = 'compute.instances';
     case ComputeResize = 'compute.resize';
+    case ComputeRecover = 'compute.recover';
+    case ComputeProvision = 'compute.provision';
     case StorageVolumes = 'storage.volumes';
     case StorageSnapshots = 'storage.snapshots';
     case NetworkNetworks = 'network.networks';
@@ -29,7 +31,8 @@ enum Capability: string
         return match ($this) {
             self::DiscoveryTopology => DiscoversInfrastructure::class,
             self::DiscoveryResources => DiscoversResources::class,
-            self::ComputeInstances, self::ComputeResize => ManagesCompute::class,
+            self::ComputeInstances, self::ComputeResize, self::ComputeRecover => ManagesCompute::class,
+            self::ComputeProvision => ProvisionsInstances::class,
             self::StorageVolumes, self::StorageSnapshots => ManagesStorage::class,
             self::NetworkNetworks, self::NetworkPublicIps, self::NetworkFirewall, self::NetworkVpc => ManagesNetworking::class,
             self::UsageRecords => ReportsUsage::class,

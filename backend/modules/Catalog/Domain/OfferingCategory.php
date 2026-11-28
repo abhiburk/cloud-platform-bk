@@ -19,7 +19,7 @@ enum OfferingCategory: string
     public function capability(): Capability
     {
         return match ($this) {
-            self::Compute => Capability::ComputeInstances,
+            self::Compute => Capability::ComputeProvision,
             self::Storage => Capability::StorageVolumes,
             self::PublicIp => Capability::NetworkPublicIps,
             self::Network => Capability::NetworkNetworks,

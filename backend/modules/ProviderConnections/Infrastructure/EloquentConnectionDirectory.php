@@ -34,6 +34,21 @@ final class EloquentConnectionDirectory implements ConnectionDirectory
         return ConnectionCapability::query()->where('connection_id', $connectionId)->where('capability', $capability->value)->where('supported', true)->exists();
     }
 
+    public function constraints(string $connectionId, Capability $capability): array
+    {
+        $constraints = ConnectionCapability::query()->where('connection_id', $connectionId)->where('capability', $capability->value)->value('constraints');
+        $decoded = is_string($constraints) ? json_decode($constraints, true) : $constraints;
+
+        $clean = [];
+        foreach (is_array($decoded) ? $decoded : [] as $key => $value) {
+            if (is_string($key) && (is_scalar($value) || $value === null)) {
+                $clean[$key] = $value;
+            }
+        }
+
+        return $clean;
+    }
+
     private static function summary(ProviderConnection $connection): ConnectionSummary
     {
         return new ConnectionSummary($connection->id, $connection->tenant_id, $connection->name, $connection->provider_type, $connection->status->value, $connection->status->acceptsWork());

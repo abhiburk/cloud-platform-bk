@@ -10,6 +10,10 @@ use Modules\ProviderConnections\Application\ProviderConnections;
 use Modules\ProviderConnections\Contracts\Data\ConnectionSettings;
 use Modules\ProviderConnections\Contracts\Data\InventoryKind;
 use Modules\ProviderConnections\Contracts\Data\InventoryStatus;
+use Modules\ProviderConnections\Contracts\Data\ResizeSpec;
+use Modules\ProviderConnections\Contracts\Data\ResourceState;
+use Modules\ProviderConnections\Contracts\Data\ResourceType;
+use Modules\ProviderConnections\Contracts\Exceptions\ProviderRejected;
 use Modules\ProviderConnections\Infrastructure\CloudStack\CloudStackAdapter;
 use Modules\ProviderConnections\Infrastructure\CloudStack\CloudStackInventory;
 use Tests\Support\Fixtures;
@@ -160,4 +164,43 @@ it('records a command the API key may not use, and still reads the rest', functi
     expect($run->status)->toBe('partially_failed')
         ->and($run->summary['host']['error'])->toContain('not available for the user')
         ->and($run->summary['zone']['created'])->toBe(1);
+});
+
+/*
+| Virtual machines (Phase 8): listVirtualMachines mapping and the lifecycle commands.
+*/
+
+it('discovers virtual machines with their account, zone and normalised state', function (): void {
+    fakeCloudStack([...labTopology(), 'listVirtualMachines' => ['count' => 2, 'virtualmachine' => [
+        ['id' => 'vm-1', 'name' => 'i-2-10-VM', 'displayname' => 'web-1', 'state' => 'Running', 'zoneid' => 'zone-1', 'account' => 'globex', 'domainid' => 'dom-2',
+            'cpunumber' => 2, 'memory' => 4096, 'serviceofferingid' => 'so-1', 'nic' => [['ipaddress' => '10.1.1.5']]],
+        ['id' => 'vm-2', 'name' => 'db', 'state' => 'Migrating', 'zoneid' => 'zone-1', 'account' => 'unknown', 'domainid' => 'dom-9'],
+    ]]]);
+
+    $vms = labAdapter()->resources(ResourceType::ComputeInstance)->items;
+
+    expect($vms)->toHaveCount(2)
+        ->and($vms[0]->name)->toBe('web-1')->and($vms[0]->state)->toBe(ResourceState::Running)
+        ->and($vms[0]->accountExternalId)->toBe('acc-1')->and($vms[0]->zoneExternalId)->toBe('zone-1')
+        ->and($vms[0]->attributes['ip_addresses'])->toBe('10.1.1.5')
+        ->and($vms[1]->state)->toBe(ResourceState::Transitioning)->and($vms[1]->accountExternalId)->toBeNull();
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'command=listVirtualMachines') && str_contains($r->url(), 'listall=true'));
+});
+
+it('sends lifecycle commands as async jobs, destroys without expunge and resizes by service offering', function (): void {
+    fakeCloudStack([
+        'stopVirtualMachine' => ['jobid' => 'job-9'],
+        'destroyVirtualMachine' => ['jobid' => 'job-10'],
+        'changeServiceForVirtualMachine' => ['virtualmachine' => ['id' => 'vm-1']],
+    ]);
+    $adapter = labAdapter();
+
+    expect($adapter->stopInstance('vm-1', true)->providerJobRef)->toBe('job-9')
+        ->and($adapter->destroyInstance('vm-1')->providerJobRef)->toBe('job-10')
+        ->and($adapter->resizeInstance('vm-1', new ResizeSpec(4, 8192, ['compute_offering_external_id' => 'so-2']))->completed)->toBeTrue()
+        ->and(fn () => $adapter->resizeInstance('vm-1', new ResizeSpec(4, 8192)))->toThrow(ProviderRejected::class);
+
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'command=stopVirtualMachine') && str_contains($r->url(), 'forced=true') || str_contains($r->body(), 'forced=true'));
+    Http::assertSent(fn (Request $r) => str_contains($r->url().$r->body(), 'expunge=false'));
+    Http::assertSent(fn (Request $r) => str_contains($r->url().$r->body(), 'serviceofferingid=so-2'));
 });

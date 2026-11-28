@@ -20,6 +20,8 @@ const MODULE_LAYERS = [
     'ProviderConnections' => 3,
     'Inventory' => 4,
     'Catalog' => 5,
+    'Operations' => 5,
+    'Compute' => 6,
 ];
 
 /** @return list<string> */
