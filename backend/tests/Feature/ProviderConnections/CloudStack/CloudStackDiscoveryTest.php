@@ -8,11 +8,14 @@ use Modules\Inventory\Application\InventorySynchronizer;
 use Modules\Inventory\Domain\Models\InventoryItem;
 use Modules\ProviderConnections\Application\ProviderConnections;
 use Modules\ProviderConnections\Contracts\Data\ConnectionSettings;
+use Modules\ProviderConnections\Contracts\Data\FirewallRuleSpec;
 use Modules\ProviderConnections\Contracts\Data\InventoryKind;
 use Modules\ProviderConnections\Contracts\Data\InventoryStatus;
+use Modules\ProviderConnections\Contracts\Data\NetworkSpec;
 use Modules\ProviderConnections\Contracts\Data\ResizeSpec;
 use Modules\ProviderConnections\Contracts\Data\ResourceState;
 use Modules\ProviderConnections\Contracts\Data\ResourceType;
+use Modules\ProviderConnections\Contracts\Data\VolumeSpec;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderRejected;
 use Modules\ProviderConnections\Infrastructure\CloudStack\CloudStackAdapter;
 use Modules\ProviderConnections\Infrastructure\CloudStack\CloudStackInventory;
@@ -203,4 +206,71 @@ it('sends lifecycle commands as async jobs, destroys without expunge and resizes
     Http::assertSent(fn (Request $r) => str_contains($r->url(), 'command=stopVirtualMachine') && str_contains($r->url(), 'forced=true') || str_contains($r->body(), 'forced=true'));
     Http::assertSent(fn (Request $r) => str_contains($r->url().$r->body(), 'expunge=false'));
     Http::assertSent(fn (Request $r) => str_contains($r->url().$r->body(), 'serviceofferingid=so-2'));
+});
+
+/*
+| Storage and networking (Phase 9).
+*/
+
+it('maps volumes, snapshots, networks, public IPs and firewall rules with their parents', function (): void {
+    fakeCloudStack([...labTopology(),
+        'listVolumes' => ['count' => 2, 'volume' => [
+            ['id' => 'v-root', 'name' => 'ROOT-10', 'state' => 'Ready', 'type' => 'ROOT', 'size' => 21474836480, 'zoneid' => 'zone-1', 'account' => 'globex', 'domainid' => 'dom-2', 'virtualmachineid' => 'vm-1'],
+            ['id' => 'v-data', 'name' => 'data', 'state' => 'Ready', 'type' => 'DATADISK', 'size' => 53687091200, 'zoneid' => 'zone-1', 'account' => 'globex', 'domainid' => 'dom-2'],
+        ]],
+        'listSnapshots' => ['count' => 1, 'snapshot' => [['id' => 's-1', 'name' => 'nightly', 'state' => 'BackedUp', 'volumeid' => 'v-data', 'account' => 'globex', 'domainid' => 'dom-2']]],
+        'listNetworks' => ['count' => 1, 'network' => [['id' => 'n-1', 'name' => 'tier-1', 'state' => 'Implemented', 'vpcid' => 'vpc-1', 'cidr' => '10.0.1.0/24', 'account' => 'globex', 'domainid' => 'dom-2']]],
+        'listPublicIpAddresses' => ['count' => 1, 'publicipaddress' => [['id' => 'ip-1', 'ipaddress' => '203.0.113.7', 'state' => 'Allocated', 'issourcenat' => true, 'associatednetworkid' => 'n-1', 'account' => 'globex', 'domainid' => 'dom-2']]],
+        'listFirewallRules' => ['count' => 1, 'firewallrule' => [['id' => 'fw-1', 'protocol' => 'tcp', 'startport' => 22, 'endport' => 22, 'ipaddressid' => 'ip-1', 'state' => 'Active', 'cidrlist' => '0.0.0.0/0']]],
+    ]);
+    $adapter = labAdapter();
+
+    $volumes = $adapter->resources(ResourceType::StorageVolume)->items;
+    expect($volumes[0]->state)->toBe(ResourceState::Available)
+        ->and($volumes[0]->attributes['volume_type'])->toBe('root')->and($volumes[0]->attributes['size_gb'])->toBe(20)
+        ->and($volumes[0]->parentExternalId)->toBe('vm-1')->and($volumes[0]->accountExternalId)->toBe('acc-1')
+        ->and($volumes[1]->parentExternalId)->toBeNull()
+        ->and($adapter->resources(ResourceType::StorageSnapshot)->items[0]->parentExternalId)->toBe('v-data')
+        ->and($adapter->resources(ResourceType::Network)->items[0]->parentType)->toBe(ResourceType::Vpc)
+        ->and($adapter->resources(ResourceType::PublicIp)->items[0]->attributes['is_source_nat'])->toBeTrue()
+        ->and($adapter->resources(ResourceType::FirewallRule)->items[0]->name)->toBe('TCP 22-22')
+        ->and($adapter->resources(ResourceType::FirewallRule)->items[0]->accountExternalId)->toBeNull();
+});
+
+it('reports backups only when the backup framework has an offering', function (): void {
+    fakeCloudStack([...labTopology(), 'listBackupOfferings' => ['errorcode' => 530, 'errortext' => 'Backup and Recovery feature is disabled']]);
+    $caps = array_map(fn ($c) => $c->supported, labAdapter()->detectCapabilities()->states);
+    expect($caps['storage.backups'])->toBeFalse()->and(labAdapter()->resourceTypes())->not->toContain(ResourceType::StorageBackup);
+});
+
+it('discovers backups when CloudStack has a backup offering', function (): void {
+    fakeCloudStack([...labTopology(), 'listBackupOfferings' => ['count' => 1, 'backupoffering' => [['id' => 'bo-1', 'name' => 'Daily']]]]);
+    expect(labAdapter()->resourceTypes())->toContain(ResourceType::StorageBackup);
+});
+
+it('sends storage and network writes with the documented parameters, in the customer\'s account', function (): void {
+    fakeCloudStack([
+        'createVolume' => ['jobid' => 'j-1', 'id' => 'v-new'],
+        'createNetwork' => ['network' => ['id' => 'n-new']],
+        'createFirewallRule' => ['jobid' => 'j-2', 'id' => 'fw-new'],
+        'deleteVolume' => ['success' => true],
+    ]);
+    $adapter = labAdapter();
+    $owner = ['account_name' => 'globex', 'domain_id' => 'dom-2'];
+
+    $volume = $adapter->createVolume(new VolumeSpec('zone-1', 'logs', 200, 'acc-1', ['disk_offering_id' => 'do-1', 'custom_size' => true, ...$owner]));
+    $network = $adapter->createNetwork(new NetworkSpec('zone-1', 'app', null, 'acc-1', ['network_offering_id' => 'no-1', ...$owner]));
+    $rule = $adapter->createFirewallRule(new FirewallRuleSpec('ip-1', 'tcp', 443, 443, ['198.51.100.0/24', '203.0.113.0/24']));
+    $adapter->destroyVolume('v-old');
+
+    expect($volume->providerJobRef)->toBe('j-1')->and($volume->resourceExternalId)->toBe('v-new')
+        ->and($network->completed)->toBeTrue()->and($network->resourceExternalId)->toBe('n-new')
+        ->and($rule->resourceExternalId)->toBe('fw-new');
+    $sent = fn (string $needle) => Http::assertSent(fn (Request $r) => str_contains(urldecode($r->url().$r->body()), $needle));
+    $sent('command=createVolume');
+    $sent('size=200');
+    $sent('account=globex');
+    $sent('domainid=dom-2');
+    $sent('cidrlist=198.51.100.0/24,203.0.113.0/24');
+    $sent('command=deleteVolume');
 });

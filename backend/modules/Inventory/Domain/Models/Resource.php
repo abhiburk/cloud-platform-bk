@@ -16,6 +16,7 @@ use Modules\Shared\Domain\TenantModel;
  *
  * @property string $connection_id
  * @property string|null $zone_item_id
+ * @property string|null $parent_resource_id
  * @property ResourceType $type
  * @property string $external_id
  * @property string $name

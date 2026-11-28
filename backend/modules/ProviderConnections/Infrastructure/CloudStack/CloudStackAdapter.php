@@ -11,29 +11,39 @@ use Modules\ProviderConnections\Contracts\Data\ConnectionSettings;
 use Modules\ProviderConnections\Contracts\Data\ConnectionTestResult;
 use Modules\ProviderConnections\Contracts\Data\DiscoveredResource;
 use Modules\ProviderConnections\Contracts\Data\FieldDefinition;
+use Modules\ProviderConnections\Contracts\Data\FirewallRuleSpec;
 use Modules\ProviderConnections\Contracts\Data\InventoryKind;
 use Modules\ProviderConnections\Contracts\Data\InventoryPage;
+use Modules\ProviderConnections\Contracts\Data\NetworkSpec;
 use Modules\ProviderConnections\Contracts\Data\OperationHandle;
 use Modules\ProviderConnections\Contracts\Data\OperationState;
 use Modules\ProviderConnections\Contracts\Data\OperationStatus;
 use Modules\ProviderConnections\Contracts\Data\ProviderDefinition;
+use Modules\ProviderConnections\Contracts\Data\PublicIpSpec;
 use Modules\ProviderConnections\Contracts\Data\ResizeSpec;
 use Modules\ProviderConnections\Contracts\Data\ResourcePage;
 use Modules\ProviderConnections\Contracts\Data\ResourceType;
+use Modules\ProviderConnections\Contracts\Data\SnapshotSpec;
+use Modules\ProviderConnections\Contracts\Data\VolumeSpec;
+use Modules\ProviderConnections\Contracts\Data\VpcSpec;
 use Modules\ProviderConnections\Contracts\DiscoversInfrastructure;
 use Modules\ProviderConnections\Contracts\DiscoversResources;
+use Modules\ProviderConnections\Contracts\Exceptions\ProviderException;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderRejected;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderUnavailable;
+use Modules\ProviderConnections\Contracts\ManagesBackups;
 use Modules\ProviderConnections\Contracts\ManagesCompute;
+use Modules\ProviderConnections\Contracts\ManagesNetworking;
+use Modules\ProviderConnections\Contracts\ManagesStorage;
 use Modules\ProviderConnections\Contracts\ProviderAdapter;
 use Modules\ProviderConnections\Contracts\TracksOperations;
 
 /**
  * Apache CloudStack adapter: API client, connection test, async job tracking (Phase 4), infrastructure discovery
- * (Phase 5), virtual machine discovery and lifecycle (Phase 8). Provisioning (10), storage/networking (9) and usage
- * (13) arrive with their phases and are reported unsupported until then.
+ * (Phase 5), virtual machines (Phase 8), volumes, snapshots, backups, networks, VPCs, NICs, public IPs and firewall
+ * rules (Phase 9). Provisioning (10) and usage (13) arrive with their phases and are reported unsupported until then.
  */
-final readonly class CloudStackAdapter implements DiscoversInfrastructure, DiscoversResources, ManagesCompute, ProviderAdapter, TracksOperations
+final readonly class CloudStackAdapter implements DiscoversInfrastructure, DiscoversResources, ManagesBackups, ManagesCompute, ManagesNetworking, ManagesStorage, ProviderAdapter, TracksOperations
 {
     /** Oldest supported release (Q-09: current LTS line and the one before it). */
     public const MINIMUM_VERSION = '4.18';
@@ -42,6 +52,8 @@ final readonly class CloudStackAdapter implements DiscoversInfrastructure, Disco
     public const NEWEST_TESTED_VERSION = '4.20';
 
     private CloudStackClient $client;
+
+    private CloudStackResources $resources;
 
     public function __construct(private ConnectionSettings $settings)
     {
@@ -55,6 +67,7 @@ final readonly class CloudStackAdapter implements DiscoversInfrastructure, Disco
             verifyTls: ($settings->config['verify_tls'] ?? '1') !== '0',
             requestsPerSecond: self::intSetting($settings->config, 'requests_per_second', 10),
         );
+        $this->resources = new CloudStackResources($this->client);
     }
 
     public static function definition(): ProviderDefinition
@@ -98,57 +111,265 @@ final readonly class CloudStackAdapter implements DiscoversInfrastructure, Disco
             new CapabilityState(Capability::ComputeInstances, true),
             new CapabilityState(Capability::ComputeResize, true, ['requires_stopped' => true]),
             new CapabilityState(Capability::ComputeRecover, true),
+            new CapabilityState(Capability::StorageVolumes, true, ['resize_while_attached' => true]),
+            new CapabilityState(Capability::StorageSnapshots, true),
+            new CapabilityState(Capability::StorageBackups, $this->backupsAvailable()),
+            new CapabilityState(Capability::NetworkNetworks, true),
+            new CapabilityState(Capability::NetworkVpc, true),
+            new CapabilityState(Capability::NetworkPublicIps, true),
+            // Isolated-network IPs only; VPC traffic is filtered by network ACLs, not firewall rules.
+            new CapabilityState(Capability::NetworkFirewall, true, ['scope' => 'public_ip', 'vpc' => false]),
         );
     }
 
     public function resourceTypes(): array
     {
-        return [ResourceType::ComputeInstance];
+        $types = [ResourceType::ComputeInstance, ResourceType::NetworkInterface, ResourceType::Vpc, ResourceType::Network, ResourceType::PublicIp,
+            ResourceType::FirewallRule, ResourceType::StorageVolume, ResourceType::StorageSnapshot];
+
+        return $this->backupsAvailable() ? [...$types, ResourceType::StorageBackup] : $types;
     }
 
     public function resources(ResourceType $type, ?string $cursor = null): ResourcePage
     {
-        return $type === ResourceType::ComputeInstance ? $this->compute()->instances($cursor) : new ResourcePage([]);
+        return $this->resources->page($type, $cursor);
+    }
+
+    public function describeResource(ResourceType $type, string $externalId): DiscoveredResource
+    {
+        return $this->resources->describe($type, $externalId);
+    }
+
+    public function children(ResourceType $type, string $parentExternalId): array
+    {
+        return $this->resources->children($type, $parentExternalId);
     }
 
     public function describeInstance(string $externalId): DiscoveredResource
     {
-        return $this->compute()->describe($externalId);
+        return $this->resources->describe(ResourceType::ComputeInstance, $externalId);
     }
+
+    // Every write goes through submit(): a timeout after sending is OutcomeUnknown and is verified, never resent.
 
     public function startInstance(string $externalId): OperationHandle
     {
-        return $this->compute()->start($externalId);
+        return $this->client->submit('startVirtualMachine', ['id' => $externalId]);
     }
 
     public function stopInstance(string $externalId, bool $force = false): OperationHandle
     {
-        return $this->compute()->stop($externalId, $force);
+        return $this->client->submit('stopVirtualMachine', ['id' => $externalId, 'forced' => $force ? 'true' : 'false']);
     }
 
     public function rebootInstance(string $externalId): OperationHandle
     {
-        return $this->compute()->reboot($externalId);
+        return $this->client->submit('rebootVirtualMachine', ['id' => $externalId]);
     }
 
+    /** CloudStack resizes by switching the service offering; the machine must be stopped. */
     public function resizeInstance(string $externalId, ResizeSpec $spec): OperationHandle
     {
-        return $this->compute()->resize($externalId, $spec);
+        return $this->client->submit('changeServiceForVirtualMachine', ['id' => $externalId, 'serviceofferingid' => self::required($spec->providerOptions, 'compute_offering_external_id', 'the target compute offering')]);
     }
 
+    /** Without expunge, so it stays recoverable until CloudStack's expunge delay passes. */
     public function destroyInstance(string $externalId): OperationHandle
     {
-        return $this->compute()->destroy($externalId);
+        return $this->client->submit('destroyVirtualMachine', ['id' => $externalId, 'expunge' => 'false']);
     }
 
     public function recoverInstance(string $externalId): OperationHandle
     {
-        return $this->compute()->recover($externalId);
+        return $this->client->submit('recoverVirtualMachine', ['id' => $externalId]);
     }
 
-    private function compute(): CloudStackCompute
+    public function createVolume(VolumeSpec $spec): OperationHandle
     {
-        return new CloudStackCompute($this->client);
+        return $this->client->submit('createVolume', array_filter([
+            'name' => $spec->name,
+            'zoneid' => $spec->zoneExternalId,
+            'diskofferingid' => self::required($spec->providerOptions, 'disk_offering_id', 'the disk offering'),
+            // Only custom-size disk offerings take a size.
+            'size' => ($spec->providerOptions['custom_size'] ?? false) === true ? (string) $spec->sizeGb : null,
+            ...$this->owner($spec->accountExternalId, $spec->providerOptions),
+        ], static fn (?string $v): bool => $v !== null));
+    }
+
+    public function attachVolume(string $volumeExternalId, string $instanceExternalId): OperationHandle
+    {
+        return $this->client->submit('attachVolume', ['id' => $volumeExternalId, 'virtualmachineid' => $instanceExternalId]);
+    }
+
+    public function detachVolume(string $volumeExternalId): OperationHandle
+    {
+        return $this->client->submit('detachVolume', ['id' => $volumeExternalId]);
+    }
+
+    public function resizeVolume(string $volumeExternalId, int $sizeGb): OperationHandle
+    {
+        return $this->client->submit('resizeVolume', ['id' => $volumeExternalId, 'size' => (string) $sizeGb, 'shrinkok' => 'false']);
+    }
+
+    public function destroyVolume(string $volumeExternalId): OperationHandle
+    {
+        return $this->client->submit('deleteVolume', ['id' => $volumeExternalId]);
+    }
+
+    public function createSnapshot(SnapshotSpec $spec): OperationHandle
+    {
+        return $this->client->submit('createSnapshot', ['volumeid' => $spec->volumeExternalId, 'name' => $spec->name]);
+    }
+
+    public function deleteSnapshot(string $snapshotExternalId): OperationHandle
+    {
+        return $this->client->submit('deleteSnapshot', ['id' => $snapshotExternalId]);
+    }
+
+    public function backupInstance(string $instanceExternalId): OperationHandle
+    {
+        return $this->client->submit('createBackup', ['virtualmachineid' => $instanceExternalId]);
+    }
+
+    public function restoreBackup(string $backupExternalId): OperationHandle
+    {
+        return $this->client->submit('restoreBackup', ['id' => $backupExternalId]);
+    }
+
+    public function deleteBackup(string $backupExternalId): OperationHandle
+    {
+        return $this->client->submit('deleteBackup', ['id' => $backupExternalId]);
+    }
+
+    public function createNetwork(NetworkSpec $spec): OperationHandle
+    {
+        return $this->client->submit('createNetwork', array_filter([
+            'name' => $spec->name,
+            'displaytext' => $spec->name,
+            'zoneid' => $spec->zoneExternalId,
+            'networkofferingid' => self::required($spec->providerOptions, 'network_offering_id', 'the network offering'),
+            // VPC tiers need the VPC and their gateway/netmask.
+            'vpcid' => self::option($spec->providerOptions, 'vpc_id'),
+            'gateway' => self::option($spec->providerOptions, 'gateway'),
+            'netmask' => self::option($spec->providerOptions, 'netmask'),
+            ...$this->owner($spec->accountExternalId, $spec->providerOptions),
+        ], static fn (?string $v): bool => $v !== null));
+    }
+
+    public function deleteNetwork(string $networkExternalId): OperationHandle
+    {
+        return $this->client->submit('deleteNetwork', ['id' => $networkExternalId]);
+    }
+
+    public function createVpc(VpcSpec $spec): OperationHandle
+    {
+        return $this->client->submit('createVPC', [
+            'name' => $spec->name,
+            'displaytext' => $spec->name,
+            'cidr' => $spec->cidr,
+            'zoneid' => $spec->zoneExternalId,
+            'vpcofferingid' => self::option($spec->providerOptions, 'vpc_offering_id') ?? $this->defaultVpcOffering(),
+            ...array_filter($this->owner($spec->accountExternalId, $spec->providerOptions), static fn (?string $v): bool => $v !== null),
+        ]);
+    }
+
+    public function deleteVpc(string $vpcExternalId): OperationHandle
+    {
+        return $this->client->submit('deleteVPC', ['id' => $vpcExternalId]);
+    }
+
+    public function addNic(string $instanceExternalId, string $networkExternalId): OperationHandle
+    {
+        return $this->client->submit('addNicToVirtualMachine', ['virtualmachineid' => $instanceExternalId, 'networkid' => $networkExternalId]);
+    }
+
+    public function removeNic(string $instanceExternalId, string $nicExternalId): OperationHandle
+    {
+        return $this->client->submit('removeNicFromVirtualMachine', ['virtualmachineid' => $instanceExternalId, 'nicid' => $nicExternalId]);
+    }
+
+    public function allocatePublicIp(PublicIpSpec $spec): OperationHandle
+    {
+        return $this->client->submit('associateIpAddress', array_filter([
+            'zoneid' => $spec->zoneExternalId,
+            'networkid' => $spec->networkExternalId,
+            'vpcid' => $spec->vpcExternalId,
+            ...$this->owner($spec->accountExternalId, $spec->providerOptions),
+        ], static fn (?string $v): bool => $v !== null));
+    }
+
+    public function releasePublicIp(string $publicIpExternalId): OperationHandle
+    {
+        return $this->client->submit('disassociateIpAddress', ['id' => $publicIpExternalId]);
+    }
+
+    public function createFirewallRule(FirewallRuleSpec $spec): OperationHandle
+    {
+        return $this->client->submit('createFirewallRule', array_filter([
+            'ipaddressid' => $spec->targetExternalId,
+            'protocol' => $spec->protocol,
+            'startport' => $spec->startPort === null ? null : (string) $spec->startPort,
+            'endport' => $spec->endPort === null ? null : (string) ($spec->endPort),
+            'cidrlist' => implode(',', $spec->sourceCidrs),
+        ], static fn (?string $v): bool => $v !== null));
+    }
+
+    public function deleteFirewallRule(string $ruleExternalId): OperationHandle
+    {
+        return $this->client->submit('deleteFirewallRule', ['id' => $ruleExternalId]);
+    }
+
+    /** Backups exist only when CloudStack's Backup & Recovery framework has a provider and at least one offering. */
+    private function backupsAvailable(): bool
+    {
+        try {
+            $count = $this->client->query('listBackupOfferings')['count'] ?? 0;
+
+            return is_numeric($count) && (int) $count > 0;
+        } catch (ProviderException) {
+            return false; // framework disabled (backup.framework.enabled=false) or no permission
+        }
+    }
+
+    private function defaultVpcOffering(): string
+    {
+        $rows = $this->client->query('listVPCOfferings', ['state' => 'Enabled'])['vpcoffering'] ?? [];
+        $first = null;
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            if (is_array($row) && is_string($row['id'] ?? null)) {
+                $first ??= $row['id'];
+                if (($row['isdefault'] ?? false) === true) {
+                    return $row['id'];
+                }
+            }
+        }
+
+        return $first ?? throw new ProviderRejected('CloudStack has no enabled VPC offering.');
+    }
+
+    /**
+     * CloudStack creates for an account by name within its domain; the mapping holds the ids.
+     *
+     * @param  array<string, scalar|null>  $options
+     * @return array{account: string|null, domainid: string|null}
+     */
+    private function owner(?string $accountExternalId, array $options): array
+    {
+        return ['account' => self::option($options, 'account_name'), 'domainid' => $accountExternalId === null ? null : self::option($options, 'domain_id')];
+    }
+
+    /** @param  array<string, scalar|null>  $options */
+    private static function option(array $options, string $key): ?string
+    {
+        $value = $options[$key] ?? null;
+
+        return is_scalar($value) && (string) $value !== '' ? (string) $value : null;
+    }
+
+    /** @param  array<string, scalar|null>  $options */
+    private static function required(array $options, string $key, string $what): string
+    {
+        return self::option($options, $key) ?? throw new ProviderRejected("CloudStack needs {$what}.");
     }
 
     public function inventoryKinds(): array

@@ -11,6 +11,8 @@ enum ResourceState: string
     /** Changing state on the provider (starting, stopping, migrating…). */
     case Transitioning = 'transitioning';
     case Running = 'running';
+    /** Ready for use (volumes, networks, IPs, snapshots, rules: resources without a power state). */
+    case Available = 'available';
     case Stopped = 'stopped';
     case Suspended = 'suspended';
     case Error = 'error';

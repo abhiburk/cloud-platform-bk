@@ -96,7 +96,7 @@ final readonly class OperationRunner
         }
 
         if ($handle->completed) {
-            $this->succeed($operation);
+            $this->succeed($operation, $handle->resourceExternalId);
 
             return;
         }
@@ -129,7 +129,7 @@ final readonly class OperationRunner
         }
 
         match ($status->state) {
-            ProviderJobState::Succeeded => $this->succeed($operation),
+            ProviderJobState::Succeeded => $this->succeed($operation, $status->resourceExternalId),
             ProviderJobState::Failed => $this->finish($operation, OperationState::Failed, 'provider_job_failed', $status->errorMessage ?? 'The provider job failed.'),
             default => $operation->forceFill(['next_check_at' => Date::now()->addSeconds(10)])->save(),
         };
@@ -154,11 +154,18 @@ final readonly class OperationRunner
         }
     }
 
-    private function succeed(Operation $operation): void
+    private function succeed(Operation $operation, ?string $resultExternalId = null): void
     {
+        if ($resultExternalId !== null) {
+            $operation->forceFill(['result_external_id' => $resultExternalId])->save();
+        }
+
         try {
-            $this->handler($operation)->completed($operation->context());
-        } catch (ProviderException) {
+            $created = $this->handler($operation)->completed($operation->context());
+            if ($created !== null) {
+                $operation->forceFill(['result_resource_id' => $created])->save();
+            }
+        } catch (ProviderException|CapabilityNotSupported) {
             // The operation itself succeeded; the next inventory synchronisation refreshes the resource.
         }
         $this->finish($operation, OperationState::Succeeded, null, null);

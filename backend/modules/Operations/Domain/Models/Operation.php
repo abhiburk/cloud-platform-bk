@@ -17,6 +17,8 @@ use Modules\Shared\Domain\TenantModel;
  * @property OperationState $state
  * @property array<string, mixed> $request
  * @property string|null $provider_job_ref
+ * @property string|null $result_external_id
+ * @property string|null $result_resource_id
  * @property int $attempts
  * @property string|null $error_code
  * @property string|null $error_message
@@ -42,7 +44,7 @@ final class Operation extends TenantModel
 
     public function context(): OperationContext
     {
-        return new OperationContext($this->id, $this->type, $this->connection_id, $this->resource_id, $this->request, $this->provider_job_ref);
+        return new OperationContext($this->id, $this->type, $this->connection_id, $this->resource_id, $this->request, $this->provider_job_ref, $this->result_external_id);
     }
 
     protected function casts(): array

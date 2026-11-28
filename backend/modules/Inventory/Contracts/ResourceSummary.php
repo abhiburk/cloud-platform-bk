@@ -22,5 +22,6 @@ final readonly class ResourceSummary
         public array $attributes,
         public bool $missing,
         public ?string $zoneItemId = null,
+        public ?string $parentId = null,
     ) {}
 }

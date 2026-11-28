@@ -66,6 +66,13 @@ final readonly class CloudStackClient
     {
         $response = $this->send($command, $params, mutating: true);
         $id = is_string($response['id'] ?? null) ? $response['id'] : null;
+        // Synchronous creates answer with the object nested, e.g. {"network": {"id": …}}.
+        foreach ($id === null ? $response : [] as $value) {
+            if (is_array($value) && is_string($value['id'] ?? null)) {
+                $id = $value['id'];
+                break;
+            }
+        }
 
         return is_string($response['jobid'] ?? null)
             ? OperationHandle::pending($response['jobid'], $id)

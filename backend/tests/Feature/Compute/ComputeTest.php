@@ -221,12 +221,12 @@ it('shows machines and operations to staff, and lets operators act from the Prov
     $this->actingAs(Fixtures::staff($this->tenant, 'read_only'), 'staff');
     Livewire::test(ListVirtualMachines::class)
         ->assertCanSeeTableRecords([machine('vm1'), machine('vm2')])
-        ->assertTableActionHidden('stop', machine('vm1'));
+        ->assertTableActionHidden('act_stop', machine('vm1'));
 
     $this->app['auth']->forgetGuards();
     $this->actingAs(Fixtures::staff($this->tenant, 'operator'), 'staff');
     Livewire::test(ListVirtualMachines::class)
-        ->callTableAction('stop', machine('vm1'), ['force' => true]);
+        ->callTableAction('act_stop', machine('vm1'), ['force' => true]);
 
     expect(FakeProviderAdapter::$calls)->toBe(['stop-forced:vm1'])
         ->and(Operation::query()->firstOrFail()->requested_by_type)->toBe((new StaffUser)->getMorphClass());

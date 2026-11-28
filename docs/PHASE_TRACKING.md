@@ -14,7 +14,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 6 | Customer and reseller management | 🔵 in review | Implemented 2026-11-28 (see Phase 6 section) |
 | 7 | Infrastructure catalog and technical offerings | 🔵 in review | Implemented 2026-11-28 (see Phase 7 section) |
 | 8 | Compute management | 🔵 in review | Implemented 2026-11-28 (see Phase 8 section); mocked CloudStack only (Q-09) |
-| 9 | Storage and networking | ⬜ | |
+| 9 | Storage and networking | 🔵 in review | Implemented 2026-11-28 (see Phase 9 section); mocked CloudStack only (Q-09) |
 | 10 | Provisioning and order orchestration | ⬜ | |
 | 11 | Resource lifecycle and automation | ⬜ | |
 | 12 | Existing resource import and migration | ⬜ | |
@@ -173,3 +173,20 @@ CloudStack offerings validate as "does not support compute.instances" until the 
 
 Not in Phase 8: provisioning (10), console access, image/template per location (10), portal screens (UI design input
 pending, P-4), live CloudStack lab (Q-09). CloudStack offerings now validate as "does not support compute.provision".
+
+## Phase 9 — storage and networking (2026-11-28)
+
+| Area | Delivered |
+|---|---|
+| Resource actions (ADR-0023) | Registry in Operations: per action capability, allowed states (with constraints), structural availability, portal/staff permission, input and ownership checks; only supported actions are listed or accepted. Compute moved onto it. |
+| Resources | New types `storage.backup`, `network.vpc`, `network.interface`; state `available`; parent links (volume → VM, snapshot → volume, backup → VM, tier → VPC, IP → network/VPC, rule → IP, NIC → VM) on the same connection; owners inherited for rules and NICs; created resources recorded on the operation (`result_resource_id`) |
+| Storage | Attach (own machine, same location), detach, grow, delete (detached data volumes), delete snapshots, back up (machines with a backup offering), restore (stopped machine); staff: create volume, take snapshot |
+| Networking | Firewall rules on own public IPs (protocol/ports/CIDRs validated; not on VPC IPs where the provider uses ACLs), add/remove NICs on own networks (default NIC protected), delete networks/VPCs, release IPs (not source NAT); staff: create VPC, network (incl. VPC tier), allocate public IP |
+| CloudStack | All of the above (see PROVIDER_ADAPTERS.md §6); backups only when `listBackupOfferings` has an offering |
+| Portal API | `GET /resources` (`type`, `parent_id`), `/resources/{id}` (with `actions`), `POST /resources/{id}/actions` (202, `Idempotency-Key`), `/resources/{id}/operations`; instances also list `actions`. Permissions `storage.view/manage`, `network.view/manage` (portal and staff) |
+| Admin | Compute → Storage & networking (type filter, owner, parent, provider details, actions, operations; Create volume / VPC / network / Allocate public IP) |
+| Tests | 245 backend (13 new) |
+
+Not in Phase 9: customer self-service creation (Phase 10 orders), network ACLs, port forwarding / static NAT / load
+balancers, backup schedules and backup offering assignment, portal screens (UI input pending), live CloudStack lab (Q-09).
+Catalog storage/network/VPC/public IP offerings on CloudStack now validate as supported (capabilities exist).

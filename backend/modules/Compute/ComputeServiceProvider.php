@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Compute;
 
-use Modules\Compute\Application\ComputeOperationHandler;
 use Modules\Compute\Domain\ComputeAction;
-use Modules\Operations\Contracts\Operations;
+use Modules\Operations\Contracts\ResourceActions;
+use Modules\ProviderConnections\Contracts\Data\ResourceType;
 use Modules\Shared\Infrastructure\Modules\ModuleServiceProvider;
 
 /** Virtual machine management through the provider adapters (Phase 8). */
@@ -16,9 +16,8 @@ final class ComputeServiceProvider extends ModuleServiceProvider
     {
         parent::boot();
 
-        $operations = $this->app->make(Operations::class);
-        foreach (ComputeAction::cases() as $action) {
-            $operations->register($action->operationType(), ComputeOperationHandler::class);
-        }
+        $actions = $this->app->make(ResourceActions::class);
+        $actions->registerType(ResourceType::ComputeInstance, 'compute.view', 'compute.view', ['cpu_cores', 'memory_mb', 'ip_addresses', 'backup_offering_id']);
+        $actions->register(...ComputeAction::cases());
     }
 }

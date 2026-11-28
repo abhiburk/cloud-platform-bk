@@ -8,10 +8,12 @@ use Modules\Customers\CustomersServiceProvider;
 use Modules\Identity\IdentityServiceProvider;
 use Modules\Inventory\InventoryServiceProvider;
 use Modules\Licensing\LicensingServiceProvider;
+use Modules\Networking\NetworkingServiceProvider;
 use Modules\Operations\OperationsServiceProvider;
 use Modules\Platform\PlatformServiceProvider;
 use Modules\ProviderConnections\ProviderConnectionsServiceProvider;
 use Modules\Shared\SharedServiceProvider;
+use Modules\Storage\StorageServiceProvider;
 
 /*
 | Business modules (ADR-0001, ADR-0020). Order follows the dependency layers in docs/MODULE_BOUNDARIES.md.
@@ -30,6 +32,8 @@ return [
         CatalogServiceProvider::class,      // layer 5
         OperationsServiceProvider::class,   // layer 5
         ComputeServiceProvider::class,      // layer 6
+        StorageServiceProvider::class,      // layer 6
+        NetworkingServiceProvider::class,   // layer 6
     ],
 
 ];

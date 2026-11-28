@@ -55,6 +55,8 @@ beforeEach(function (): void {
     ProviderFixtures::install();
     catalogInventory(MUM, 'mum');
     catalogInventory(PUN, 'pun');
+    // Like the Phase 7 fake: no networking, so network offerings validate as unsupported.
+    FakeProviderAdapter::$disabled = [MUM => $off = ['network.networks', 'network.vpc', 'network.public_ips', 'network.firewall'], PUN => $off];
     $this->mumbai = ProviderFixtures::connection($this->tenant, 'Mumbai', MUM);
     $this->pune = ProviderFixtures::connection($this->tenant, 'Pune', PUN);
     foreach ([$this->mumbai, $this->pune] as $connection) {

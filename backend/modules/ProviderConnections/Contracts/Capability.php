@@ -18,6 +18,7 @@ enum Capability: string
     case ComputeProvision = 'compute.provision';
     case StorageVolumes = 'storage.volumes';
     case StorageSnapshots = 'storage.snapshots';
+    case StorageBackups = 'storage.backups';
     case NetworkNetworks = 'network.networks';
     case NetworkPublicIps = 'network.public_ips';
     case NetworkFirewall = 'network.firewall';
@@ -34,6 +35,7 @@ enum Capability: string
             self::ComputeInstances, self::ComputeResize, self::ComputeRecover => ManagesCompute::class,
             self::ComputeProvision => ProvisionsInstances::class,
             self::StorageVolumes, self::StorageSnapshots => ManagesStorage::class,
+            self::StorageBackups => ManagesBackups::class,
             self::NetworkNetworks, self::NetworkPublicIps, self::NetworkFirewall, self::NetworkVpc => ManagesNetworking::class,
             self::UsageRecords => ReportsUsage::class,
             self::AsyncOperations => TracksOperations::class,

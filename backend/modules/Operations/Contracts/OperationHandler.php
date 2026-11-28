@@ -16,8 +16,14 @@ interface OperationHandler
     /** Sends the request. @throws ProviderException */
     public function submit(OperationContext $operation): OperationHandle;
 
-    /** The provider reports success: record the result (e.g. refresh the resource). @throws ProviderException */
-    public function completed(OperationContext $operation): void;
+    /**
+     * The provider reports success: record the result (e.g. refresh the resource).
+     *
+     * @return string|null the CMP id of a resource the operation created
+     *
+     * @throws ProviderException
+     */
+    public function completed(OperationContext $operation): ?string;
 
     /**
      * Outcome unknown: look at the provider. true = it happened, false = it did not, null = still cannot tell.

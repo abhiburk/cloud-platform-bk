@@ -15,5 +15,6 @@ final readonly class OperationContext
         public ?string $resourceId,
         public array $request,
         public ?string $providerJobRef,
+        public ?string $resultExternalId = null,
     ) {}
 }

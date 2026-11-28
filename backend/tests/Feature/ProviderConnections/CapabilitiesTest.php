@@ -68,6 +68,6 @@ it('reports capabilities separately per connection', function (): void {
 
     $supported = fn ($c) => ConnectionCapability::query()->where('connection_id', $c->id)->where('supported', true)->pluck('capability')->map->value->sort()->values()->all();
 
-    expect($supported($fake))->toBe(['compute.instances', 'compute.provision', 'compute.recover', 'compute.resize', 'discovery.resources', 'discovery.topology', 'operations.async', 'storage.volumes'])
+    expect($supported($fake))->toBe(['compute.instances', 'compute.provision', 'compute.recover', 'compute.resize', 'discovery.resources', 'discovery.topology', 'network.networks', 'network.public_ips', 'network.vpc', 'operations.async', 'storage.backups', 'storage.snapshots', 'storage.volumes'])
         ->and($supported($basic))->toBe([]);
 });

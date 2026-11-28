@@ -9,11 +9,13 @@ use Illuminate\Support\Facades\Gate;
 use Modules\Inventory\Application\Policies\InventoryItemPolicy;
 use Modules\Inventory\Console\SyncInventoryCommand;
 use Modules\Inventory\Contracts\InventoryLookup;
+use Modules\Inventory\Contracts\ProviderAccountDirectory;
 use Modules\Inventory\Contracts\ResourceDirectory;
 use Modules\Inventory\Domain\Models\InventoryItem;
 use Modules\Inventory\Domain\Models\InventorySyncRun;
 use Modules\Inventory\Domain\Models\Resource;
 use Modules\Inventory\Infrastructure\EloquentInventoryLookup;
+use Modules\Inventory\Infrastructure\EloquentProviderAccountDirectory;
 use Modules\Inventory\Infrastructure\EloquentResourceDirectory;
 use Modules\Shared\Infrastructure\Modules\ModuleServiceProvider;
 
@@ -24,6 +26,7 @@ final class InventoryServiceProvider extends ModuleServiceProvider
     {
         $this->app->bind(InventoryLookup::class, EloquentInventoryLookup::class);
         $this->app->bind(ResourceDirectory::class, EloquentResourceDirectory::class);
+        $this->app->bind(ProviderAccountDirectory::class, EloquentProviderAccountDirectory::class);
     }
 
     public function boot(): void

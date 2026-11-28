@@ -10,5 +10,8 @@ final readonly class PublicIpSpec
         public string $zoneExternalId,
         public ?string $networkExternalId = null,
         public ?string $accountExternalId = null,
+        public ?string $vpcExternalId = null,
+        /** @var array<string, scalar|null> */
+        public array $providerOptions = [],
     ) {}
 }

@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace Modules\Compute\Domain;
 
+use Illuminate\Validation\ValidationException;
+use Modules\Catalog\Contracts\OfferingChoices;
+use Modules\Compute\Application\ComputeOperationHandler;
+use Modules\Inventory\Contracts\ResourceSummary;
+use Modules\Operations\Contracts\ResourceAction;
 use Modules\ProviderConnections\Contracts\Capability;
 use Modules\ProviderConnections\Contracts\Data\ResourceState;
+use Modules\ProviderConnections\Contracts\Data\ResourceType;
 
-/** Supported virtual machine actions, the capability each needs and the states it may start from. */
-enum ComputeAction: string
+/** Virtual machine actions (Phase 8), run as tracked operations through the generic resource actions. */
+enum ComputeAction: string implements ResourceAction
 {
     case Start = 'start';
     case Stop = 'stop';
@@ -16,6 +22,16 @@ enum ComputeAction: string
     case Resize = 'resize';
     case Destroy = 'destroy';
     case Recover = 'recover';
+
+    public function name(): string
+    {
+        return $this->value;
+    }
+
+    public function resourceType(): ResourceType
+    {
+        return ResourceType::ComputeInstance;
+    }
 
     public function operationType(): string
     {
@@ -31,35 +47,64 @@ enum ComputeAction: string
         };
     }
 
-    /** @return list<ResourceState> */
-    public function allowedFrom(): array
+    public function allowedFrom(array $constraints): array
     {
         return match ($this) {
             self::Start => [ResourceState::Stopped],
             self::Stop, self::Reboot => [ResourceState::Running],
-            self::Resize => [ResourceState::Running, ResourceState::Stopped],
+            self::Resize => ($constraints['requires_stopped'] ?? false) === true ? [ResourceState::Stopped] : [ResourceState::Running, ResourceState::Stopped],
             self::Destroy => [ResourceState::Running, ResourceState::Stopped, ResourceState::Error],
             self::Recover => [ResourceState::Destroyed],
         };
     }
 
-    /** Portal permission needed in the owning customer. */
+    public function unavailableReason(ResourceSummary $resource): ?string
+    {
+        return null;
+    }
+
     public function portalPermission(): string
     {
         return in_array($this, [self::Start, self::Stop, self::Reboot], true) ? 'compute.operate' : 'compute.manage';
     }
 
-    /** Whether the provider state after a successful action looks like it happened (for unknown outcomes). */
-    public function happened(ResourceState $state, ?int $cpu, ?int $memory, ?int $targetCpu, ?int $targetMemory): ?bool
+    public function staffPermission(): string
+    {
+        return 'compute.manage';
+    }
+
+    public function prepare(ResourceSummary $resource, array $input): array
     {
         return match ($this) {
-            self::Start => $state === ResourceState::Running ? true : ($state === ResourceState::Stopped ? false : null),
-            self::Stop => $state === ResourceState::Stopped ? true : ($state === ResourceState::Running ? false : null),
-            self::Reboot => $state === ResourceState::Running ? true : null,
-            self::Resize => $cpu === $targetCpu && $memory === $targetMemory,
-            self::Destroy => in_array($state, [ResourceState::Destroyed, ResourceState::Deleting, ResourceState::Deleted], true)
-                ? true : (in_array($state, [ResourceState::Running, ResourceState::Stopped], true) ? false : null),
-            self::Recover => $state === ResourceState::Stopped ? true : ($state === ResourceState::Destroyed ? false : null),
+            self::Stop => ['force' => ($input['force'] ?? false) === true],
+            self::Resize => self::resizeTo($resource, is_string($input['offering_id'] ?? null) ? $input['offering_id'] : null),
+            default => [],
         };
+    }
+
+    public function expectedAfter(): array
+    {
+        return match ($this) {
+            self::Start, self::Reboot => [ResourceState::Running],
+            self::Stop, self::Recover => [ResourceState::Stopped],
+            self::Resize => [], // verified by size in the handler
+            self::Destroy => [ResourceState::Destroyed, ResourceState::Deleting, ResourceState::Deleted],
+        };
+    }
+
+    public function handler(): string
+    {
+        return ComputeOperationHandler::class;
+    }
+
+    /** @return array<string, mixed> */
+    private static function resizeTo(ResourceSummary $machine, ?string $offeringId): array
+    {
+        $size = $offeringId === null ? null : app(OfferingChoices::class)->find('compute', $offeringId, $machine->connectionId, $machine->zoneItemId);
+        if ($size === null || $size->providerItemExternalId === null) {
+            throw ValidationException::withMessages(['offering_id' => 'Choose a compute size available where this machine runs.']);
+        }
+
+        return ['offering_id' => $size->offeringId, 'cpu_cores' => $size->cpuCores, 'memory_mb' => $size->memoryMb, 'provider_item_external_id' => $size->providerItemExternalId];
     }
 }

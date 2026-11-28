@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Compute\Http\Resources;
+namespace Modules\Operations\Contracts\Http;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;

@@ -711,7 +711,7 @@
         "/compute/instances/{instance}/actions": {
             "post": {
                 "operationId": "v1.compute.instances.action",
-                "description": "`start`, `stop` (optional `force`), `reboot` need compute.operate; `resize` (`offering_id`), `destroy`, `recover`\nneed compute.manage. Answers 202 with the operation; follow it with GET /operations/{id}. One action at a time\nper machine (409 operation_in_progress).",
+                "description": "`start`, `stop` (optional `force`), `reboot` need compute.operate; `resize` (`offering_id`), `destroy`, `recover`\nneed compute.manage. Where supported also `backup` (storage.manage) and `add_nic` (`network_id`, network.manage).\nThe machine's `actions` list what is possible now. Answers 202 with the operation; follow it with\nGET /operations/{id}. One action at a time per machine (409 operation_in_progress).",
                 "summary": "Run an action on a virtual machine",
                 "tags": [
                     "Instance"
@@ -731,7 +731,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/InstanceActionRequest"
+                                "$ref": "#/components/schemas/ResourceActionRequest"
                             }
                         }
                     }
@@ -756,26 +756,7 @@
                         }
                     },
                     "403": {
-                        "description": "An error",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview.",
-                                            "examples": [
-                                                ""
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -869,10 +850,16 @@
                                                         "type": "string"
                                                     },
                                                     "cpu_cores": {
-                                                        "type": "integer"
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     },
                                                     "memory_mb": {
-                                                        "type": "integer"
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
@@ -1201,6 +1188,220 @@
                     }
                 }
             }
+        },
+        "/resources": {
+            "get": {
+                "operationId": "v1.resources.index",
+                "description": "Optionally of one `type` (e.g. `storage.volume`) or belonging to one `parent_id` (e.g. a volume's snapshots).",
+                "summary": "List my resources",
+                "tags": [
+                    "Resource"
+                ],
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "compute.instance",
+                                "storage.volume",
+                                "storage.snapshot",
+                                "storage.backup",
+                                "network.network",
+                                "network.vpc",
+                                "network.interface",
+                                "network.public_ip",
+                                "network.firewall_rule"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "parent_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ResourceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ResourceResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/resources/{resource}": {
+            "get": {
+                "operationId": "v1.resources.show",
+                "summary": "Get a resource",
+                "tags": [
+                    "Resource"
+                ],
+                "parameters": [
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ResourceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ResourceResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/resources/{resource}/actions": {
+            "post": {
+                "operationId": "v1.resources.action",
+                "description": "The resource's `actions` list what is possible now. Answers 202 with the operation; follow it with\nGET /operations/{id}. One action at a time per resource (409 operation_in_progress).",
+                "summary": "Run an action on a resource",
+                "tags": [
+                    "Resource"
+                ],
+                "parameters": [
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ResourceActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "`OperationSummaryResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OperationSummaryResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/resources/{resource}/operations": {
+            "get": {
+                "operationId": "v1.resources.operations",
+                "description": "Newest first, with their states.",
+                "summary": "List a resource's operations",
+                "tags": [
+                    "Resource"
+                ],
+                "parameters": [
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `OperationSummaryResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/OperationSummaryResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -1211,19 +1412,6 @@
             }
         },
         "schemas": {
-            "ComputeAction": {
-                "type": "string",
-                "description": "Supported virtual machine actions, the capability each needs and the states it may start from.\n",
-                "enum": [
-                    "start",
-                    "stop",
-                    "reboot",
-                    "resize",
-                    "destroy",
-                    "recover"
-                ],
-                "title": "ComputeAction"
-            },
             "ContactRequest": {
                 "type": "object",
                 "properties": {
@@ -1390,28 +1578,6 @@
                 ],
                 "title": "CustomerResource"
             },
-            "InstanceActionRequest": {
-                "type": "object",
-                "properties": {
-                    "action": {
-                        "$ref": "#/components/schemas/ComputeAction"
-                    },
-                    "force": {
-                        "type": "boolean"
-                    },
-                    "offering_id": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "uuid"
-                    }
-                },
-                "required": [
-                    "action"
-                ],
-                "title": "InstanceActionRequest"
-            },
             "InstanceResource": {
                 "type": "object",
                 "properties": {
@@ -1431,6 +1597,7 @@
                             "provisioning",
                             "transitioning",
                             "running",
+                            "available",
                             "stopped",
                             "suspended",
                             "error",
@@ -1448,7 +1615,22 @@
                     },
                     "cpu_cores": {},
                     "memory_mb": {},
-                    "ip_addresses": {}
+                    "ip_addresses": {},
+                    "actions": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "minItems": 0,
+                                "maxItems": 0
+                            }
+                        ]
+                    }
                 },
                 "required": [
                     "id",
@@ -1458,7 +1640,8 @@
                     "customer_id",
                     "cpu_cores",
                     "memory_mb",
-                    "ip_addresses"
+                    "ip_addresses",
+                    "actions"
                 ],
                 "title": "InstanceResource"
             },
@@ -1816,6 +1999,174 @@
                 ],
                 "title": "ResellerResource"
             },
+            "ResourceActionRequest": {
+                "type": "object",
+                "description": "An action and its inputs; each action validates its own inputs (ownership, sizes, ports\u2026).",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "maxLength": 50
+                    },
+                    "force": {
+                        "type": "boolean"
+                    },
+                    "offering_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "instance_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "network_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid"
+                    },
+                    "size_gb": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 65536
+                    },
+                    "protocol": {
+                        "type": "string",
+                        "enum": [
+                            "tcp",
+                            "udp",
+                            "icmp"
+                        ]
+                    },
+                    "start_port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535
+                    },
+                    "end_port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535
+                    },
+                    "source_cidrs": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 43
+                        },
+                        "minItems": 1,
+                        "maxItems": 20
+                    }
+                },
+                "required": [
+                    "action"
+                ],
+                "title": "ResourceActionRequest"
+            },
+            "ResourceResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "object": {
+                        "type": "string",
+                        "const": "resource"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "compute.instance",
+                            "storage.volume",
+                            "storage.snapshot",
+                            "storage.backup",
+                            "network.network",
+                            "network.vpc",
+                            "network.interface",
+                            "network.public_ip",
+                            "network.firewall_rule",
+                            "image.template"
+                        ]
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": [
+                            "provisioning",
+                            "transitioning",
+                            "running",
+                            "available",
+                            "stopped",
+                            "suspended",
+                            "error",
+                            "destroyed",
+                            "deleting",
+                            "deleted",
+                            "unknown"
+                        ]
+                    },
+                    "customer_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "parent_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "missing": {
+                        "type": "boolean"
+                    },
+                    "details": {
+                        "type": "string"
+                    },
+                    "actions": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "minItems": 0,
+                                "maxItems": 0
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "object",
+                    "type",
+                    "name",
+                    "state",
+                    "customer_id",
+                    "parent_id",
+                    "missing",
+                    "details",
+                    "actions"
+                ],
+                "title": "ResourceResource"
+            },
             "UpdateCustomerRequest": {
                 "type": "object",
                 "description": "Profile fields a customer may change itself (reference, status and reseller stay with the provider).",
@@ -1937,6 +2288,25 @@
                             "required": [
                                 "message",
                                 "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "AuthorizationException": {
+                "description": "Authorization error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
                             ]
                         }
                     }

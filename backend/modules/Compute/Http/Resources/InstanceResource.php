@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Compute\Http\Resources;
 
+use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\Inventory\Contracts\ResourceSummary;
+use Modules\Operations\Contracts\ResourceActions;
 
 /**
  * A virtual machine as customers see it. No provider internals (connection, provider ids, host).
@@ -18,7 +20,7 @@ final class InstanceResource extends JsonResource
     /**
      * @return array{
      *     id: string, object: 'instance', name: string, state: string, customer_id: string|null,
-     *     cpu_cores: int|null, memory_mb: int|null, ip_addresses: string|null
+     *     cpu_cores: int|null, memory_mb: int|null, ip_addresses: string|null, actions: list<string>
      * }
      */
     public function toArray(Request $request): array
@@ -35,6 +37,7 @@ final class InstanceResource extends JsonResource
             'cpu_cores' => is_int($attr['cpu_cores'] ?? null) ? $attr['cpu_cores'] : null,
             'memory_mb' => is_int($attr['memory_mb'] ?? null) ? $attr['memory_mb'] : null,
             'ip_addresses' => is_string($attr['ip_addresses'] ?? null) && $attr['ip_addresses'] !== '' ? $attr['ip_addresses'] : null,
+            'actions' => $request->user() instanceof Authorizable ? app(ResourceActions::class)->available($machine, $request->user(), staff: false) : [],
         ];
     }
 }

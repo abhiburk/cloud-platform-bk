@@ -30,11 +30,13 @@ use Modules\ProviderConnections\Contracts\Data\SnapshotSpec;
 use Modules\ProviderConnections\Contracts\Data\UsagePage;
 use Modules\ProviderConnections\Contracts\Data\UsageWindow;
 use Modules\ProviderConnections\Contracts\Data\VolumeSpec;
+use Modules\ProviderConnections\Contracts\Data\VpcSpec;
 use Modules\ProviderConnections\Contracts\DiscoversInfrastructure;
 use Modules\ProviderConnections\Contracts\DiscoversResources;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderAuthFailed;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderNotFound;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderUnavailable;
+use Modules\ProviderConnections\Contracts\ManagesBackups;
 use Modules\ProviderConnections\Contracts\ManagesCompute;
 use Modules\ProviderConnections\Contracts\ManagesNetworking;
 use Modules\ProviderConnections\Contracts\ManagesStorage;
@@ -47,14 +49,51 @@ use RuntimeException;
 /**
  * TEST-ONLY provider adapter. Behaviour per endpoint URL via FakeProviderAdapter::$health
  * ('ok' | 'auth' | 'down' | 'boom'); every constructed adapter's settings are kept in $instances.
+ * Resources are scripted per endpoint and change state when an action completes, like a real cloud would.
  */
-final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversResources, ManagesCompute, ManagesNetworking, ManagesStorage, ProviderAdapter, ProvisionsInstances, ReportsUsage, TracksOperations
+final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversResources, ManagesBackups, ManagesCompute, ManagesNetworking, ManagesStorage, ProviderAdapter, ProvisionsInstances, ReportsUsage, TracksOperations
 {
     /** @var array<string, string> endpoint => outcome */
     public static array $health = [];
 
     /** @var list<ConnectionSettings> */
     public static array $instances = [];
+
+    /**
+     * Scripted inventory per endpoint: FakeProviderAdapter::$inventory[endpoint][kind] = list<InventoryItemData>,
+     * or a Throwable to fail that kind. Pages of 2 items exercise pagination.
+     *
+     * @var array<string, array<string, list<InventoryItemData>|\Throwable>>
+     */
+    public static array $inventory = [];
+
+    /**
+     * Scripted machines per endpoint: id => DiscoveredResource, or a Throwable to fail discovery.
+     *
+     * @var array<string, array<string, DiscoveredResource>|\Throwable>
+     */
+    public static array $machines = [];
+
+    /**
+     * Other scripted resources per endpoint and type value: id => DiscoveredResource.
+     *
+     * @var array<string, array<string, array<string, DiscoveredResource>>>
+     */
+    public static array $resources = [];
+
+    /** @var array<string, list<string>> endpoint => capability values reported unsupported (default: network.firewall) */
+    public static array $disabled = [];
+
+    /** null = actions finish at once; 'pending' = provider job; a Throwable = the call throws. */
+    public static string|\Throwable|null $computeOutcome = null;
+
+    /** What operationStatus() answers for pending jobs. */
+    public static OperationState $jobState = OperationState::Succeeded;
+
+    /** @var list<string> "action:externalId" sent to the provider */
+    public static array $calls = [];
+
+    private static int $sequence = 0;
 
     public function __construct(public readonly ConnectionSettings $settings)
     {
@@ -67,9 +106,13 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
         self::$instances = [];
         self::$inventory = [];
         self::$machines = [];
+        self::$resources = [];
+        self::$disabled = [];
         self::$computeOutcome = null;
         self::$jobState = OperationState::Succeeded;
         self::$calls = [];
+        self::$sequence = 0;
+        self::$pendingResults = [];
     }
 
     public static function definition(): ProviderDefinition
@@ -94,26 +137,22 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
 
     public function detectCapabilities(): CapabilitySet
     {
-        return new CapabilitySet(
-            new CapabilityState(Capability::DiscoveryTopology, true),
-            new CapabilityState(Capability::DiscoveryResources, true),
-            new CapabilityState(Capability::AsyncOperations, true),
-            new CapabilityState(Capability::ComputeInstances, true),
-            new CapabilityState(Capability::ComputeProvision, true),
-            new CapabilityState(Capability::ComputeRecover, true),
-            new CapabilityState(Capability::ComputeResize, true, ['requires_stopped' => true]),
-            new CapabilityState(Capability::StorageVolumes, true),
-            new CapabilityState(Capability::NetworkFirewall, false),
-        );
-    }
+        $off = self::$disabled[$this->settings->endpointUrl] ?? ['network.firewall'];
+        $states = [];
+        foreach (Capability::cases() as $capability) {
+            if ($capability === Capability::UsageRecords) {
+                continue;
+            }
+            $constraints = match ($capability) {
+                Capability::ComputeResize => ['requires_stopped' => true],
+                Capability::NetworkFirewall => ['scope' => 'public_ip'],
+                default => [],
+            };
+            $states[] = new CapabilityState($capability, ! in_array($capability->value, $off, true), $constraints);
+        }
 
-    /**
-     * Scripted inventory per endpoint: FakeProviderAdapter::$inventory[endpoint][kind] = list<InventoryItemData>,
-     * or a Throwable to fail that kind. Pages of 2 items exercise pagination.
-     *
-     * @var array<string, array<string, list<InventoryItemData>|\Throwable>>
-     */
-    public static array $inventory = [];
+        return new CapabilitySet(...$states);
+    }
 
     public function inventoryKinds(): array
     {
@@ -132,43 +171,30 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
         return new InventoryPage(array_slice($items, $offset, 2), $offset + 2 < count($items) ? (string) ($offset + 2) : null);
     }
 
-    /**
-     * Scripted machines per endpoint: id => DiscoveredResource (state changes when an action completes), or a
-     * Throwable to fail discovery.
-     *
-     * @var array<string, array<string, DiscoveredResource>|\Throwable>
-     */
-    public static array $machines = [];
-
-    /** null = actions finish at once; 'pending' = provider job; a Throwable = the call throws. */
-    public static string|\Throwable|null $computeOutcome = null;
-
-    /** What operationStatus() answers for pending jobs. */
-    public static OperationState $jobState = OperationState::Succeeded;
-
-    /** @var list<string> "action:externalId" sent to the provider */
-    public static array $calls = [];
-
     public function resourceTypes(): array
     {
-        return [ResourceType::ComputeInstance];
+        return [ResourceType::ComputeInstance, ResourceType::Vpc, ResourceType::Network, ResourceType::NetworkInterface, ResourceType::PublicIp,
+            ResourceType::FirewallRule, ResourceType::StorageVolume, ResourceType::StorageSnapshot, ResourceType::StorageBackup];
     }
 
     public function resources(ResourceType $type, ?string $cursor = null): ResourcePage
     {
-        $machines = self::$machines[$this->settings->endpointUrl] ?? [];
-        if ($machines instanceof \Throwable) {
-            throw $machines;
-        }
+        return new ResourcePage(array_values($this->all($type)));
+    }
 
-        return new ResourcePage(array_values($machines));
+    public function describeResource(ResourceType $type, string $externalId): DiscoveredResource
+    {
+        return $this->all($type)[$externalId] ?? throw new ProviderNotFound("No {$type->value} {$externalId}.");
+    }
+
+    public function children(ResourceType $type, string $parentExternalId): array
+    {
+        return array_values(array_filter($this->all($type), static fn (DiscoveredResource $r): bool => $r->parentExternalId === $parentExternalId));
     }
 
     public function describeInstance(string $externalId): DiscoveredResource
     {
-        $machines = self::$machines[$this->settings->endpointUrl] ?? [];
-
-        return is_array($machines) && isset($machines[$externalId]) ? $machines[$externalId] : throw new ProviderNotFound("No machine {$externalId}.");
+        return $this->describeResource(ResourceType::ComputeInstance, $externalId);
     }
 
     public function createInstance(InstanceSpec $spec): OperationHandle
@@ -178,115 +204,154 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
 
     public function startInstance(string $externalId): OperationHandle
     {
-        return $this->act('start', $externalId, ResourceState::Running);
+        return $this->act('start', ResourceType::ComputeInstance, $externalId, ResourceState::Running);
     }
 
     public function stopInstance(string $externalId, bool $force = false): OperationHandle
     {
-        return $this->act($force ? 'stop-forced' : 'stop', $externalId, ResourceState::Stopped);
+        return $this->act($force ? 'stop-forced' : 'stop', ResourceType::ComputeInstance, $externalId, ResourceState::Stopped);
     }
 
     public function rebootInstance(string $externalId): OperationHandle
     {
-        return $this->act('reboot', $externalId, ResourceState::Running);
+        return $this->act('reboot', ResourceType::ComputeInstance, $externalId, ResourceState::Running);
     }
 
     public function resizeInstance(string $externalId, ResizeSpec $spec): OperationHandle
     {
-        return $this->act('resize:'.$spec->providerOptions['compute_offering_external_id'], $externalId, null, ['cpu_cores' => $spec->cpuCores, 'memory_mb' => $spec->memoryMb]);
+        return $this->act('resize:'.$spec->providerOptions['compute_offering_external_id'], ResourceType::ComputeInstance, $externalId, null, ['cpu_cores' => $spec->cpuCores, 'memory_mb' => $spec->memoryMb]);
     }
 
     public function destroyInstance(string $externalId): OperationHandle
     {
-        return $this->act('destroy', $externalId, ResourceState::Destroyed);
+        return $this->act('destroy', ResourceType::ComputeInstance, $externalId, ResourceState::Destroyed);
     }
 
     public function recoverInstance(string $externalId): OperationHandle
     {
-        return $this->act('recover', $externalId, ResourceState::Stopped);
-    }
-
-    /** @param  array<string, scalar|null>  $attributes */
-    private function act(string $action, string $externalId, ?ResourceState $state, array $attributes = []): OperationHandle
-    {
-        self::$calls[] = "{$action}:{$externalId}";
-        if (self::$computeOutcome instanceof \Throwable) {
-            throw self::$computeOutcome;
-        }
-
-        $machines = self::$machines[$this->settings->endpointUrl] ?? [];
-        if (is_array($machines) && isset($machines[$externalId]) && self::$jobState === OperationState::Succeeded) {
-            $m = $machines[$externalId];
-            self::$machines[$this->settings->endpointUrl][$externalId] = new DiscoveredResource($m->type, $m->externalId, $m->name, $state ?? $m->state,
-                $m->zoneExternalId, $m->accountExternalId, [...$m->attributes, ...$attributes]);
-        }
-
-        return self::$computeOutcome === 'pending' ? OperationHandle::pending("job-{$action}") : OperationHandle::completed($externalId);
+        return $this->act('recover', ResourceType::ComputeInstance, $externalId, ResourceState::Stopped);
     }
 
     public function createVolume(VolumeSpec $spec): OperationHandle
     {
-        return OperationHandle::completed('vol-1');
+        return $this->create('create-volume', new DiscoveredResource(ResourceType::StorageVolume, $this->newId('vol'), $spec->name, ResourceState::Available,
+            $spec->zoneExternalId, $spec->accountExternalId, ['size_gb' => $spec->sizeGb, 'volume_type' => 'data', 'disk_offering_id' => $spec->providerOptions['disk_offering_id'] ?? null]));
     }
 
     public function attachVolume(string $volumeExternalId, string $instanceExternalId): OperationHandle
     {
-        return OperationHandle::completed($volumeExternalId);
+        return $this->act('attach:'.$instanceExternalId, ResourceType::StorageVolume, $volumeExternalId, null, [], [ResourceType::ComputeInstance, $instanceExternalId]);
     }
 
     public function detachVolume(string $volumeExternalId): OperationHandle
     {
-        return OperationHandle::completed($volumeExternalId);
+        return $this->act('detach', ResourceType::StorageVolume, $volumeExternalId, null, [], [null, null]);
     }
 
     public function resizeVolume(string $volumeExternalId, int $sizeGb): OperationHandle
     {
-        return OperationHandle::completed($volumeExternalId);
+        return $this->act("resize-volume:{$sizeGb}", ResourceType::StorageVolume, $volumeExternalId, null, ['size_gb' => $sizeGb]);
     }
 
     public function destroyVolume(string $volumeExternalId): OperationHandle
     {
-        return OperationHandle::completed($volumeExternalId);
+        return $this->remove('delete-volume', ResourceType::StorageVolume, $volumeExternalId);
     }
 
     public function createSnapshot(SnapshotSpec $spec): OperationHandle
     {
-        return OperationHandle::completed('snap-1');
+        $volume = $this->describeResource(ResourceType::StorageVolume, $spec->volumeExternalId);
+
+        return $this->create('snapshot:'.$spec->volumeExternalId, new DiscoveredResource(ResourceType::StorageSnapshot, $this->newId('snap'), $spec->name, ResourceState::Available,
+            $volume->zoneExternalId, $volume->accountExternalId, [], ResourceType::StorageVolume, $spec->volumeExternalId));
     }
 
     public function deleteSnapshot(string $snapshotExternalId): OperationHandle
     {
-        return OperationHandle::completed($snapshotExternalId);
+        return $this->remove('delete-snapshot', ResourceType::StorageSnapshot, $snapshotExternalId);
+    }
+
+    public function backupInstance(string $instanceExternalId): OperationHandle
+    {
+        $vm = $this->describeResource(ResourceType::ComputeInstance, $instanceExternalId);
+
+        return $this->create('backup:'.$instanceExternalId, new DiscoveredResource(ResourceType::StorageBackup, $this->newId('bak'), "{$vm->name} backup", ResourceState::Available,
+            $vm->zoneExternalId, $vm->accountExternalId, [], ResourceType::ComputeInstance, $instanceExternalId));
+    }
+
+    public function restoreBackup(string $backupExternalId): OperationHandle
+    {
+        return $this->act('restore', ResourceType::StorageBackup, $backupExternalId, null);
+    }
+
+    public function deleteBackup(string $backupExternalId): OperationHandle
+    {
+        return $this->remove('delete-backup', ResourceType::StorageBackup, $backupExternalId);
     }
 
     public function createNetwork(NetworkSpec $spec): OperationHandle
     {
-        return OperationHandle::completed('net-1');
+        $vpc = $spec->providerOptions['vpc_id'] ?? null;
+
+        return $this->create('create-network', new DiscoveredResource(ResourceType::Network, $this->newId('net'), $spec->name, ResourceState::Available,
+            $spec->zoneExternalId, $spec->accountExternalId, ['cidr' => $spec->cidr], is_string($vpc) ? ResourceType::Vpc : null, is_string($vpc) ? $vpc : null));
     }
 
     public function deleteNetwork(string $networkExternalId): OperationHandle
     {
-        return OperationHandle::completed($networkExternalId);
+        return $this->remove('delete-network', ResourceType::Network, $networkExternalId);
+    }
+
+    public function createVpc(VpcSpec $spec): OperationHandle
+    {
+        return $this->create('create-vpc', new DiscoveredResource(ResourceType::Vpc, $this->newId('vpc'), $spec->name, ResourceState::Available,
+            $spec->zoneExternalId, $spec->accountExternalId, ['cidr' => $spec->cidr]));
+    }
+
+    public function deleteVpc(string $vpcExternalId): OperationHandle
+    {
+        return $this->remove('delete-vpc', ResourceType::Vpc, $vpcExternalId);
+    }
+
+    public function addNic(string $instanceExternalId, string $networkExternalId): OperationHandle
+    {
+        $vm = $this->describeResource(ResourceType::ComputeInstance, $instanceExternalId);
+        $this->store(new DiscoveredResource(ResourceType::NetworkInterface, $this->newId('nic'), 'nic on '.$networkExternalId, ResourceState::Available,
+            $vm->zoneExternalId, null, ['network_id' => $networkExternalId, 'ip_address' => '10.0.0.9'], ResourceType::ComputeInstance, $instanceExternalId));
+
+        return $this->act('add-nic:'.$networkExternalId, ResourceType::ComputeInstance, $instanceExternalId, null);
+    }
+
+    public function removeNic(string $instanceExternalId, string $nicExternalId): OperationHandle
+    {
+        unset(self::$resources[$this->settings->endpointUrl][ResourceType::NetworkInterface->value][$nicExternalId]);
+
+        return $this->act('remove-nic:'.$nicExternalId, ResourceType::ComputeInstance, $instanceExternalId, null);
     }
 
     public function allocatePublicIp(PublicIpSpec $spec): OperationHandle
     {
-        return OperationHandle::completed('ip-1');
+        return $this->create('allocate-ip', new DiscoveredResource(ResourceType::PublicIp, $this->newId('ip'), '203.0.113.'.(self::$sequence + 10), ResourceState::Available,
+            $spec->zoneExternalId, $spec->accountExternalId, ['is_source_nat' => false], $spec->networkExternalId !== null ? ResourceType::Network : null, $spec->networkExternalId));
     }
 
     public function releasePublicIp(string $publicIpExternalId): OperationHandle
     {
-        return OperationHandle::completed($publicIpExternalId);
+        return $this->remove('release-ip', ResourceType::PublicIp, $publicIpExternalId);
     }
 
     public function createFirewallRule(FirewallRuleSpec $spec): OperationHandle
     {
-        return OperationHandle::completed('fw-1');
+        $ports = $spec->startPort === null ? 'all' : "{$spec->startPort}-{$spec->endPort}";
+
+        return $this->create("firewall:{$spec->protocol}:{$ports}:{$spec->targetExternalId}", new DiscoveredResource(ResourceType::FirewallRule, $this->newId('fw'), "{$spec->protocol} {$ports}", ResourceState::Available,
+            null, null, ['protocol' => $spec->protocol, 'start_port' => $spec->startPort, 'end_port' => $spec->endPort, 'source_cidrs' => implode(',', $spec->sourceCidrs)],
+            ResourceType::PublicIp, $spec->targetExternalId));
     }
 
     public function deleteFirewallRule(string $ruleExternalId): OperationHandle
     {
-        return OperationHandle::completed($ruleExternalId);
+        return $this->remove('delete-firewall', ResourceType::FirewallRule, $ruleExternalId);
     }
 
     public function usage(UsageWindow $window, ?string $cursor = null): UsagePage
@@ -296,6 +361,89 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
 
     public function operationStatus(string $providerJobRef): OperationStatus
     {
-        return new OperationStatus(self::$jobState, 'vm-1', self::$jobState === OperationState::Failed ? 'Insufficient capacity' : null);
+        return new OperationStatus(self::$jobState, self::$pendingResults[$providerJobRef] ?? 'vm-1', self::$jobState === OperationState::Failed ? 'Insufficient capacity' : null);
+    }
+
+    /** @var array<string, string> job => created resource id */
+    private static array $pendingResults = [];
+
+    /** @return array<string, DiscoveredResource> */
+    private function all(ResourceType $type): array
+    {
+        if ($type === ResourceType::ComputeInstance) {
+            $machines = self::$machines[$this->settings->endpointUrl] ?? [];
+            if ($machines instanceof \Throwable) {
+                throw $machines;
+            }
+
+            return $machines;
+        }
+
+        return self::$resources[$this->settings->endpointUrl][$type->value] ?? [];
+    }
+
+    private function store(DiscoveredResource $resource): void
+    {
+        if ($resource->type === ResourceType::ComputeInstance) {
+            self::$machines[$this->settings->endpointUrl][$resource->externalId] = $resource;
+        } else {
+            self::$resources[$this->settings->endpointUrl][$resource->type->value][$resource->externalId] = $resource;
+        }
+    }
+
+    private function newId(string $prefix): string
+    {
+        return $prefix.'-new-'.(++self::$sequence);
+    }
+
+    private function fail(string $call): void
+    {
+        self::$calls[] = $call;
+        if (self::$computeOutcome instanceof \Throwable) {
+            throw self::$computeOutcome;
+        }
+    }
+
+    private function create(string $call, DiscoveredResource $resource): OperationHandle
+    {
+        $this->fail($call);
+        if (self::$jobState === OperationState::Succeeded) {
+            $this->store($resource);
+        }
+        if (self::$computeOutcome === 'pending') {
+            self::$pendingResults["job-{$call}"] = $resource->externalId;
+
+            return OperationHandle::pending("job-{$call}", $resource->externalId);
+        }
+
+        return OperationHandle::completed($resource->externalId);
+    }
+
+    private function remove(string $call, ResourceType $type, string $externalId): OperationHandle
+    {
+        $this->fail("{$call}:{$externalId}");
+        if (self::$jobState === OperationState::Succeeded) {
+            unset(self::$resources[$this->settings->endpointUrl][$type->value][$externalId]);
+        }
+
+        return self::$computeOutcome === 'pending' ? OperationHandle::pending("job-{$call}") : OperationHandle::completed($externalId);
+    }
+
+    /**
+     * @param  array<string, scalar|null>  $attributes
+     * @param  array{0: ResourceType|null, 1: string|null}|null  $parent  new parent (or [null, null] to clear)
+     */
+    private function act(string $action, ResourceType $type, string $externalId, ?ResourceState $state, array $attributes = [], ?array $parent = null): OperationHandle
+    {
+        $this->fail("{$action}:{$externalId}");
+
+        $current = $this->all($type)[$externalId] ?? null;
+        if ($current !== null && self::$jobState === OperationState::Succeeded) {
+            $this->store(new DiscoveredResource($current->type, $current->externalId, $current->name, $state ?? $current->state,
+                $current->zoneExternalId, $current->accountExternalId, [...$current->attributes, ...$attributes],
+                $parent === null ? $current->parentType : $parent[0], $parent === null ? $current->parentExternalId : $parent[1]));
+        }
+
+        return self::$computeOutcome === 'pending' ? OperationHandle::pending("job-{$action}") : OperationHandle::completed($externalId);
     }
 }

@@ -36,6 +36,10 @@ final class PermissionCatalog
         'catalog.manage' => 'Define locations and technical offerings, publish and retire them',
         'compute.view' => 'See virtual machines and their operations',
         'compute.manage' => 'Start, stop, reboot, resize, destroy and recover any virtual machine',
+        'storage.view' => 'See volumes, snapshots and backups',
+        'storage.manage' => 'Create and change volumes, snapshots and backups',
+        'network.view' => 'See networks, VPCs, interfaces, public IPs and firewall rules',
+        'network.manage' => 'Create and change networks, VPCs, interfaces, public IPs and firewall rules',
     ];
 
     /** @var array<string, string> */
@@ -49,24 +53,28 @@ final class PermissionCatalog
         'compute.operate' => 'Start, stop and reboot the customer\'s virtual machines',
         'compute.manage' => 'Resize, destroy and recover the customer\'s virtual machines',
         'operations.view' => 'See the status of the customer\'s operations',
+        'storage.view' => 'See the customer\'s volumes, snapshots and backups',
+        'storage.manage' => 'Attach, detach, resize and delete volumes, delete snapshots, back up and restore',
+        'network.view' => 'See the customer\'s networks, VPCs, interfaces, public IPs and firewall rules',
+        'network.manage' => 'Manage firewall rules and interfaces, delete networks and VPCs, release public IPs',
     ];
 
     public const OWNER = 'owner';
 
     /** @var array<string, list<string>> staff role => permissions */
     public const STAFF_ROLES = [
-        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage'],
-        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage'],
-        'operator' => ['admin.access', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'inventory.sync', 'resellers.view', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage'],
-        'support_agent' => ['admin.access', 'portal_users.view', 'customers.view', 'resellers.view', 'catalog.view', 'compute.view'],
-        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'resellers.view', 'catalog.view', 'compute.view'],
+        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage', 'storage.view', 'storage.manage', 'network.view', 'network.manage'],
+        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage', 'storage.view', 'storage.manage', 'network.view', 'network.manage'],
+        'operator' => ['admin.access', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'inventory.sync', 'resellers.view', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage', 'storage.view', 'storage.manage', 'network.view', 'network.manage'],
+        'support_agent' => ['admin.access', 'portal_users.view', 'customers.view', 'resellers.view', 'catalog.view', 'compute.view', 'storage.view', 'network.view'],
+        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'resellers.view', 'catalog.view', 'compute.view', 'storage.view', 'network.view'],
     ];
 
     /** @var array<string, list<string>> portal role => permissions within one customer (team = customer id) */
     public const PORTAL_ROLES = [
-        'customer_owner' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view'],
-        'customer_admin' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view'],
-        'customer_member' => ['customer.view', 'members.view', 'compute.view', 'compute.operate', 'operations.view'],
+        'customer_owner' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view', 'storage.view', 'storage.manage', 'network.view', 'network.manage'],
+        'customer_admin' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view', 'storage.view', 'storage.manage', 'network.view', 'network.manage'],
+        'customer_member' => ['customer.view', 'members.view', 'compute.view', 'compute.operate', 'operations.view', 'storage.view', 'network.view'],
         'customer_billing' => ['customer.view'],
     ];
 
@@ -76,8 +84,8 @@ final class PermissionCatalog
      * @var array<string, list<string>>
      */
     public const RESELLER_ROLES = [
-        'reseller_admin' => ['reseller.view', 'customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view'],
-        'reseller_agent' => ['reseller.view', 'customer.view', 'members.view', 'compute.view', 'compute.operate', 'operations.view'],
+        'reseller_admin' => ['reseller.view', 'customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view', 'storage.view', 'storage.manage', 'network.view', 'network.manage'],
+        'reseller_agent' => ['reseller.view', 'customer.view', 'members.view', 'compute.view', 'compute.operate', 'operations.view', 'storage.view', 'network.view'],
     ];
 
     public static function isStaffPermission(string $name): bool

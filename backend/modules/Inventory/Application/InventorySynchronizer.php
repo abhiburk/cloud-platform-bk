@@ -133,6 +133,7 @@ final readonly class InventorySynchronizer
 
             $summary['resource:'.$type->value] = $this->resources->reconcile($run->connection_id, $type, $items);
         }
+        $this->resources->linkParents($run->connection_id);
     }
 
     private function start(string $connectionId, string $trigger, int $attempt): ?InventorySyncRun

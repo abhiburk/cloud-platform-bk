@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Modules\Compute\Domain;
+namespace Modules\Operations\Contracts;
 
 use Modules\Shared\Domain\Exceptions\CloudPlatformException;
 
-/** The machine's current state does not allow the action (409 invalid_state_transition). */
-final class ComputeActionNotAllowed extends CloudPlatformException
+/** The resource's current state or setup does not allow the action (409 invalid_state_transition). */
+final class ActionNotAllowed extends CloudPlatformException
 {
     public function errorCode(): string
     {

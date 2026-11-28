@@ -28,7 +28,7 @@ their `Contracts/` and `Domain/Events/` (Shared is fully public). Keep it in syn
 | 3 | Identity, ProviderConnections |
 | 4 | Inventory |
 | 5 | Catalog, Operations |
-| 6 | Compute |
+| 6 | Compute, Storage, Networking |
 
 Identity sits above Customers because memberships reference customers; Customers checks access through Laravel's
 Gate and its own `CustomerAccess` contract, which Identity implements. Later modules are added to the table when built.
@@ -47,7 +47,7 @@ Gate and its own `CustomerAccess` contract, which Identity implements. Later mod
 | 7 | **Catalog** | Locations (customer-facing, one discovered zone each), technical offerings (spec + CloudBill codes, no prices), availability per location with the provider item and validation; advertised catalog API | Inventory (contracts, `InventorySynchronized`), ProviderConnections (contracts) | 7 |
 | 8 | **Operations** | Tracked asynchronous operations (state machine, provider job, lease, retries, verification, sweeper, history), handler registry (ADR-0022) | Inventory, ProviderConnections (contracts) | 8 |
 | 8 | **Compute** | VM actions as operations (start/stop/reboot/resize/destroy/recover), portal compute API, resize sizes | Operations, Inventory, Catalog, ProviderConnections (contracts) | 8 |
-| 9 | **Storage** / **Networking** | Volumes, snapshots, backups / networks, NICs, IPs, VPCs, firewall | Inventory, Catalog, Orchestration | 9 |
+| 9 | **Storage** / **Networking** | Actions and staff creation for volumes, snapshots, backups / networks, VPCs, NICs, public IPs, firewall rules, registered on the Operations resource-action registry (ADR-0023) | Operations, Inventory, Catalog, ProviderConnections (contracts) | 9 |
 | 10 | **Orchestration** | Orders, operations (state machine), provisioning workflows, preauthorisation hook | Inventory, Catalog, Customers, Billing contract | 10 |
 | 11 | **Automation** | Schedules, lifecycle policies, bulk actions | Orchestration | 11 |
 | 12 | **Import** | Discovery candidates, adoption batches, ownership verification, billing decision per resource | Inventory, Customers, Billing contract | 12 |

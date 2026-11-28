@@ -7,15 +7,13 @@ namespace App\Filament\Resources\VirtualMachines;
 use App\Filament\Resources\VirtualMachines\Pages\ListVirtualMachines;
 use App\Filament\Resources\VirtualMachines\Pages\ViewVirtualMachine;
 use App\Filament\Resources\VirtualMachines\RelationManagers\OperationsRelationManager;
+use App\Filament\Support\ResourceActionButtons;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\KeyValueEntry;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -24,18 +22,11 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Validation\ValidationException;
-use Modules\Catalog\Contracts\ComputeSize;
-use Modules\Catalog\Contracts\ComputeSizes;
-use Modules\Compute\Application\ComputeActions;
-use Modules\Compute\Domain\ComputeAction;
 use Modules\Customers\Domain\Models\Customer;
-use Modules\Inventory\Contracts\ResourceDirectory;
 use Modules\Inventory\Domain\Models\Resource as InfraResource;
 use Modules\ProviderConnections\Contracts\Data\ResourceState;
 use Modules\ProviderConnections\Contracts\Data\ResourceType;
 use Modules\ProviderConnections\Domain\Models\ProviderConnection;
-use Modules\Shared\Domain\Exceptions\CloudPlatformException;
 use Modules\Shared\Domain\Scalar;
 use UnitEnum;
 
@@ -124,43 +115,7 @@ final class VirtualMachineResource extends Resource
     /** @return list<Action> */
     public static function actions(): array
     {
-        $actions = [];
-        foreach (ComputeAction::cases() as $action) {
-            $filament = Action::make($action->value)
-                ->label(ucfirst($action->value))
-                ->requiresConfirmation(in_array($action, [ComputeAction::Stop, ComputeAction::Reboot, ComputeAction::Destroy], true))
-                ->color($action === ComputeAction::Destroy ? 'danger' : 'gray')
-                ->visible(static fn (InfraResource $record): bool => auth('staff')->user()?->can('compute.manage') === true && in_array($record->lifecycle_state, $action->allowedFrom(), true))
-                ->action(static function (InfraResource $record, array $data) use ($action): void {
-                    $machine = app(ResourceDirectory::class)->find($record->id);
-                    try {
-                        if ($machine === null) {
-                            throw ValidationException::withMessages(['machine' => 'Not found.']);
-                        }
-                        app(ComputeActions::class)->request($machine, $action, [
-                            'force' => ($data['force'] ?? false) === true,
-                            'offering_id' => is_string($data['offering_id'] ?? null) ? $data['offering_id'] : null,
-                        ], auth('staff')->user());
-                        Notification::make()->title(ucfirst($action->value).' requested')->body('Follow it under Operations.')->success()->send();
-                    } catch (CloudPlatformException|ValidationException $exception) {
-                        Notification::make()->title('Not requested')->body($exception->getMessage())->danger()->send();
-                    }
-                });
-
-            if ($action === ComputeAction::Stop) {
-                $filament->schema([Toggle::make('force')->label('Force stop (like pulling the power)')]);
-            }
-            if ($action === ComputeAction::Resize) {
-                $filament->schema([Select::make('offering_id')->label('New size')->required()
-                    ->options(static fn (InfraResource $record): array => array_column(array_map(
-                        static fn (ComputeSize $size): array => ['id' => $size->offeringId, 'label' => "{$size->offeringName} ({$size->cpuCores} vCPU, {$size->memoryMb} MB)"],
-                        app(ComputeSizes::class)->available($record->connection_id, $record->zone_item_id),
-                    ), 'label', 'id'))]);
-            }
-            $actions[] = $filament;
-        }
-
-        return $actions;
+        return ResourceActionButtons::for(ResourceType::ComputeInstance);
     }
 
     public static function getRelations(): array
