@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Modules\ProviderConnections\Infrastructure\CloudStack\CloudStackAdapter;
 use Modules\Shared\Infrastructure\Health\DatabaseCheck;
 use Modules\Shared\Infrastructure\Health\QueueCheck;
 use Modules\Shared\Infrastructure\Health\RedisCheck;
@@ -36,9 +37,11 @@ return [
         'queue' => 'default',
     ],
 
-    // Installed provider types: type => adapter class implementing ProviderConnections\Contracts\ProviderAdapter.
-    // Empty until Phase 4 adds CloudStack; tests register a fake adapter (docs/PROVIDER_ADAPTERS.md §2).
-    'providers' => [],
+    // Installed provider types: type => adapter class implementing ProviderConnections\Contracts\ProviderAdapter
+    // (docs/PROVIDER_ADAPTERS.md §2). Adding a provider = an adapter folder + one entry here.
+    'providers' => [
+        'cloudstack' => CloudStackAdapter::class,
+    ],
 
     'credentials' => [
         // Separate from APP_KEY (docs/SECURITY.md §5). Generate: php artisan cloud-platform:credentials:key

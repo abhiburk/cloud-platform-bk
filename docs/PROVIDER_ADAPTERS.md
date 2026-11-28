@@ -95,21 +95,23 @@ are logged, never shown (they may contain secrets). Per-connection rate limiting
 - Syncs, usage collection and provisioning for connection A never wait on connection B.
 - A broken connection marks its resources "status stale", it does not mark them deleted.
 
-## 6. Apache CloudStack adapter (Phase 4) [Confirmed scope, Recommended design]
+## 6. Apache CloudStack adapter (Phase 4: client and connection test)
 
-| Topic | Approach |
+Code: `backend/modules/ProviderConnections/Infrastructure/CloudStack/` (`CloudStackAdapter`, `CloudStackClient`,
+`CloudStackSigner`). Registered as provider type `cloudstack`.
+
+| Topic | Implemented behaviour |
 |---|---|
-| Auth | API key + secret key, request signing as per CloudStack API (HMAC over sorted, lower-cased query). Credentials encrypted at rest. |
-| Async jobs | Many calls return a `jobid`; adapter returns `OperationHandle(jobRef)`; `poll()` uses `queryAsyncJobResult`. |
-| Topology | Zones from `listZones`; one synthetic region per connection. |
-| Tenancy mapping | Customer → CloudStack **domain/account** (Q-07: account per customer vs project per customer). Created through `ManagesAccounts`. |
-| Discovery | `listVirtualMachines`, `listVolumes`, `listPublicIpAddresses`, `listNetworks`, `listVPCs`, `listSnapshots`, `listTemplates`, offerings — with `listall=true` and paging. |
-| Usage | CloudStack Usage Server (`listUsageRecords`) when enabled; capability `usage.provider_records`. If disabled, usage capability is reported unsupported (Q-08). |
-| Versions | Supported CloudStack versions to be fixed in Phase 4 (Q-09); version reported in `testConnection`. |
-| Testing | HTTP faked with recorded fixtures; contract test suite shared by all adapters; optional live suite against a lab CloudStack gated by env. |
-
-The adapter lives in `backend/modules/ProviderConnections/Infrastructure/CloudStack`. Nothing outside it knows CloudStack exists, except
-the registry entry `cloudstack => CloudStackAdapter::class`.
+| Connection fields | Credentials `api_key`, `secret_key` (secret). Settings `timeout_seconds` (5–120, default 30), `requests_per_second` (default 10), `verify_tls` (1/0, default 1). Endpoint = the API URL, e.g. `https://cloud.example.com/client/api`. |
+| Signing | CloudStack algorithm (sorted params, URL-encoded values with `%20`, lower-cased, HMAC-SHA1, Base64), verified against the documentation example; **signature version 3 with `expires`** (+10 min) so captured URLs cannot be replayed. |
+| Connection test | Authenticated `listCapabilities`; reads `cloudstackversion`. Minimum **4.18**, tested up to **4.20** (newer works, flagged). |
+| Errors | `errorcode` 401/511 → `ProviderAuthFailed`; 429 or HTTP 429 → `ProviderRateLimited` (honours `Retry-After`); 431 "does not exist" → `ProviderNotFound`; other codes (431, 432, 530–537) → `ProviderRejected` with CloudStack's `errortext`; non-API answers (wrong URL, proxy/HTML pages, 5xx without body) → `ProviderUnavailable`. |
+| Network | cURL 6 (DNS), 7 (connect), 35/51/58/60 (TLS), 28 (timeout) → `ProviderUnavailable`; a timeout on a **state-changing** command → `OutcomeUnknown` (never resubmitted). The original exception (whose message contains the signed URL) is never attached. |
+| Async jobs | `submit()` returns `OperationHandle::pending(jobid, id)` for async commands; `operationStatus()` maps `queryAsyncJobResult` `jobstatus` 0/1/2 → running/succeeded/failed with `jobinstanceid` and `errortext`. Capability `operations.async`. |
+| Limits | Per-connection request limiter (`cloudstack:<connection id>`) so one connection never floods its CloudStack. |
+| Secrets | Keys only in memory; never in messages, logs, health history or audit (tested). |
+| Not yet | Discovery (Phase 5), accounts (6), compute (8), storage/networking (9), usage (13) — reported unsupported until built. Admin/domain-admin key checks arrive with discovery. |
+| Testing | Mocked HTTP (`Http::fake`, stray requests blocked). A live lab CloudStack test suite is still open (Q-09). |
 
 ## 7. Adding a provider later
 

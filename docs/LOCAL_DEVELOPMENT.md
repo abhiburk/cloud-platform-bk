@@ -50,6 +50,10 @@ Sign in at `http://cloud-platform.test/admin` and enrol an authenticator app (re
 are created under **Access → Portal users** and **Customers**; the portal (`npm run dev`) signs in on
 `http://localhost:5173`. Only hostnames registered as the tenant's verified domains answer (unknown hosts → 404).
 
+CloudStack connections: **Infrastructure → Provider connections → Add connection**, type *Apache CloudStack*,
+endpoint `https://<host>/client/api`, an admin user's API and secret key. The first health check runs on the queue
+(keep Horizon running) or immediately with **Test now**.
+
 Keep these running in their own terminals while developing:
 
 ```sh

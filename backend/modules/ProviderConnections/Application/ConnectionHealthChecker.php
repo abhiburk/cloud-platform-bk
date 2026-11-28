@@ -11,7 +11,6 @@ use Modules\ProviderConnections\Contracts\Capability;
 use Modules\ProviderConnections\Contracts\Data\CapabilitySet;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderAuthFailed;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderException;
-use Modules\ProviderConnections\Contracts\Exceptions\ProviderUnavailable;
 use Modules\ProviderConnections\Contracts\ProviderAdapter;
 use Modules\ProviderConnections\Domain\ConnectionStatus;
 use Modules\ProviderConnections\Domain\Models\ConnectionCapability;
@@ -76,7 +75,7 @@ final readonly class ConnectionHealthChecker
         };
         $outcome = match (true) {
             $exception instanceof ProviderAuthFailed => 'auth_failed',
-            $exception instanceof ProviderUnavailable => 'unavailable',
+            $exception instanceof ProviderException && $exception->retryable() => 'unavailable',
             default => 'error',
         };
 

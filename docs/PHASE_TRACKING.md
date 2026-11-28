@@ -9,7 +9,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 1 | Project foundation | ✅ done | CI green on `main` incl. Docker smoke test (2026-11-28). Structure aligned with CloudBill (ADR-0020). |
 | 2 | Tenancy, identity and access control | 🔵 in review | Implemented 2026-11-28 (see Phase 2 section). Local checks green; GitHub CI paused during development, Docker smoke test not re-run since the first-owner licence fix. |
 | 3 | Multi-provider connection framework | 🔵 in review | Implemented 2026-11-28 (see Phase 3 section). No provider type installed until Phase 4. |
-| 4 | Apache CloudStack adapter and API client | ⬜ | Needs lab CloudStack (Q-09) |
+| 4 | Apache CloudStack adapter and API client | 🔵 in review | Implemented 2026-11-28 (see Phase 4 section); mocked HTTP only, live lab still needed (Q-09) |
 | 5 | Infrastructure discovery and inventory | ⬜ | |
 | 6 | Customer and reseller management | ⬜ | |
 | 7 | Infrastructure catalog and technical offerings | ⬜ | |
@@ -103,3 +103,15 @@ Not in Phase 2: portal MFA, password reset, email invitations, resellers, staff 
 | Tests | 124 backend (incl. 38 new): multiple same-type connections, isolation, credentials, health, capabilities, admin, provider-independence architecture test |
 
 Not in Phase 3: CloudStack (Phase 4), regions/zones tables (Phase 5), per-connection rate limiting (Phase 4), manual capability narrowing.
+
+## Phase 4 — Apache CloudStack adapter and API client (2026-11-28)
+
+| Area | Delivered |
+|---|---|
+| Client | `CloudStackClient`: signed (v3, expiring) requests per connection, timeouts, TLS option, JSON parsing, per-connection request limiter |
+| Errors | Auth (401/511) separate from network failures; rate limits (429 + Retry-After, new `ProviderRateLimited`); API error codes; wrong-URL / proxy answers; write timeouts → `OutcomeUnknown` |
+| Adapter | `CloudStackAdapter` (type `cloudstack`): definition (keys, timeout, rate, TLS), `testConnection` via `listCapabilities` with version policy (≥ 4.18, tested ≤ 4.20), `operations.async` via `queryAsyncJobResult` keeping job ids |
+| Secrets | Never in messages, previous exceptions, logs, health history (tests) |
+| Tests | 149 backend (25 new, mocked HTTP; signing checked against the CloudStack documentation example) |
+
+Not in Phase 4: inventory synchronisation, provisioning, live CloudStack test suite (needs a lab, Q-09).
