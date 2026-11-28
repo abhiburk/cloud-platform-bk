@@ -26,6 +26,9 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $name
  * @property string $email
  * @property string $password
+ * @property CarbonImmutable|null $email_verified_at
+ * @property string $locale
+ * @property string $timezone
  * @property string $status
  * @property CarbonImmutable|null $last_login_at
  * @property CarbonImmutable $created_at
@@ -49,7 +52,7 @@ final class PortalUser extends Authenticatable
 
     protected string $guard_name = PermissionCatalog::PORTAL_GUARD;
 
-    protected $fillable = ['name', 'email', 'password'];
+    protected $fillable = ['name', 'email', 'password', 'locale', 'timezone'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -82,6 +85,7 @@ final class PortalUser extends Authenticatable
         return [
             'password' => 'hashed',
             'last_login_at' => 'immutable_datetime',
+            'email_verified_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

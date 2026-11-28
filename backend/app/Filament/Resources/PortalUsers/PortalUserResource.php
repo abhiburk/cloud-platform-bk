@@ -10,14 +10,19 @@ use App\Filament\Resources\PortalUsers\Pages\ListPortalUsers;
 use App\Filament\Resources\PortalUsers\RelationManagers\MembershipsRelationManager;
 use App\Filament\Resources\PortalUsers\RelationManagers\ResellerAccessRelationManager;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Modules\Identity\Application\PortalAccounts;
 use Modules\Identity\Domain\Models\PortalUser;
 use UnitEnum;
 
@@ -42,7 +47,10 @@ final class PortalUserResource extends Resource
         return $schema->components([
             TextInput::make('name')->required()->maxLength(255),
             TextInput::make('email')->email()->required()->maxLength(255)->disabledOn('edit'),
-            TextInput::make('password')->password()->revealable()->required()->minLength(12)->visibleOn('create'),
+            Toggle::make('send_invitation')->label('Email an invitation to set a password')->default(true)->live()->visibleOn('create'),
+            TextInput::make('password')->password()->revealable()->minLength(12)->visibleOn('create')
+                ->required(static fn (Get $get): bool => $get('send_invitation') !== true)
+                ->hidden(static fn (Get $get): bool => $get('send_invitation') === true),
             Select::make('status')->options([PortalUser::STATUS_ACTIVE => 'Active', PortalUser::STATUS_DISABLED => 'Disabled'])
                 ->required()->selectablePlaceholder(false)->visibleOn('edit')
                 ->helperText('Disabling also revokes the user\'s API tokens.'),
@@ -60,7 +68,19 @@ final class PortalUserResource extends Resource
                 TextColumn::make('last_login_at')->label('Last sign-in')->dateTime()->placeholder('—'),
             ])
             ->defaultSort('name')
-            ->recordActions([EditAction::make()]);
+            ->recordActions([EditAction::make(), self::inviteAction()]);
+    }
+
+    /** Sends (or re-sends) the set-password invitation; earlier links stop working. */
+    public static function inviteAction(): Action
+    {
+        return Action::make('invite')->label('Send invitation')->icon(Heroicon::OutlinedEnvelope)->requiresConfirmation()
+            ->modalDescription('The user receives a one-time link to set a password (valid 72 hours). Earlier links stop working.')
+            ->visible(static fn (PortalUser $record): bool => auth('staff')->user()?->can('portal_users.manage') === true && $record->status === PortalUser::STATUS_ACTIVE)
+            ->action(static function (PortalUser $record): void {
+                app(PortalAccounts::class)->invite($record, auth('staff')->user());
+                Notification::make()->title('Invitation sent')->success()->send();
+            });
     }
 
     public static function getRelations(): array

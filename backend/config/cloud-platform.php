@@ -71,9 +71,23 @@ return [
     'brand' => [
         'logo_url' => env('CLOUD_PLATFORM_BRAND_LOGO_URL'),
         'favicon_url' => env('CLOUD_PLATFORM_BRAND_FAVICON_URL'),
+        // Primary colour (hex) and default theme for the Provider Admin and portals without their own branding.
+        'primary_color' => env('CLOUD_PLATFORM_BRAND_PRIMARY_COLOR', '#0069ff'),
+        'default_theme' => env('CLOUD_PLATFORM_BRAND_DEFAULT_THEME', 'light'),
         // The vendor credit ("Powered by Jeev"). Removing it becomes a licence entitlement in Phase 22.
         'vendor' => 'Jeev',
         'show_powered_by' => (bool) env('CLOUD_PLATFORM_BRAND_SHOW_POWERED_BY', true),
+    ],
+
+    'portal' => [
+        // Scheme of links into the portal (emails). Production is always https; local Herd sites use http.
+        'scheme' => env('CLOUD_PLATFORM_PORTAL_SCHEME', 'https'),
+        // Lifetime of one-time account links, in minutes.
+        'password_reset_minutes' => 60,
+        'invitation_minutes' => 60 * 72,
+        'verification_minutes' => 60 * 24,
+        // Portal languages (vue-i18n); English only for now (Q-37).
+        'locales' => ['en'],
     ],
 
     'billing' => [

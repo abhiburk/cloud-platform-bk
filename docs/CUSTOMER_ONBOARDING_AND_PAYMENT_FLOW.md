@@ -1,6 +1,6 @@
 # Customer onboarding and payment flow
 
-Status: **proposed, awaiting owner approval** (2026-11-28). Decision record: ADR-0028. Built in the supplementary
+Status: **approved by the owner** (2026-11-28). Decision record: ADR-0028. Built in the supplementary
 Phase **14A** (after the CloudBill integration, Phase 14); account basics (password reset, invitations) earlier in
 Phase **10A**.
 

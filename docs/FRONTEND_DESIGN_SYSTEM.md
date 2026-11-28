@@ -1,6 +1,6 @@
 # Frontend design system
 
-Status: **proposed, awaiting owner approval and design input** (2026-11-28). Implemented in Phase 10A. Decision
+Status: **approved by the owner** (2026-11-28). Implemented in Phase 10A. Decision
 record: ADR-0026. Applies to the Customer Portal (Vue). The Provider Admin stays Filament (§9).
 
 The visual direction in §2 is a starting proposal: the owner gives design input before 10A builds screens
@@ -25,7 +25,12 @@ Not used: React shadcn/ui, any second component library, CSS-in-JS, Storybook (a
 builds shows every component instead). Versions are checked for compatibility with Vue 3.5 / Vite 8 / Tailwind 4 /
 TypeScript 5.9 before installing; nothing in the existing toolchain is replaced.
 
-## 2. Design principles and visual direction (proposal)
+## 2. Design principles and visual direction
+
+Owner input (Q-31, 2026-11-28): **DigitalOcean's control panel** is the reference — clean white surfaces, light-grey
+workspace, one strong blue (`#0069ff`) for primary actions and links, left sidebar navigation, compact resource
+tables, plain status dots. Light theme by default, dark available, system preference respected; comfortable forms,
+compact tables; Inter.
 
 1. **Operational clarity first.** State (running, provisioning, failed) is always visible, with text and colour,
    never colour alone. Long-running work shows its operation and history.

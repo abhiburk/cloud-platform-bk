@@ -29,6 +29,22 @@ final class Brand
         return self::nullable(config('cloud-platform.brand.favicon_url'));
     }
 
+    /** Validated `#rrggbb`; anything else falls back to the default so no value can carry CSS. */
+    public function primaryColor(): string
+    {
+        $color = config('cloud-platform.brand.primary_color');
+
+        return is_string($color) && preg_match('/^#[0-9a-fA-F]{6}$/D', $color) === 1 ? strtolower($color) : '#0069ff';
+    }
+
+    /** light | dark | system */
+    public function defaultTheme(): string
+    {
+        $theme = config('cloud-platform.brand.default_theme');
+
+        return in_array($theme, ['light', 'dark', 'system'], true) ? $theme : 'light';
+    }
+
     /** "Powered by Jeev" unless the installation removed it (a licence entitlement from Phase 22). */
     public function poweredBy(): ?string
     {

@@ -1,6 +1,6 @@
 # ADR-0027: Tenant theme as validated design tokens
 
-- Status: **Proposed** (2026-11-28)
+- Status: Accepted (2026-11-28, owner)
 - Refines: [ADR-0014](0014-white-label-through-verified-domain-resolution-and-runtime-configuration.md), [ADR-0025](0025-generic-code-names-configurable-brand.md)
 
 ## Decision

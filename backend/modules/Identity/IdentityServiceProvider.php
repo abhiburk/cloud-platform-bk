@@ -63,6 +63,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
         Gate::policy(StaffUser::class, StaffUserPolicy::class);
         Gate::policy(PortalUser::class, PortalUserPolicy::class);
 
+        RateLimiter::for('account', static fn (Request $request): Limit => Limit::perMinute(6)->by('account|'.$request->ip()));
         RateLimiter::for('login', static fn (Request $request): Limit => Limit::perMinute(5)
             ->by(mb_strtolower($request->string('email')->toString()).'|'.$request->ip()));
 

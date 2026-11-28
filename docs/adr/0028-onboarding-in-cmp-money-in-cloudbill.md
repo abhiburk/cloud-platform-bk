@@ -1,6 +1,6 @@
 # ADR-0028: Onboarding in the CMP, money in CloudBill
 
-- Status: **Proposed** (2026-11-28)
+- Status: Accepted (2026-11-28, owner)
 - Refines: C §5, [ADR-0010](0010-billing-through-a-billingprovider-contract-with-a-cloudbill-adapter.md), [ADR-0011](0011-configurable-billing-preauthorisation.md), Q-05
 
 ## Decision

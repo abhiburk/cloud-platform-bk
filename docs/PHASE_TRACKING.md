@@ -16,12 +16,12 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 8 | Compute management | 🔵 in review | Implemented 2026-11-28 (see Phase 8 section); mocked CloudStack only (Q-09) |
 | 9 | Storage and networking | 🔵 in review | Implemented 2026-11-28 (see Phase 9 section); mocked CloudStack only (Q-09) |
 | 10 | Provisioning and order orchestration | 🔵 in review | Implemented 2026-11-28 (see Phase 10 section); CloudBill calls not implemented (Phase 14) |
-| 10A | Design system, portal foundation, account basics (supplementary, proposed) | ⬜ | Awaiting approval of the post-Phase-10 review (PRODUCT_GAP_ANALYSIS.md) and design input (Q-31) |
+| 10A | Design system, portal foundation, account basics (supplementary) | 🟡 in progress | Approved 2026-11-28 (P-8); DigitalOcean-style direction (Q-31) |
 | 11 | Resource lifecycle and automation | ⬜ | |
 | 12 | Existing resource import and migration | ⬜ | |
 | 13 | Usage collection and normalization | ⬜ | |
 | 14 | CloudBill integration | ⬜ | CloudBill dependencies Q-16, Q-17, Q-10 |
-| 14A | Self-service onboarding and payment setup (supplementary, proposed) | ⬜ | Awaiting approval |
+| 14A | Self-service onboarding and payment setup (supplementary) | ⬜ | Approved 2026-11-28 (P-10) |
 | 15 | Billing enforcement execution | ⬜ | |
 | 16 | Customer portal and white-label experience | ⬜ | |
 | 17 | Customer notifications and email templates | ⬜ | |

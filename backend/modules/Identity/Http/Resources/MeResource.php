@@ -16,7 +16,7 @@ final class MeResource extends JsonResource
 {
     /**
      * @return array{
-     *     id: string, object: 'user', name: string, email: string,
+     *     id: string, object: 'user', name: string, email: string, email_verified: bool, locale: string, timezone: string,
      *     memberships: list<array{customer_id: string, roles: list<string>, permissions: list<string>}>,
      *     reseller_memberships: list<array{reseller_id: string, roles: list<string>, permissions: list<string>}>
      * }
@@ -32,6 +32,9 @@ final class MeResource extends JsonResource
             'object' => 'user',
             'name' => $user->name,
             'email' => $user->email,
+            'email_verified' => $user->email_verified_at !== null,
+            'locale' => $user->locale,
+            'timezone' => $user->timezone,
             'memberships' => array_values($user->memberships()->orderBy('created_at')->get()->map(static fn (Membership $m): array => [
                 'customer_id' => $m->customer_id,
                 'roles' => $authorizer->portalRoles($user, $m->customer_id),

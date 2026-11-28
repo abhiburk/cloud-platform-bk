@@ -12,6 +12,7 @@ use ReflectionClass;
  * Base provider of every business module (ADR-0001, ADR-0020 — same convention as CloudBill). A module registers
  * its provider in config/modules.php; this base loads, when present:
  *   Database/Migrations        migrations
+ *   Resources/views            views, namespace = lower-case module name (e.g. `shared::mail.layout`)
  *   Http/routes/health.php     no middleware (probes)
  *   Http/routes/web.php        `web` group
  *   Http/routes/api_v1.php     `api` group, prefix /api/v1, names api.v1.*
@@ -23,6 +24,11 @@ abstract class ModuleServiceProvider extends ServiceProvider
         $migrations = $this->modulePath('Database/Migrations');
         if (is_dir($migrations)) {
             $this->loadMigrationsFrom($migrations);
+        }
+
+        $views = $this->modulePath('Resources/views');
+        if (is_dir($views)) {
+            $this->loadViewsFrom($views, strtolower(basename(dirname($views, 2))));
         }
 
         if ($this->app->routesAreCached()) {

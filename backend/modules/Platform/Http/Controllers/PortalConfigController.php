@@ -19,7 +19,7 @@ final class PortalConfigController
      *
      * @unauthenticated
      *
-     * @response array{data: array{object: 'portal_config', name: string, product_name: string, logo_url: string|null, powered_by: string|null}}
+     * @response array{data: array{object: 'portal_config', name: string, product_name: string, logo_url: string|null, powered_by: string|null, theme: array{primary: string, default_mode: string}}}
      */
     public function __invoke(TenantContext $context, Brand $brand): JsonResponse
     {
@@ -31,6 +31,8 @@ final class PortalConfigController
             'product_name' => $brand->name(),
             'logo_url' => $brand->logoUrl(),
             'powered_by' => $brand->poweredBy(),
+            // Validated values only (ADR-0027); tenant branding overrides them in Phase 16.
+            'theme' => ['primary' => $brand->primaryColor(), 'default_mode' => $brand->defaultTheme()],
         ]]);
     }
 }

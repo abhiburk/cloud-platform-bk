@@ -77,7 +77,7 @@ flowchart LR
 Phase numbering and order. P-1 moves the operation framework from Phase 10 into the start of Phase 8. No future adapters (OpenStack, VMware, Proxmox) and no Cloud
 AI implementation without approval.
 
-## 4. Post-Phase-10 refinements (proposed 2026-11-28, awaiting approval)
+## 4. Post-Phase-10 refinements (approved by the owner 2026-11-28)
 
 From the [product gap analysis](PRODUCT_GAP_ANALYSIS.md). No renumbering: two supplementary phases are inserted
 and existing phases gain scope. Prompts for every remaining phase: [PHASE_PROMPTS.md](PHASE_PROMPTS.md).

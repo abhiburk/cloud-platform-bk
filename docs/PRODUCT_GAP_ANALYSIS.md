@@ -1,6 +1,6 @@
 # Product gap analysis after Phase 10
 
-Status: **proposed, awaiting owner approval** (2026-11-28). Answers
+Status: **approved by the owner** (2026-11-28). Answers
 [POST_PHASE_10_PRODUCT_UX_AND_FEATURE_GAP_REVIEW.md](POST_PHASE_10_PRODUCT_UX_AND_FEATURE_GAP_REVIEW.md).
 Product brand in this document: Jeev Cloud by default (code name Cloud Platform, ADR-0025).
 

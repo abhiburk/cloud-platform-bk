@@ -52,7 +52,9 @@ phase. CloudBill dependencies (Q-10, Q-16, Q-17) still need CloudBill's confirma
 | Q-18 | `billing_account`-scope enforcement: which resource types are affected (all, or compute only)? | Configurable per tenant; default all billable resources. | Phase 15 |
 | Q-22 | Branding of CloudBill's customer emails: CMP pushes branding to CloudBill, or provider configures CloudBill separately? | Provider configures CloudBill separately in v1; automate later via CloudBill API. | Phase 17 |
 
-## Post-Phase-10 review (open, 2026-11-28)
+## Post-Phase-10 review (decided 2026-11-28)
+
+Owner: DigitalOcean's look for Q-31; every other recommendation below accepted.
 
 | ID | Question | Recommendation | Needed by |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # White label and tenant branding
 
-Status: **proposed, awaiting owner approval** (2026-11-28). Builds on ADR-0014 (verified domains, runtime config)
+Status: **approved by the owner** (2026-11-28). Builds on ADR-0014 (verified domains, runtime config)
 and ADR-0025 (installation brand, generic code names). Decision record: ADR-0027. Theme runtime in Phase 10A,
 branding administration in Phase 16, branded email in Phase 17.
 

@@ -1,6 +1,6 @@
 # Phase prompts for the remaining phases
 
-Status: **proposed, awaiting owner approval** (2026-11-28). Each prompt keeps the original phase's intent and adds
+Status: **approved by the owner** (2026-11-28). Each prompt keeps the original phase's intent and adds
 the scope from the [gap analysis](PRODUCT_GAP_ANALYSIS.md) (roadmap refinements P-8…P-12). Every phase follows the
 `CLAUDE.md` §22 workflow, and from 10A on ships its portal screens built on the design system (P-9).
 

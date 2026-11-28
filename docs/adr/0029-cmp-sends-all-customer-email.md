@@ -1,6 +1,6 @@
 # ADR-0029: The CMP sends all customer email with the tenant's branding
 
-- Status: **Proposed** (2026-11-28) — to be confirmed with CloudBill at the start of Phase 14 (P-5)
+- Status: Accepted (2026-11-28, owner) — CloudBill relay to be confirmed in Phase 14 (P-5)
 - Replaces the recommendation of Q-22
 
 ## Context

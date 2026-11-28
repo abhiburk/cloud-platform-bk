@@ -42,7 +42,7 @@ final class AdminPanelProvider extends PanelProvider
             ->login(Login::class)
             ->authGuard('staff')
             ->multiFactorAuthentication([AppAuthentication::make()->brandName(app(Brand::class)->name())], isRequired: true)
-            ->colors(['primary' => Color::Sky])
+            ->colors(['primary' => Color::hex(app(Brand::class)->primaryColor())])
             ->sidebarCollapsibleOnDesktop()
             ->navigationItems([
                 NavigationItem::make('API documentation')

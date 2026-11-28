@@ -1,6 +1,6 @@
 # ADR-0026: Portal design system on shadcn-vue
 
-- Status: **Proposed** (2026-11-28) — awaiting owner approval and design input
+- Status: Accepted (2026-11-28, owner)
 - Refines: Q-20, [ADR-0014](0014-white-label-through-verified-domain-resolution-and-runtime-configuration.md)
 
 ## Context
