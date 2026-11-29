@@ -92,15 +92,14 @@ async function leave(): Promise<void> {
             :key="step.key"
             :step="index + 1"
             :completed="step.status === 'complete'"
-            disabled
-            class="relative w-full items-start gap-3"
+            class="pointer-events-none relative w-full items-start gap-3"
           >
             <StepperSeparator
               v-if="index < steps.length - 1"
               class="bg-muted group-data-[state=completed]:bg-primary absolute top-9 left-4 block h-[calc(100%-1rem)] w-px shrink-0"
             />
-            <StepperTrigger as="div" class="cursor-default">
-              <StepperIndicator class="border bg-background">
+            <StepperTrigger as="div" :tabindex="-1">
+              <StepperIndicator class="border">
                 <Check v-if="step.status === 'complete'" class="size-4" />
                 <span v-else class="text-xs">{{ index + 1 }}</span>
               </StepperIndicator>
