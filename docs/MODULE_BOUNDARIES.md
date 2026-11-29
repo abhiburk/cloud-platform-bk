@@ -27,8 +27,8 @@ their `Contracts/` and `Domain/Events/` (Shared is fully public). Keep it in syn
 | 2 | Customers |
 | 3 | Identity, ProviderConnections |
 | 4 | Inventory |
-| 5 | Catalog, Operations, Billing, Usage |
-| 6 | Compute, Storage, Networking |
+| 5 | Catalog, Operations, Usage |
+| 6 | Compute, Storage, Networking, Billing (reads usage) |
 | 7 | Orchestration, Lifecycle |
 
 Identity sits above Customers because memberships reference customers; Customers checks access through Laravel's
@@ -53,7 +53,7 @@ Gate and its own `CustomerAccess` contract, which Identity implements. Later mod
 | 11 | **Lifecycle** | Service lifecycle requests (activate, deactivate, suspend, restore, terminate), delete protection, drift detection and reconciliation, scheduled operations, lifecycle hooks (ADR-0030) | Operations, Inventory, Customers (contracts) | 11 |
 | 12 | **Import** | Discovery candidates, adoption batches, ownership verification, billing decision per resource | Inventory, Customers, Billing contract | 12 |
 | 13 | **Usage** | Collection runs per connection, provider originals, normalised versioned usage (canonical meters/units), deduplication, corrections, gaps, delivery readiness and `UsageFeed` (ADR-0031) | ProviderConnections, Inventory (contracts) | 13 |
-| 14 | **Billing** | Phase 10: `BillingProvider` contract (provisional), billing policies and tenant settings, resource registrations via outbox. Phase 14+: CloudBill adapter, customer/offering links, webhooks, enforcement records | Inventory (contracts), Shared | 10, 14, 15 |
+| 14 | **Billing** | `BillingProvider`/`BillingDirectory` contracts, billing policies and settings, registrations via outbox (Phase 10); CloudBill adapter, connection, customer links, state-based resource sync, usage delivery, reconciliation, signed webhooks (Phase 14, ADR-0032); enforcement execution (15) | Inventory, Usage, Customers, Platform (contracts), Shared | 10, 14, 15 |
 | 15 | **Branding** | Brand settings, assets, portal configuration, navigation/dashboard config | Platform | 16 |
 | 16 | **Notifications** | Email templates, sender config, delivery log, in-app notifications | Platform, Branding | 17 |
 | 17 | **Helpdesk** (ticketing and knowledge base) | Tickets, messages, attachments, departments, SLA, KB | Customers, Inventory, Notifications | 18 |

@@ -25,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [ResolveTenantFromHost::class]);
         $middleware->throttleApi();
         $middleware->alias(['idempotent' => EnforceIdempotency::class]);
+        // Signed inbound webhooks: tenant from the verified host, JSON answers, no session/CSRF/auth.
+        $middleware->group('webhooks', [ResolveTenantFromHost::class, ForceJsonResponse::class]);
         // Browser requests from the portal (SANCTUM_STATEFUL_DOMAINS) get session + CSRF on /api.
         $middleware->statefulApi();
     })

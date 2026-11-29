@@ -42,7 +42,7 @@ final class PermissionCatalog
         'network.manage' => 'Create and change networks, VPCs, interfaces, public IPs and firewall rules',
         'orders.view' => 'See orders and their provisioning',
         'orders.manage' => 'Place orders on a customer\'s behalf, retry and cancel orders',
-        'billing.manage' => 'Choose the default billing workflow',
+        'billing.manage' => 'Manage the billing integration and workflow',
         'lifecycle.manage' => 'Suspend, restore, terminate, activate and deactivate resources; handle drift; manage schedules and quotas',
     ];
 

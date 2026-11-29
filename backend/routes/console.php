@@ -15,4 +15,6 @@ Schedule::command('cloud-platform:lifecycle:run')->everyMinute()->withoutOverlap
 Schedule::command('cloud-platform:orders:sweep')->everyMinute()->withoutOverlapping();
 Schedule::command('cloud-platform:usage:collect')->hourly()->withoutOverlapping();
 Schedule::command('cloud-platform:billing:retry')->hourly()->withoutOverlapping();
+Schedule::command('cloud-platform:billing:sync')->everyTenMinutes()->withoutOverlapping()->runInBackground();
+Schedule::command('cloud-platform:billing:reconcile')->dailyAt('03:30')->withoutOverlapping()->runInBackground();
 Schedule::command('queue:prune-failed', ['--hours' => 24 * 14])->daily();

@@ -45,10 +45,10 @@ phase. CloudBill dependencies (Q-10, Q-16, Q-17) still need CloudBill's confirma
 
 | ID | Question | Recommendation (accepted unless noted) | Needed by |
 |---|---|---|---|
-| Q-10 | Wallet holds: who captures/releases, and does subscription invoicing consume the hold? | Confirm with CloudBill; until then `wallet_hold` mode is disabled. | Phase 14 |
+| Q-10 | Wallet holds: who captures/releases, and does subscription invoicing consume the hold? | Still open after Phase 14 (endpoints exist; responsibility undocumented): `wallet_hold` stays disabled. | CloudBill |
 | Q-15 | Offering link: CMP stores the CloudBill offering code, or use CloudBill `/catalog/mappings`? | Implemented (Phase 7): CMP stores service + offering codes on the technical offering; verified against CloudBill in Phase 14. | Phase 7 ✅ |
-| Q-16 | What CloudBill expects in `customer_reference`, how it resolves to a billing account, and how to look up a customer by `external_id` (`PUT /customers/by-external-id` in their docs is not in the OpenAPI). | Send CMP customer UUID; ask CloudBill to add/confirm a documented lookup. | Phase 14 |
-| Q-17 | How a billable resource binds to a subscription item; do usage-only offerings need a subscription? | Confirm against CloudBill before Phase 14 build (P-5). | Phase 14 |
+| Q-16 | What CloudBill expects in `customer_reference`, how it resolves to a billing account, and how to look up a customer by `external_id` (`PUT /customers/by-external-id` in their docs is not in the OpenAPI). | **Provisional (Phase 14, ADR-0032):** CMP customer UUID, which is also the CloudBill customer's `external_id` when the CMP creates it. CloudBill's resolution (roadmap row 11) is not built yet; confirm then. | CloudBill row 11 |
+| Q-17 | How a billable resource binds to a subscription item; do usage-only offerings need a subscription? | **Open (Phase 14):** binding is CloudBill roadmap row 11, not built. The CMP creates no subscriptions; `existing_subscription` sends the reference as metadata. | CloudBill row 11 |
 | Q-18 | `billing_account`-scope enforcement: which resource types are affected (all, or compute only)? | Configurable per tenant; default all billable resources. | Phase 15 |
 | Q-22 | Branding of CloudBill's customer emails: CMP pushes branding to CloudBill, or provider configures CloudBill separately? | Provider configures CloudBill separately in v1; automate later via CloudBill API. | Phase 17 |
 

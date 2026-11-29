@@ -6,6 +6,8 @@ use App\Filament\Resources\Orders\Pages\ListOrders;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
+use Modules\Billing\Application\BillingIntegration;
+use Modules\Billing\Contracts\Data\BillingCustomer;
 use Modules\Billing\Domain\Models\BillingRegistration;
 use Modules\Catalog\Application\Catalog;
 use Modules\Catalog\Domain\Models\Image;
@@ -170,9 +172,15 @@ it('registers after provisioning through the outbox; waiting while billing is no
     $this->artisan('cloud-platform:outbox:relay')->assertSuccessful();
     expect($registration->refresh()->status)->toBe('pending')->and($registration->last_error)->toContain('not connected');
 
-    // Billing connected (Phase 14): the hourly retry re-queues and it registers once.
+    // Billing connected (Phase 14), but the customer is not linked yet: it keeps waiting, saying why.
     FakeBillingProvider::install();
     $this->artisan('cloud-platform:billing:retry')->assertSuccessful();
+    $this->artisan('cloud-platform:outbox:relay')->assertSuccessful();
+    expect($registration->refresh()->status)->toBe('pending')->and($registration->last_error)->toContain('not linked');
+
+    // Linking the customer sends it at once, and it registers once.
+    FakeBillingProvider::$customers['cb-1'] = new BillingCustomer('cb-1', 'Globex', 'active', []);
+    app(BillingIntegration::class)->linkCustomer($order->customer_id, 'cb-1', null, null);
     $this->artisan('cloud-platform:outbox:relay')->assertSuccessful();
     expect($registration->refresh()->status)->toBe('registered')
         ->and($registration->billing_reference)->toStartWith('bill-')

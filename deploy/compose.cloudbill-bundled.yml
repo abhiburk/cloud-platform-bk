@@ -1,0 +1,20 @@
+# Bundled CloudBill (ADR-0032): CloudBill runs as its own Compose project ("cloudbill", own database, own
+# release cycle) on the same host. This override only lets our app, worker and scheduler reach it privately:
+#
+#   docker compose -f docker-compose.yml -f compose.cloudbill-bundled.yml up -d
+#
+# Then in Provider Admin → Billing → CloudBill connection use the address http://cloudbill-web-1:8080 and an
+# integration key issued in CloudBill. Same API, same webhooks as a remote CloudBill: no code path knows the
+# difference. CloudBill delivers webhooks only to public HTTPS addresses, so it calls this portal's public domain.
+x-cloudbill: &cloudbill
+  networks: [default, cloudbill]
+
+services:
+  app: *cloudbill
+  worker: *cloudbill
+  scheduler: *cloudbill
+
+networks:
+  cloudbill:
+    external: true
+    name: cloudbill_default

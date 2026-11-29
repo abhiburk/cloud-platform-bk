@@ -14,6 +14,7 @@ use ReflectionClass;
  *   Database/Migrations        migrations
  *   Resources/views            views, namespace = lower-case module name (e.g. `shared::mail.layout`)
  *   Http/routes/health.php     no middleware (probes)
+ *   Http/routes/webhooks.php   tenant from host only (no session, CSRF or auth: callers sign their requests)
  *   Http/routes/web.php        `web` group
  *   Http/routes/api_v1.php     `api` group, prefix /api/v1, names api.v1.*
  */
@@ -38,6 +39,11 @@ abstract class ModuleServiceProvider extends ServiceProvider
         $health = $this->modulePath('Http/routes/health.php');
         if (is_file($health)) {
             Route::group([], $health);
+        }
+
+        $webhooks = $this->modulePath('Http/routes/webhooks.php');
+        if (is_file($webhooks)) {
+            Route::middleware('webhooks')->group($webhooks);
         }
 
         $web = $this->modulePath('Http/routes/web.php');

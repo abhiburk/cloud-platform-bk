@@ -107,7 +107,7 @@ it('audits changes without ever recording credentials', function (): void {
     app(ProviderConnections::class)->rotateCredentials($connection, ['api_key' => 'k2', 'secret_key' => 'NEW-SECRET-VALUE']);
     app(ProviderConnections::class)->setEnabled($connection, false);
 
-    $logs = AuditLog::query()->where('subject_id', $connection->id)->pluck('action')->all();
+    $logs = AuditLog::query()->where('subject_id', $connection->id)->orderBy('id')->pluck('action')->all();
     expect($logs)->toBe(['connection.created', 'connection.credentials_rotated', 'connection.disabled'])
         ->and(json_encode(AuditLog::query()->get()->toArray()))->not->toContain('TOP-SECRET-VALUE')->not->toContain('NEW-SECRET-VALUE');
 });

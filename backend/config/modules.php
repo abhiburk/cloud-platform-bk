@@ -35,8 +35,8 @@ return [
         InventoryServiceProvider::class,    // layer 4
         CatalogServiceProvider::class,      // layer 5
         OperationsServiceProvider::class,   // layer 5
-        BillingServiceProvider::class,      // layer 5
         UsageServiceProvider::class,        // layer 5
+        BillingServiceProvider::class,      // layer 6 (reads usage)
         ComputeServiceProvider::class,      // layer 6
         StorageServiceProvider::class,      // layer 6
         NetworkingServiceProvider::class,   // layer 6

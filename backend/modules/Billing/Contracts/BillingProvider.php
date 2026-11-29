@@ -4,16 +4,26 @@ declare(strict_types=1);
 
 namespace Modules\Billing\Contracts;
 
+use Carbon\CarbonImmutable;
+use Modules\Billing\Contracts\Data\BillableUsage;
+use Modules\Billing\Contracts\Data\BillingHealth;
+use Modules\Billing\Contracts\Data\BillingResourceEvent;
+use Modules\Billing\Contracts\Data\InventoryEntry;
 use Modules\Billing\Contracts\Data\PreauthorizationRequest;
 use Modules\Billing\Contracts\Data\PreauthorizationResult;
+use Modules\Billing\Contracts\Data\ReconciliationResult;
 use Modules\Billing\Contracts\Data\ResourceRegistration;
+use Modules\Billing\Contracts\Data\UsageDeliveryResult;
 use Modules\Billing\Contracts\Exceptions\BillingRefused;
 use Modules\Billing\Contracts\Exceptions\BillingUnavailable;
 
 /**
- * [Provisional until Phase 14] The billing engine as the CMP needs it for provisioning (ADR-0010). The CloudBill
- * adapter (Phase 14) is the only real implementation; until then the installation has none configured. Shapes here
- * are ours, not CloudBill's: Phase 14 maps them to the confirmed CloudBill contract.
+ * The billing engine as the CMP uses it (ADR-0010, ADR-0032). Shapes are ours; the CloudBill adapter maps them to
+ * CloudBill's integration contract v1. Every write is idempotent through deterministic keys, so any call may be
+ * retried. No method takes or returns money computed by the CMP.
+ *
+ * BillingUnavailable: try again later (unreachable, timed out, not configured, credentials rejected).
+ * BillingRefused: the engine said no for this input; retrying the same call does not help.
  */
 interface BillingProvider
 {
@@ -26,7 +36,7 @@ interface BillingProvider
     public function releasePreauthorization(string $reference): void;
 
     /**
-     * Registers (or, for existing_subscription, associates) the resource; idempotent per registration id.
+     * Registers the resource; a repeat returns the same reference, and an existing registration is adopted.
      *
      * @return string the billing system's reference for the resource
      *
@@ -34,4 +44,50 @@ interface BillingProvider
      * @throws BillingRefused
      */
     public function registerResource(ResourceRegistration $registration): string;
+
+    /**
+     * @throws BillingUnavailable
+     * @throws BillingRefused
+     */
+    public function recordResourceEvent(BillingResourceEvent $event): void;
+
+    /**
+     * @param  list<BillableUsage>  $usage  at most 1,000
+     *
+     * @throws BillingUnavailable
+     * @throws BillingRefused
+     */
+    public function deliverUsage(string $batchKey, array $usage): UsageDeliveryResult;
+
+    /**
+     * Reports every live billed resource as of an instant; the engine reports differences and changes nothing.
+     *
+     * @param  list<InventoryEntry>  $resources
+     *
+     * @throws BillingUnavailable
+     * @throws BillingRefused
+     */
+    public function reconcile(string $syncKey, CarbonImmutable $asOf, array $resources): ReconciliationResult;
+
+    /**
+     * Declares the CMP's resource types (idempotent; run on connect).
+     *
+     * @param  array<string, string>  $types  code => name
+     *
+     * @throws BillingUnavailable
+     */
+    public function declareResourceTypes(array $types): void;
+
+    public function health(): BillingHealth;
+
+    /**
+     * Subscribes the CMP's webhook URL to these event types.
+     *
+     * @param  list<string>  $eventTypes
+     * @return array{id: string, secret: string|null} the secret is returned once (null when this was a repeat)
+     *
+     * @throws BillingUnavailable
+     * @throws BillingRefused
+     */
+    public function subscribeWebhooks(string $url, array $eventTypes): array;
 }

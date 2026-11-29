@@ -1,5 +1,11 @@
 # CloudBill integration architecture
 
+> **Phase 14 status (2026-11-30, ADR-0032):** implemented and checked against a running CloudBill: connection and
+> health, resource types, registration (adopt on conflict), lifecycle events from state, usage batches (corrections
+> as deltas), inventory reconciliation, signed webhooks, price/credit preauthorisation, explicit customer links.
+> Still provisional or open: `customer_reference` = CMP customer UUID (Q-16), no subscriptions (Q-17), no wallet
+> holds (Q-10). Where this document and ADR-0032 differ, ADR-0032 is what was built.
+
 **Sources** (inspected 2026-11-27): `~/Herd/cloud-bill/docs/CLOUD_PLATFORM_HANDOFF.md`, `INTEGRATION_CONTRACT_V1.md`,
 `API_STANDARDS.md`, `CATALOG.md`, `WALLET.md`, `PRICING.md`, and the live OpenAPI document
 (`http://cloud-bill.test/docs/api.json`, 240 paths). Endpoints named below exist in that document unless marked

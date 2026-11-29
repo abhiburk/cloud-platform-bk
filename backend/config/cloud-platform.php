@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Modules\Billing\Infrastructure\UnconfiguredBillingProvider;
+use Modules\Billing\Infrastructure\CloudBill\CloudBillBillingProvider;
 use Modules\ProviderConnections\Infrastructure\CloudStack\CloudStackAdapter;
 use Modules\Shared\Infrastructure\Health\DatabaseCheck;
 use Modules\Shared\Infrastructure\Health\QueueCheck;
@@ -92,8 +92,11 @@ return [
     ],
 
     'billing' => [
-        // The billing engine. Until the CloudBill adapter (Phase 14) none is connected: registrations stay pending.
-        'provider' => UnconfiguredBillingProvider::class,
+        // The billing engine (ADR-0032). The CloudBill adapter is connected per tenant in Provider Admin → Billing;
+        // until then registrations stay pending. Remote or bundled CloudBill differ only in the configured URL.
+        'provider' => CloudBillBillingProvider::class,
+        // Seconds to wait for CloudBill before treating a call as unavailable (retried later).
+        'timeout_seconds' => (int) env('CLOUD_PLATFORM_BILLING_TIMEOUT', 15),
         // How long an order waits for preauthorisation while billing is unreachable before it fails.
         'preauthorization_wait_hours' => 24,
     ],

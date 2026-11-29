@@ -67,4 +67,9 @@ final class Scalar
 
         return is_numeric($fallback) ? $fallback : '0';
     }
+
+    public static function int(mixed $value, int $fallback = 0): int
+    {
+        return is_numeric($value) ? (int) $value : $fallback;
+    }
 }

@@ -162,9 +162,10 @@ it('marks only billable usage ready for billing, holds the rest, and links usage
         ->and(UsageRecord::query()->where('provider_resource_id', 'ip-later')->value('customer_id'))->toBe($this->customer->id);
 
     $feed = app(UsageFeed::class);
-    expect(array_map(fn ($u) => $u->resourceType, $feed->pending()))->toEqualCanonicalizing(['compute.instance', 'network.public_ip']);
-    $feed->markDelivered(array_map(fn ($u) => $u->id, $feed->pending()));
-    expect($feed->pending())->toBe([]);
+    $pending = fn () => $feed->pending(array_column(M::cases(), 'value'), Resource::query()->pluck('id')->all());
+    expect(array_map(fn ($u) => $u->resourceType, $pending()))->toEqualCanonicalizing(['compute.instance', 'network.public_ip']);
+    $feed->markDelivered(array_map(fn ($u) => $u->id, $pending()));
+    expect($pending())->toBe([]);
 
     // Delivered usage is never touched again by readiness changes.
     Resource::query()->where('external_id', 'vm1')->update(['billing_mode' => 'non_billable']);

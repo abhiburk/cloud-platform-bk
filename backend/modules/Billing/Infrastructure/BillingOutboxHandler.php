@@ -10,6 +10,7 @@ use Modules\Billing\Contracts\BillingPolicy;
 use Modules\Billing\Contracts\BillingProvider;
 use Modules\Billing\Contracts\Data\ResourceRegistration;
 use Modules\Billing\Contracts\Exceptions\BillingRefused;
+use Modules\Billing\Domain\Models\BillingCustomerLink;
 use Modules\Billing\Domain\Models\BillingRegistration;
 use Modules\Inventory\Contracts\ResourceDirectory;
 use Modules\Shared\Contracts\OutboxHandler;
@@ -20,8 +21,8 @@ use Modules\Shared\Infrastructure\Outbox\OutboxMessage;
 
 /**
  * Delivers billing writes (topics billing.register_resource, billing.release_preauthorization). Outages are retried
- * by the outbox; without a billing engine the registration stays pending and is re-queued by
- * cloud-platform:billing:retry once billing is connected.
+ * by the outbox; without a billing engine or a customer link the registration stays pending (with the reason) and is
+ * re-queued by cloud-platform:billing:retry, or at once when the customer is linked.
  */
 final readonly class BillingOutboxHandler implements OutboxHandler
 {
@@ -47,6 +48,13 @@ final readonly class BillingOutboxHandler implements OutboxHandler
             return;
         }
 
+        // Explicit customer mapping first (never inferred); the registration waits, visibly, until a person links it.
+        if (! BillingCustomerLink::query()->where('customer_id', $registration->customer_id)->exists()) {
+            $registration->forceFill(['last_error' => 'The customer is not linked to billing yet; link it to send this registration.'])->save();
+
+            return;
+        }
+
         $resource = $this->resources->find($registration->resource_id);
         $registration->forceFill(['attempts' => $registration->attempts + 1])->save();
         try {
@@ -66,7 +74,8 @@ final readonly class BillingOutboxHandler implements OutboxHandler
             throw $exception; // retried with backoff by the outbox
         }
 
-        $registration->forceFill(['status' => 'registered', 'billing_reference' => $reference, 'registered_at' => Date::now(), 'last_error' => null])->save();
+        $registration->forceFill(['status' => 'registered', 'billing_reference' => $reference, 'registered_at' => Date::now(), 'last_error' => null,
+            'billing_state' => 'active', 'billing_state_at' => $registration->started_at])->save();
         $this->audit->recordFor('resource', $registration->resource_id, 'billing.registered', ['billing_reference' => $reference]);
     }
 }

@@ -20,7 +20,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 11 | Resource lifecycle and automation | 🔵 in review | Implemented 2026-11-29 (see Phase 11 section) |
 | 12 | Existing resource import and migration | ⏸ deferred | Owner 2026-11-29: plan after the other phases; not a priority now. Discovered resources stay `discovered` with billing `pending_decision` until then (Lifecycle → Activate can adopt single resources) |
 | 13 | Usage collection and normalisation | 🔵 in review | Implemented 2026-11-30 (see Phase 13 section) |
-| 14 | CloudBill integration | ⬜ | CloudBill dependencies Q-16, Q-17, Q-10 |
+| 14 | CloudBill integration | 🔵 in review | Implemented 2026-11-30 (see Phase 14 section); Q-16 provisional, Q-17/Q-10 open in CloudBill |
 | 14A | Self-service onboarding and payment setup (supplementary) | ⬜ | Approved 2026-11-28 (P-10) |
 | 15 | Billing enforcement execution | ⬜ | |
 | 16 | Customer portal and white-label experience | ⬜ | |
@@ -259,3 +259,21 @@ termination of the account.
 
 Not in Phase 13: usage alerts/thresholds (moved to Phase 17 with notifications), delivery to CloudBill (Phase 14),
 customer-wide usage summaries across resources (Phase 16 UX pass).
+
+## Phase 14 — CloudBill integration (2026-11-30)
+
+| Area | Delivered |
+|---|---|
+| Contract inspection | CloudBill integration contract v1 + live OpenAPI; live check against running CloudBill with a temporary key (revoked): health, resource types, register + replay, suspend, refused event, usage batch with rejection, inventory sync, terminate, lookups — all as documented |
+| Contracts (ADR-0032) | Generic `BillingProvider` (register, lifecycle events, usage, reconcile, resource types, health, webhooks) and `BillingDirectory` (customers, billing accounts, offerings); Billing moved to layer 6 |
+| CloudBill adapter | HTTP client (bearer key, Idempotency-Key, X-Request-Id, RFC 9457 → try-later / refused), registration with adopt-on-conflict, events, usage batches, inventory syncs, preauthorisation (price/credit check), health |
+| Configuration | Per-tenant address, encrypted key and webhook secret, meter codes; remote and bundled identical (`deploy/compose.cloudbill-bundled.yml`) |
+| Mappings | Explicit customer links (link verified / create with external id), billing account for credit checks, offering check, resource ↔ billable resource |
+| Sync | State-based resource sync every 10 min (suspended / resumed / terminated with real time), usage delivery with corrections as deltas, daily reconciliation and health |
+| Failure handling | Provisioned resources never undone; registration waits (with reason) for link/connection, retried; refusals marked failed / out_of_sync and shown; outages heal from state |
+| Webhooks | `POST /webhooks/cloudbill`: signature over raw body, rotation, 5-min window, inbox dedupe, stale-version guard, tenant from host |
+| Admin | Billing → Resource sync (connection, health, webhooks, meter codes, sync/reconcile now, retry), Reconciliations, Usage deliveries; customer Billing actions; offering "Check in CloudBill" |
+| Tests | 310 backend (23 new: adapter contract, sync, usage, webhooks, links, admin), 28 frontend |
+
+Not in Phase 14: subscriptions (Q-17, CloudBill row 11), wallet holds (Q-10), `updated` events for plan changes,
+enforcement execution (Phase 15), portal billing views (Phase 16).

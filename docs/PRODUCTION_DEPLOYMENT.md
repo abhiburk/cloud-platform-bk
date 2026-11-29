@@ -35,6 +35,19 @@ flowchart TB
 - Reverse proxy: Caddy recommended for automatic certificates for verified custom domains (Q-19).
 - HA (multiple app nodes, managed PostgreSQL) is documented later, not required for v1.
 
+### CloudBill connection (Phase 14, ADR-0032)
+
+| | Remote CloudBill | Bundled CloudBill |
+|---|---|---|
+| Runs | Anywhere reachable over HTTPS | Its own Compose project `cloudbill` on the same host |
+| Compose | `docker-compose.yml` | add `-f compose.cloudbill-bundled.yml` (joins `cloudbill_default`) |
+| Address in Provider Admin → Billing | `https://billing.example.com` | `http://cloudbill-web-1:8080` |
+| Webhooks | CloudBill → `https://<portal domain>/webhooks/cloudbill` | same (CloudBill accepts only public HTTPS URLs) |
+
+Both use the same key, contract and webhooks; nothing in the code checks which one it is. Scheduler entries:
+`cloud-platform:billing:sync` (10 min), `cloud-platform:billing:retry` (hourly), `cloud-platform:billing:reconcile`
+(daily). Optional `CLOUD_PLATFORM_BILLING_TIMEOUT` (seconds, default 15).
+
 ## 3. Installation (Phase 23; minimal path in Phase 1)
 
 1. Prerequisites check script (Docker, ports, DNS, disk).
