@@ -101,6 +101,11 @@ return [
         'preauthorization_wait_hours' => 24,
     ],
 
+    'helpdesk' => [
+        // Optional virus scanner for ticket attachments (class implementing Modules\Helpdesk\Contracts\AttachmentScanner, Q-23).
+        'scanner' => env('CLOUD_PLATFORM_HELPDESK_SCANNER'),
+    ],
+
     'enforcement' => [
         // Billing may ask for termination (destroys machines, deletes volumes). Off by default: such directives are
         // answered "rejected" and staff terminate after review. Billing must also have recorded an approval.

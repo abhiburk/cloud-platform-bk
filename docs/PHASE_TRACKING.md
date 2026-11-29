@@ -25,7 +25,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 15 | Billing enforcement execution | 🔵 in review | Implemented 2026-11-30 (see Phase 15 section) |
 | 16 | Customer portal and white-label experience | 🔵 in review | Implemented 2026-11-30 (see Phase 16 section) |
 | 17 | Customer notifications and email templates | 🔵 in review | Implemented 2026-11-30 (see Phase 17 section) |
-| 18 | Native ticketing and customer support | ⬜ | |
+| 18 | Native ticketing and customer support | 🔵 in review | Implemented 2026-11-30 (see Phase 18 section) |
 | 19 | Administration, monitoring and operations | ⬜ | |
 | 20 | API, integrations and security enhancements | ⬜ | Includes Cloud AI readiness items |
 | 21 | Reseller capabilities expansion | ⬜ | |
@@ -323,3 +323,17 @@ offering), reseller branding (Q-36), email branding (Phase 17), ticketing (Phase
 | Tests | 343 backend (10 new), 34 frontend (1 new) |
 
 Not in Phase 17: per-locale templates (Q-37), SMS/push channels, ticket emails being sent (Phase 18).
+
+## Phase 18 — native ticketing and customer support (2026-11-30)
+
+| Area | Delivered |
+|---|---|
+| Helpdesk module (ADR-0036) | Departments, categories with routing, SLA policies, business hours, tickets, public/internal messages, attachments, linked resources, ticket history, knowledge base |
+| Customers (portal) | Open tickets (category, priority, description, resources, attachments), list active/closed, conversation, reply with attachments, resolve, reopen within the window, help centre search and articles |
+| Staff (Provider Admin) | Ticket list (filters: status, priority, department, mine, SLA missed; badge), workspace: customer info, conversation with internal notes marked, history, reply, internal note, assign department/agent, priority/status, linked resources, resolve; attachment downloads |
+| SLA | Response/resolution targets per priority and department, business-hours calendar, breach marking, escalation, auto-close, SLA report |
+| Security | Customer-scoped visibility, internal notes and staff events never serialised to customers (tested), attachments by content type allow-list, size/count limits, scanner hook, authorised private downloads |
+| Notifications | ticket.created/replied/resolved to customers (portal + email per preference); department and assignee emails for new tickets, replies, reopen, SLA misses |
+| Tests | 354 backend (11 new), 36 frontend (2 new) |
+
+Not in Phase 18: email-to-ticket (Q-24), SLA pause while awaiting the customer, holidays, canned replies, ticket webhooks (Phase 20).

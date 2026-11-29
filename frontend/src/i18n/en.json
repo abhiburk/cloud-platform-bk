@@ -57,7 +57,12 @@
     "received": "Received",
     "awaiting_preauthorization": "Awaiting billing approval",
     "completed": "Completed",
-    "rejected": "Rejected"
+    "rejected": "Rejected",
+    "open": "Open",
+    "awaiting_staff": "Awaiting support",
+    "awaiting_customer": "Awaiting your reply",
+    "resolved": "Resolved",
+    "closed": "Closed"
   },
   "action": {
     "start": "Power on",
@@ -412,7 +417,8 @@
     "phone": "Phone",
     "hours": "Hours",
     "site": "Support site",
-    "status": "Service status"
+    "status": "Service status",
+    "contact": "Contact"
   },
   "notify": {
     "title": "Notifications",
@@ -438,5 +444,46 @@
       "support": "Support tickets",
       "announcements": "Announcements"
     }
+  },
+  "tickets": {
+    "title": "Tickets",
+    "new": "New ticket",
+    "newHelp": "Describe the problem; attach screenshots or logs if they help.",
+    "active": "Active",
+    "closed": "Closed",
+    "empty": "No tickets",
+    "emptyText": "Open a ticket when you need help.",
+    "subject": "Subject",
+    "priority": "Priority",
+    "category": "Category",
+    "chooseCategory": "Choose a category",
+    "description": "Description",
+    "resources": "Related resources",
+    "attachments": "Attachments",
+    "attachmentsHelp": "Up to {n} files, {mb} MB each: images, PDF, text, CSV, log or ZIP.",
+    "submit": "Send ticket",
+    "created": "Ticket #{number} sent",
+    "activity": "Last activity",
+    "support": "Support",
+    "reply": "Send reply",
+    "replyPlaceholder": "Write a reply…",
+    "replied": "Reply sent",
+    "markResolved": "Mark resolved",
+    "reopen": "Reopen",
+    "closedHelp": "This ticket is closed. Open a new ticket if you need more help.",
+    "priorities": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
+    }
+  },
+  "kb": {
+    "title": "Help centre",
+    "search": "Search help articles",
+    "empty": "No help articles yet.",
+    "noResults": "No articles match your search.",
+    "updated": "Updated {date}",
+    "back": "Back to the help centre"
   }
 }

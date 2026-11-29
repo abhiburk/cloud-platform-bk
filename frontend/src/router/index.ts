@@ -66,6 +66,9 @@ export const routes: RouteRecordRaw[] = [
   { path: '/billing', name: 'billing', meta: { crumb: 'nav.billing' }, component: () => import('@/features/billing/BillingView.vue') },
   { path: '/team', name: 'team', meta: { crumb: 'nav.team' }, component: () => import('@/features/team/TeamView.vue') },
   { path: '/support', name: 'support', meta: { crumb: 'nav.support' }, component: () => import('@/features/support/SupportView.vue') },
+  { path: '/support/new', name: 'ticket.new', meta: { crumb: 'tickets.new' }, component: () => import('@/features/support/NewTicketView.vue') },
+  { path: '/support/tickets/:id', name: 'ticket', meta: { crumb: 'tickets.title' }, component: () => import('@/features/support/TicketDetailView.vue'), props: true },
+  { path: '/support/help/:slug', name: 'article', meta: { crumb: 'kb.title' }, component: () => import('@/features/support/ArticleView.vue'), props: true },
   { path: '/notifications', name: 'notifications', meta: { crumb: 'notifications.title' }, component: () => import('@/features/notifications/NotificationsView.vue') },
 
   { path: '/login', name: 'login', component: () => import('@/features/auth/LoginView.vue'), meta: { public: true, guestOnly: true, layout: 'auth' } },

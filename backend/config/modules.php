@@ -6,6 +6,7 @@ use Modules\Billing\BillingServiceProvider;
 use Modules\Catalog\CatalogServiceProvider;
 use Modules\Compute\ComputeServiceProvider;
 use Modules\Customers\CustomersServiceProvider;
+use Modules\Helpdesk\HelpdeskServiceProvider;
 use Modules\Identity\IdentityServiceProvider;
 use Modules\Inventory\InventoryServiceProvider;
 use Modules\Licensing\LicensingServiceProvider;
@@ -38,6 +39,7 @@ return [
         CatalogServiceProvider::class,      // layer 5
         OperationsServiceProvider::class,   // layer 5
         UsageServiceProvider::class,        // layer 5
+        HelpdeskServiceProvider::class,     // layer 5
         BillingServiceProvider::class,      // layer 6 (reads usage)
         ComputeServiceProvider::class,      // layer 6
         StorageServiceProvider::class,      // layer 6

@@ -18,6 +18,8 @@ const tone = computed(() => {
     case 'available':
     case 'succeeded':
     case 'completed':
+    case 'resolved':
+    case 'paid':
       return 'success'
     case 'error':
     case 'failed':
@@ -27,11 +29,14 @@ const tone = computed(() => {
     case 'deleting':
     case 'deleted':
     case 'awaiting_preauthorization':
+    case 'awaiting_customer':
+    case 'overdue':
       return 'warning'
     case 'stopped':
     case 'cancelled':
     case 'unknown':
     case 'suspended':
+    case 'closed':
       return 'muted'
     default:
       return 'info'

@@ -33,7 +33,7 @@ phase. CloudBill dependencies (Q-10, Q-16, Q-17) still need CloudBill's confirma
 | Q-19 | Reverse proxy: Caddy (automatic TLS for custom domains) or nginx + certbot? | Caddy. | Phase 1 (deploy), 16 |
 | Q-20 | Portal UI: Tailwind CSS + headless components (e.g. Reka UI), or a full component library (PrimeVue etc.)? | **Decided (owner, 2026-11-28): shadcn-vue** for all frontend UI (Tailwind + Reka UI underneath, components copied into the repo, themable via CSS variables). Screen designs are agreed with the owner in the UI design phase. | Phase 1 ✅ |
 | Q-21 | Email template engine: Twig sandbox or Mustache-style? | Decide in Phase 17 after a sandbox security spike; leaning Twig sandbox. | Phase 17 |
-| Q-23 | Virus scanning of ticket attachments (ClamAV container)? | Optional hook, off by default. | Phase 18 |
+| Q-23 | Virus scanning of ticket attachments (ClamAV container)? | **Implemented (Phase 18):** `AttachmentScanner` hook (`CLOUD_PLATFORM_HELPDESK_SCANNER`), off by default; no ClamAV container shipped. | Done |
 | Q-24 | Email-to-ticket (inbound email)? | Later than Phase 18. | Phase 18 |
 | Q-25 | Separate PostgreSQL role without UPDATE/DELETE on audit log? | Yes in production Compose. | Phase 1 |
 | Q-27 ★ | Credential encryption: dedicated key separate from `APP_KEY`; external vault later? | Dedicated key now, vault interface later. | Phase 3 |

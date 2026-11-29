@@ -45,6 +45,9 @@ final class PermissionCatalog
         'billing.manage' => 'Manage the billing integration and workflow',
         'branding.manage' => 'Change the portal branding and settings',
         'notifications.manage' => 'Edit email templates, send announcements, see email deliveries',
+        'support.view' => 'See support tickets and the knowledge base',
+        'support.manage' => 'Reply to tickets, add internal notes, assign and change tickets',
+        'support.settings' => 'Configure departments, categories, SLA policies, business hours and the knowledge base',
         'lifecycle.manage' => 'Suspend, restore, terminate, activate and deactivate resources; handle drift; manage schedules and quotas',
     ];
 
@@ -66,25 +69,27 @@ final class PermissionCatalog
         'orders.view' => 'See the customer\'s orders',
         'orders.create' => 'Order new resources for the customer, cancel and retry its orders',
         'billing.view' => 'See the customer\'s invoices and balance (from billing)',
+        'support.view' => 'See the customer\'s support tickets',
+        'support.create' => 'Open, reply to, resolve and reopen the customer\'s support tickets',
     ];
 
     public const OWNER = 'owner';
 
     /** @var array<string, list<string>> staff role => permissions */
     public const STAFF_ROLES = [
-        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.manage', 'lifecycle.manage', 'billing.manage', 'branding.manage', 'notifications.manage'],
-        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.manage', 'lifecycle.manage', 'billing.manage', 'branding.manage', 'notifications.manage'],
-        'operator' => ['admin.access', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'inventory.sync', 'resellers.view', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.manage', 'lifecycle.manage'],
-        'support_agent' => ['admin.access', 'portal_users.view', 'customers.view', 'resellers.view', 'catalog.view', 'compute.view', 'storage.view', 'network.view', 'orders.view'],
-        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'resellers.view', 'catalog.view', 'compute.view', 'storage.view', 'network.view', 'orders.view'],
+        self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.manage', 'lifecycle.manage', 'billing.manage', 'branding.manage', 'notifications.manage', 'support.view', 'support.manage', 'support.settings'],
+        'admin' => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.manage', 'lifecycle.manage', 'billing.manage', 'branding.manage', 'notifications.manage', 'support.view', 'support.manage', 'support.settings'],
+        'operator' => ['admin.access', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'inventory.sync', 'resellers.view', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.manage', 'lifecycle.manage', 'support.view'],
+        'support_agent' => ['admin.access', 'portal_users.view', 'customers.view', 'resellers.view', 'catalog.view', 'compute.view', 'storage.view', 'network.view', 'orders.view', 'support.view', 'support.manage'],
+        'read_only' => ['admin.access', 'staff.view', 'portal_users.view', 'customers.view', 'connections.view', 'inventory.view', 'resellers.view', 'catalog.view', 'compute.view', 'storage.view', 'network.view', 'orders.view', 'support.view'],
     ];
 
     /** @var array<string, list<string>> portal role => permissions within one customer (team = customer id) */
     public const PORTAL_ROLES = [
-        'customer_owner' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.create', 'billing.view'],
-        'customer_admin' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.create', 'billing.view'],
-        'customer_member' => ['customer.view', 'members.view', 'compute.view', 'compute.operate', 'operations.view', 'storage.view', 'network.view', 'orders.view'],
-        'customer_billing' => ['customer.view', 'orders.view', 'billing.view'],
+        'customer_owner' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.create', 'billing.view', 'support.view', 'support.create'],
+        'customer_admin' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.create', 'billing.view', 'support.view', 'support.create'],
+        'customer_member' => ['customer.view', 'members.view', 'compute.view', 'compute.operate', 'operations.view', 'storage.view', 'network.view', 'orders.view', 'support.view', 'support.create'],
+        'customer_billing' => ['customer.view', 'orders.view', 'billing.view', 'support.view', 'support.create'],
     ];
 
     /**

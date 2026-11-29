@@ -15,6 +15,7 @@ use Modules\Customers\Contracts\CustomerAccess;
 use Modules\Customers\Contracts\CustomerScoped;
 use Modules\Customers\Contracts\ResellerScoped;
 use Modules\Identity\Application\Authorizer;
+use Modules\Identity\Application\EloquentStaffDirectory;
 use Modules\Identity\Application\MembershipRecipients;
 use Modules\Identity\Application\Policies\PortalUserPolicy;
 use Modules\Identity\Application\Policies\StaffUserPolicy;
@@ -22,6 +23,7 @@ use Modules\Identity\Application\RecordLogin;
 use Modules\Identity\Console\CreateStaffUserCommand;
 use Modules\Identity\Console\SyncPermissionsCommand;
 use Modules\Identity\Contracts\CustomerRecipients;
+use Modules\Identity\Contracts\StaffDirectory;
 use Modules\Identity\Domain\Models\PersonalAccessToken;
 use Modules\Identity\Domain\Models\PortalUser;
 use Modules\Identity\Domain\Models\StaffUser;
@@ -36,6 +38,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
     {
         $this->app->bind(CustomerAccess::class, MembershipCustomerAccess::class);
         $this->app->bind(CustomerRecipients::class, MembershipRecipients::class);
+        $this->app->bind(StaffDirectory::class, EloquentStaffDirectory::class);
     }
 
     public function boot(): void
