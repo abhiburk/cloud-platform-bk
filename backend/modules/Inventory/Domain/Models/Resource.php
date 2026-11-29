@@ -23,6 +23,8 @@ use Modules\Shared\Domain\TenantModel;
  * @property string|null $customer_id
  * @property string|null $provider_account_id
  * @property string $management_state
+ * @property string $service_state active|suspended|terminated
+ * @property bool $termination_protection
  * @property ResourceState $lifecycle_state
  * @property string $billing_mode
  * @property array<string, mixed> $attributes
@@ -48,6 +50,7 @@ final class Resource extends TenantModel implements CustomerScoped
             'observed_at' => 'immutable_datetime',
             'missing_since' => 'immutable_datetime',
             'missed_syncs' => 'integer',
+            'termination_protection' => 'boolean',
         ];
     }
 }

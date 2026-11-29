@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Modules\Inventory\Domain\Models\InventoryItem;
 use Modules\Inventory\Domain\Models\ProviderAccount;
 use Modules\Inventory\Domain\Models\Resource;
+use Modules\Inventory\Domain\Models\ResourceEvent;
 use Modules\ProviderConnections\Contracts\Data\DiscoveredResource;
 use Modules\ProviderConnections\Contracts\Data\ResourceState;
 use Modules\ProviderConnections\Contracts\Data\ResourceType;
@@ -54,6 +55,9 @@ final class ResourceReconciler
                     continue;
                 }
                 $missed = $resource->missed_syncs + 1;
+                if ($missed === 1 || $missed >= $threshold) {
+                    self::event($resource->id, $missed >= $threshold ? 'removed' : 'missing', $resource->lifecycle_state->value, $missed >= $threshold ? ResourceState::Deleted->value : null);
+                }
                 $resource->forceFill([
                     'missed_syncs' => $missed,
                     'missing_since' => $resource->missing_since ?? $now,
@@ -114,6 +118,12 @@ final class ResourceReconciler
         $this->inheritOwners($connectionId);
     }
 
+    /** Observed provider facts go into the resource's history (actor: the synchronisation). */
+    private static function event(string $resourceId, string $kind, ?string $from, ?string $to): void
+    {
+        ResourceEvent::query()->create(['resource_id' => $resourceId, 'kind' => $kind, 'from_state' => $from, 'to_state' => $to, 'actor' => 'provider']);
+    }
+
     private function inheritOwners(string $connectionId): void
     {
         // Two passes cover rule → public IP → account and NIC → instance → account.
@@ -150,15 +160,20 @@ final class ResourceReconciler
         }
 
         if ($resource === null) {
-            Resource::query()->create([
+            $created = Resource::query()->create([
                 'connection_id' => $connectionId, 'type' => $data->type, 'external_id' => $data->externalId,
                 'management_state' => 'discovered', 'billing_mode' => 'pending_decision', ...$values,
             ]);
+            self::event($created->id, 'discovered', null, $data->state->value);
 
             return true;
         }
 
+        $before = $resource->lifecycle_state;
         $resource->forceFill($values)->save();
+        if ($before !== $data->state) {
+            self::event($resource->id, 'state_observed', $before->value, $data->state->value);
+        }
 
         return false;
     }

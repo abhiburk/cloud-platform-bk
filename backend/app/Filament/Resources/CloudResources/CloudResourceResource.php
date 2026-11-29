@@ -6,17 +6,22 @@ namespace App\Filament\Resources\CloudResources;
 
 use App\Filament\Resources\CloudResources\Pages\ListCloudResources;
 use App\Filament\Resources\CloudResources\Pages\ViewCloudResource;
+use App\Filament\Resources\Shared\RelationManagers\ResourceHistoryRelationManager;
+use App\Filament\Resources\Shared\RelationManagers\SchedulesRelationManager;
 use App\Filament\Resources\VirtualMachines\RelationManagers\OperationsRelationManager;
+use App\Filament\Support\LifecycleActions;
 use App\Filament\Support\ResourceActionButtons;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\KeyValueEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -89,6 +94,11 @@ final class CloudResourceResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('type')->state(static fn (InfraResource $r): string => self::TYPES[$r->type->value] ?? $r->type->value)->badge()->color('gray'),
+                TextColumn::make('service_state')->label('Service')->badge()->color(static fn (string $state): string => match ($state) {
+                    'suspended' => 'warning', 'terminated' => 'danger', default => 'success',
+                }),
+                TextColumn::make('management_state')->label('Managed')->badge()->color('gray')->toggleable(isToggledHiddenByDefault: true),
+                IconColumn::make('termination_protection')->label('Protected')->boolean()->toggleable(),
                 TextColumn::make('lifecycle_state')->label('State')->badge()->color(static fn (ResourceState $state): string => match ($state) {
                     ResourceState::Available, ResourceState::Running => 'success',
                     ResourceState::Error => 'danger',
@@ -110,7 +120,8 @@ final class CloudResourceResource extends Resource
                 ))->default(null),
             ])
             ->defaultSort('name')
-            ->recordActions([ViewAction::make(), ActionGroup::make(self::actions())]);
+            ->recordActions([ViewAction::make(), ActionGroup::make(self::actions())])
+            ->toolbarActions([BulkActionGroup::make(LifecycleActions::bulk())]);
     }
 
     public static function infolist(Schema $schema): Schema
@@ -143,12 +154,12 @@ final class CloudResourceResource extends Resource
             $unique[$button->getName()] ??= $button;
         }
 
-        return array_values($unique);
+        return [...array_values($unique), ...LifecycleActions::for()];
     }
 
     public static function getRelations(): array
     {
-        return [OperationsRelationManager::class];
+        return [OperationsRelationManager::class, ResourceHistoryRelationManager::class, SchedulesRelationManager::class];
     }
 
     public static function getPages(): array

@@ -218,6 +218,9 @@ final readonly class OrderProcessor
         $this->audit->record('order.completed', $order, ['resource_id' => $resourceId]);
 
         if ($resourceId !== null) {
+            // Ordered through the CMP: managed from the start (activation), with the order in its history.
+            $this->resources->setManagementState($resourceId, 'managed');
+            $this->resources->recordEvent($resourceId, 'provisioned', null, 'managed', "order:{$order->id}", null, $order->operation_id);
             $this->startBilling($order, $resourceId, (string) $this->resources->find($resourceId)?->type->value);
         }
     }

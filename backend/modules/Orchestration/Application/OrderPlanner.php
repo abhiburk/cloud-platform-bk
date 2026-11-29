@@ -17,6 +17,7 @@ use Modules\Operations\Contracts\Provisioning\Provisioner;
 use Modules\Operations\Contracts\Provisioning\Provisioners;
 use Modules\Operations\Contracts\Provisioning\ProvisioningPlan;
 use Modules\Operations\Contracts\Provisioning\ProvisioningRequest;
+use Modules\Orchestration\Domain\Models\Order;
 use Modules\ProviderConnections\Contracts\ConnectionDirectory;
 use Modules\ProviderConnections\Contracts\Exceptions\CapabilityNotSupported;
 
@@ -61,6 +62,10 @@ final readonly class OrderPlanner
             ?? throw ValidationException::withMessages(['offering_id' => 'This offering cannot be ordered at this location.']);
         $provisioner = $this->provisioners->for($offering->category)
             ?? throw ValidationException::withMessages(['offering_id' => 'This kind of offering cannot be ordered yet.']);
+        $quota = app(CustomerQuotas::class)->refusal($customerId, $offering->category);
+        if ($quota !== null && ! $this->replanning($reference)) {
+            throw new ActionNotAllowed($quota);
+        }
 
         $connection = $this->connections->find($location->connectionId);
         if ($connection === null || ! $connection->acceptsWork) {
@@ -85,5 +90,11 @@ final readonly class OrderPlanner
         ));
 
         return ['location' => $location, 'offering' => $offering, 'provisioner' => $provisioner, 'plan' => $plan];
+    }
+
+    /** An order already counted in the quota is checked again before provisioning; it must not refuse itself. */
+    private function replanning(string $reference): bool
+    {
+        return Order::query()->whereKey($reference)->exists();
     }
 }

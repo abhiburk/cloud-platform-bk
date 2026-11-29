@@ -17,7 +17,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 9 | Storage and networking | 🔵 in review | Implemented 2026-11-28 (see Phase 9 section); mocked CloudStack only (Q-09) |
 | 10 | Provisioning and order orchestration | 🔵 in review | Implemented 2026-11-28 (see Phase 10 section); CloudBill calls not implemented (Phase 14) |
 | 10A | Design system, portal foundation, account basics (supplementary) | 🔵 in review | Implemented 2026-11-28 (see Phase 10A section); shadcn default Neutral theme, sidebar-07 layout, login-02 auth screens (Q-31) |
-| 11 | Resource lifecycle and automation | ⬜ | |
+| 11 | Resource lifecycle and automation | 🔵 in review | Implemented 2026-11-29 (see Phase 11 section) |
 | 12 | Existing resource import and migration | ⬜ | |
 | 13 | Usage collection and normalization | ⬜ | |
 | 14 | CloudBill integration | ⬜ | CloudBill dependencies Q-16, Q-17, Q-10 |
@@ -224,3 +224,21 @@ passwords for machines, wallet holds (Q-10), portal screens (UI input pending), 
 
 Not in 10A: command search (⌘K), development component gallery, charts (Phase 13), tenant branding admin (16), portal
 MFA and onboarding (14A), cursor pagination in tables (lists are capped server-side).
+
+## Phase 11 — resource lifecycle and automation (2026-11-29)
+
+| Area | Delivered |
+|---|---|
+| Lifecycle (ADR-0030) | Lifecycle module: activate, deactivate, suspend (machines powered off, remembering power state), restore (starts only machines that were running), terminate (destroy/delete/release by type); `lifecycle_requests` requested → pending → completed/failed, one open per resource; resource state changes only on the provider's confirmation; optional scheduled execution with cancel |
+| Safeguards | Validated transitions; terminate needs the exact name and a reason; delete protection (customers and staff) blocks destroy/delete/release/remove and termination; customers cannot act on suspended, terminated or released resources; automation hooks may veto |
+| History | `resource_events`: observed provider changes and disappearances from synchronisation, lifecycle steps, drift, schedule runs, protection changes, provisioning; portal Activity tab and Provider Admin History tab |
+| Drift & reconciliation | After every synchronisation (and `cloud-platform:lifecycle:detect-drift`): running-while-suspended (auto powered off, configurable), present-after-termination, missing-while-managed; drifts clear when resolved; Provider Admin → Drift with acknowledge |
+| Schedules | start/stop/reboot/backup on cron + time zone (≥ 15 min), creator's permission checked, each occurrence claimed once, skipped when not possible; portal Schedules tab, Provider Admin tab; `cloud-platform:lifecycle:run` every minute |
+| Quotas | Per customer and category, enforced by the order planner (orders in progress count); `GET /customers/{id}/quotas`; Provider Admin → Customer → Quotas |
+| Admin | Lifecycle buttons on machines and resources (valid transitions only), bulk suspend/restore, service/management/protection columns |
+| API | `GET /resources/{id}/history`, `PUT /resources/{id}/protection`, schedules CRUD; resources/instances expose `service_state`, `managed`, `termination_protection` |
+| Tests | 276 backend (11 new), 26 frontend |
+
+Not in Phase 11: CloudBill policy evaluation (by design; enforcement executes directives in 15), lifecycle policies such
+as auto-delete after N days (left out until a provider asks; schedules and hooks cover automation), customer-initiated
+termination of the account.

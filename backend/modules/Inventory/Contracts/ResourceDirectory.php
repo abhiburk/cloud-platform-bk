@@ -45,6 +45,21 @@ interface ResourceDirectory
      */
     public function replaceChildren(string $parentId, ResourceType $type, array $children): void;
 
+    /** @return list<ResourceSummary> every resource of the connection (drift detection) */
+    public function onConnection(string $connectionId): array;
+
+    public function setServiceState(string $resourceId, string $state): void;
+
+    /** discovered | managed | released | ignored */
+    public function setManagementState(string $resourceId, string $state): void;
+
+    public function setTerminationProtection(string $resourceId, bool $enabled): void;
+
+    public function recordEvent(string $resourceId, string $kind, ?string $from = null, ?string $to = null, ?string $actor = null, ?string $message = null, ?string $operationId = null): void;
+
+    /** @return list<ResourceEventData> newest first */
+    public function events(string $resourceId, int $limit = 100): array;
+
     /** Marks the resource as gone from the provider (e.g. expunged). */
     public function markDeleted(string $resourceId): void;
 }

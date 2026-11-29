@@ -11,6 +11,7 @@ use App\Filament\Resources\Customers\Pages\ViewCustomer;
 use App\Filament\Resources\Customers\RelationManagers\ContactsRelationManager;
 use App\Filament\Resources\Customers\RelationManagers\MembersRelationManager;
 use App\Filament\Resources\Customers\RelationManagers\ProviderAccountsRelationManager;
+use App\Filament\Resources\Customers\RelationManagers\QuotasRelationManager;
 use App\Filament\Support\HistoryRelationManager;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -98,7 +99,7 @@ final class CustomerResource extends Resource
 
     public static function getRelations(): array
     {
-        return [ContactsRelationManager::class, MembersRelationManager::class, ProviderAccountsRelationManager::class, HistoryRelationManager::class];
+        return [ContactsRelationManager::class, MembersRelationManager::class, ProviderAccountsRelationManager::class, QuotasRelationManager::class, HistoryRelationManager::class];
     }
 
     public static function getPages(): array

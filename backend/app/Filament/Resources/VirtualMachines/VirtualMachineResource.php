@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\VirtualMachines;
 
+use App\Filament\Resources\Shared\RelationManagers\ResourceHistoryRelationManager;
+use App\Filament\Resources\Shared\RelationManagers\SchedulesRelationManager;
 use App\Filament\Resources\VirtualMachines\Pages\ListVirtualMachines;
 use App\Filament\Resources\VirtualMachines\Pages\ViewVirtualMachine;
 use App\Filament\Resources\VirtualMachines\RelationManagers\OperationsRelationManager;
+use App\Filament\Support\LifecycleActions;
 use App\Filament\Support\ResourceActionButtons;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\KeyValueEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -78,6 +83,11 @@ final class VirtualMachineResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
+                TextColumn::make('service_state')->label('Service')->badge()->color(static fn (string $state): string => match ($state) {
+                    'suspended' => 'warning', 'terminated' => 'danger', default => 'success',
+                }),
+                TextColumn::make('management_state')->label('Managed')->badge()->color('gray')->toggleable(isToggledHiddenByDefault: true),
+                IconColumn::make('termination_protection')->label('Protected')->boolean()->toggleable(),
                 TextColumn::make('lifecycle_state')->label('State')->badge()->color(static fn (ResourceState $state): string => self::stateColor($state)),
                 TextColumn::make('connection')->state(static fn (InfraResource $record): string => self::connectionNames()[$record->connection_id] ?? '—'),
                 TextColumn::make('customer')->state(static fn (InfraResource $record): string => $record->customer_id === null ? 'Unassigned' : (self::customerNames()[$record->customer_id] ?? '—')),
@@ -94,7 +104,8 @@ final class VirtualMachineResource extends Resource
                 )),
             ])
             ->defaultSort('name')
-            ->recordActions([ViewAction::make(), ActionGroup::make(self::actions())]);
+            ->recordActions([ViewAction::make(), ActionGroup::make(self::actions())])
+            ->toolbarActions([BulkActionGroup::make(LifecycleActions::bulk())]);
     }
 
     public static function infolist(Schema $schema): Schema
@@ -115,12 +126,12 @@ final class VirtualMachineResource extends Resource
     /** @return list<Action> */
     public static function actions(): array
     {
-        return ResourceActionButtons::for(ResourceType::ComputeInstance);
+        return [...ResourceActionButtons::for(ResourceType::ComputeInstance), ...LifecycleActions::for()];
     }
 
     public static function getRelations(): array
     {
-        return [OperationsRelationManager::class];
+        return [OperationsRelationManager::class, ResourceHistoryRelationManager::class, SchedulesRelationManager::class];
     }
 
     public static function getPages(): array

@@ -33,3 +33,4 @@ Format: Context → Decision → Consequences. Status `Proposed` until the owner
 | [0027](0027-tenant-theme-as-validated-tokens.md) | Tenant theme as validated design tokens | Accepted (2026-11-28) |
 | [0028](0028-onboarding-in-cmp-money-in-cloudbill.md) | Onboarding in the CMP, money in CloudBill | Accepted (2026-11-28) |
 | [0029](0029-cmp-sends-all-customer-email.md) | The CMP sends all customer email with the tenant's branding | Accepted (2026-11-28) |
+| [0030](0030-service-lifecycle-drift-and-schedules.md) | Service lifecycle, drift detection and scheduled operations | Accepted (2026-11-29) |

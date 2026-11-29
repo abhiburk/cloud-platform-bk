@@ -1827,6 +1827,74 @@
                 "security": []
             }
         },
+        "/customers/{customer}/quotas": {
+            "get": {
+                "operationId": "v1.customers.quotas",
+                "description": "Limit (null = unlimited) and current use per kind of resource, counting orders in progress.",
+                "summary": "Get a customer's quotas",
+                "tags": [
+                    "Quota"
+                ],
+                "parameters": [
+                    {
+                        "name": "customer",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "category": {
+                                                        "type": "string"
+                                                    },
+                                                    "limit": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "used": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "category",
+                                                    "limit",
+                                                    "used"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/resellers": {
             "get": {
                 "operationId": "v1.resellers.index",
@@ -2120,6 +2188,580 @@
                     }
                 }
             }
+        },
+        "/resources/{resource}/history": {
+            "get": {
+                "operationId": "v1.resources.history",
+                "description": "What happened to it, newest first: observed provider state changes, lifecycle changes, drift, schedule runs.",
+                "summary": "Get a resource's history",
+                "tags": [
+                    "ResourceLifecycle"
+                ],
+                "parameters": [
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string"
+                                                    },
+                                                    "from_state": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "to_state": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "actor": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "message": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "operation_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "at": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "kind",
+                                                    "from_state",
+                                                    "to_state",
+                                                    "actor",
+                                                    "message",
+                                                    "operation_id",
+                                                    "at"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/resources/{resource}/protection": {
+            "put": {
+                "operationId": "v1.resources.protection",
+                "description": "While on, nobody can destroy, delete, release or remove the resource, and it cannot be terminated. Needs the\npermission of the resource's delete action.",
+                "summary": "Turn delete protection on or off",
+                "tags": [
+                    "ResourceLifecycle"
+                ],
+                "parameters": [
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "enabled": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "enabled"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/resources/{resource}/schedules": {
+            "get": {
+                "operationId": "v1.resources.schedules.index",
+                "summary": "List a resource's schedules",
+                "tags": [
+                    "ResourceLifecycle"
+                ],
+                "parameters": [
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "object": {
+                                                        "type": "string",
+                                                        "const": "schedule"
+                                                    },
+                                                    "action": {
+                                                        "type": "string"
+                                                    },
+                                                    "cron": {
+                                                        "type": "string"
+                                                    },
+                                                    "timezone": {
+                                                        "type": "string"
+                                                    },
+                                                    "enabled": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "next_run_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "last_run_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "last_status": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "last_message": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "object",
+                                                    "action",
+                                                    "cron",
+                                                    "timezone",
+                                                    "enabled",
+                                                    "next_run_at",
+                                                    "last_run_at",
+                                                    "last_status",
+                                                    "last_message"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.resources.schedules.store",
+                "description": "Recurring `start`, `stop`, `reboot` or `backup` (where the resource supports it) on a five-field cron expression\nin a time zone, at most every 15 minutes. Needs the same permission as running the action by hand.",
+                "summary": "Schedule an action",
+                "tags": [
+                    "ResourceLifecycle"
+                ],
+                "parameters": [
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "maxLength": 50
+                                    },
+                                    "cron": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "timezone": {
+                                        "type": "string",
+                                        "maxLength": 64
+                                    },
+                                    "enabled": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "action",
+                                    "cron",
+                                    "timezone"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "object": {
+                                                    "type": "string",
+                                                    "const": "schedule"
+                                                },
+                                                "action": {
+                                                    "type": "string"
+                                                },
+                                                "cron": {
+                                                    "type": "string"
+                                                },
+                                                "timezone": {
+                                                    "type": "string"
+                                                },
+                                                "enabled": {
+                                                    "type": "boolean"
+                                                },
+                                                "next_run_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last_run_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last_status": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last_message": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "object",
+                                                "action",
+                                                "cron",
+                                                "timezone",
+                                                "enabled",
+                                                "next_run_at",
+                                                "last_run_at",
+                                                "last_status",
+                                                "last_message"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "The resource is suspended or not managed."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/schedules/{schedule}": {
+            "patch": {
+                "operationId": "v1.schedules.update",
+                "summary": "Change a schedule",
+                "tags": [
+                    "ResourceLifecycle"
+                ],
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "cron": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "timezone": {
+                                        "type": "string",
+                                        "maxLength": 64
+                                    },
+                                    "enabled": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "object": {
+                                                    "type": "string",
+                                                    "const": "schedule"
+                                                },
+                                                "action": {
+                                                    "type": "string"
+                                                },
+                                                "cron": {
+                                                    "type": "string"
+                                                },
+                                                "timezone": {
+                                                    "type": "string"
+                                                },
+                                                "enabled": {
+                                                    "type": "boolean"
+                                                },
+                                                "next_run_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last_run_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last_status": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last_message": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "object",
+                                                "action",
+                                                "cron",
+                                                "timezone",
+                                                "enabled",
+                                                "next_run_at",
+                                                "last_run_at",
+                                                "last_status",
+                                                "last_message"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.schedules.destroy",
+                "summary": "Delete a schedule",
+                "tags": [
+                    "ResourceLifecycle"
+                ],
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -2334,6 +2976,12 @@
                     "cpu_cores": {},
                     "memory_mb": {},
                     "ip_addresses": {},
+                    "service_state": {
+                        "type": "string"
+                    },
+                    "termination_protection": {
+                        "type": "boolean"
+                    },
                     "actions": {
                         "anyOf": [
                             {
@@ -2359,6 +3007,8 @@
                     "cpu_cores",
                     "memory_mb",
                     "ip_addresses",
+                    "service_state",
+                    "termination_protection",
                     "actions"
                 ],
                 "title": "InstanceResource"
@@ -3060,6 +3710,15 @@
                     "missing": {
                         "type": "boolean"
                     },
+                    "service_state": {
+                        "type": "string"
+                    },
+                    "managed": {
+                        "type": "boolean"
+                    },
+                    "termination_protection": {
+                        "type": "boolean"
+                    },
                     "details": {
                         "type": "string"
                     },
@@ -3088,6 +3747,9 @@
                     "customer_id",
                     "parent_id",
                     "missing",
+                    "service_state",
+                    "managed",
+                    "termination_protection",
                     "details",
                     "actions"
                 ],

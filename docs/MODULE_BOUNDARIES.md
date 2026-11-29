@@ -29,7 +29,7 @@ their `Contracts/` and `Domain/Events/` (Shared is fully public). Keep it in syn
 | 4 | Inventory |
 | 5 | Catalog, Operations, Billing |
 | 6 | Compute, Storage, Networking |
-| 7 | Orchestration |
+| 7 | Orchestration, Lifecycle |
 
 Identity sits above Customers because memberships reference customers; Customers checks access through Laravel's
 Gate and its own `CustomerAccess` contract, which Identity implements. Later modules are added to the table when built.
@@ -50,7 +50,7 @@ Gate and its own `CustomerAccess` contract, which Identity implements. Later mod
 | 8 | **Compute** | VM actions as operations (start/stop/reboot/resize/destroy/recover), portal compute API, resize sizes | Operations, Inventory, Catalog, ProviderConnections (contracts) | 8 |
 | 9 | **Storage** / **Networking** | Actions and staff creation for volumes, snapshots, backups / networks, VPCs, NICs, public IPs, firewall rules, registered on the Operations resource-action registry (ADR-0023) | Operations, Inventory, Catalog, ProviderConnections (contracts) | 9 |
 | 10 | **Orchestration** | Orders (validation, connection/zone selection, status, retry/cancel), provisioning through registered provisioners, billing hooks (ADR-0024) | Operations, Catalog, Customers, Inventory, Billing (contracts), Licensing | 10 |
-| 11 | **Automation** | Schedules, lifecycle policies, bulk actions | Orchestration | 11 |
+| 11 | **Lifecycle** | Service lifecycle requests (activate, deactivate, suspend, restore, terminate), delete protection, drift detection and reconciliation, scheduled operations, lifecycle hooks (ADR-0030) | Operations, Inventory, Customers (contracts) | 11 |
 | 12 | **Import** | Discovery candidates, adoption batches, ownership verification, billing decision per resource | Inventory, Customers, Billing contract | 12 |
 | 13 | **Usage** | Usage collection runs, normalised usage records, delivery status | Inventory, ProviderConnections | 13 |
 | 14 | **Billing** | Phase 10: `BillingProvider` contract (provisional), billing policies and tenant settings, resource registrations via outbox. Phase 14+: CloudBill adapter, customer/offering links, webhooks, enforcement records | Inventory (contracts), Shared | 10, 14, 15 |

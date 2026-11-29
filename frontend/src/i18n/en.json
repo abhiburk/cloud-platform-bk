@@ -240,5 +240,47 @@
   "errors": {
     "notFound": "We couldn't find that page.",
     "loadFailed": "This couldn't be loaded."
+  },
+  "lifecycle": {
+    "activity": "Activity",
+    "schedules": "Schedules",
+    "operations": "Operations",
+    "noActivity": "Nothing has happened yet.",
+    "protection": "Delete protection",
+    "protectionHelp": "While on, nobody can destroy or delete this resource.",
+    "suspended": "Suspended by your provider",
+    "suspendedHelp": "You can't change this resource until your provider restores it. Contact support if you think this is a mistake.",
+    "terminated": "Terminated by your provider",
+    "released": "No longer managed here",
+    "releasedHelp": "Your provider manages this resource outside the portal.",
+    "noSchedules": "No schedules yet.",
+    "addSchedule": "Add schedule",
+    "action": "Action",
+    "cron": "When (cron)",
+    "cronHelp": "Five fields: minute hour day month weekday. Example: 0 20 * * 1-5 = weekdays at 20:00. At most every 15 minutes.",
+    "timezone": "Time zone",
+    "next": "Next run",
+    "last": "Last run",
+    "enabled": "Enabled",
+    "delete": "Delete",
+    "kind": {
+      "discovered": "Discovered",
+      "state_observed": "State changed on the provider",
+      "missing": "Missing on the provider",
+      "removed": "Removed from the provider",
+      "deleted": "Deleted",
+      "provisioned": "Provisioned by an order",
+      "lifecycle_requested": "Change requested",
+      "lifecycle_pending": "Change in progress",
+      "lifecycle_completed": "Change completed",
+      "lifecycle_failed": "Change failed",
+      "lifecycle_cancelled": "Change cancelled",
+      "drift_detected": "Difference detected",
+      "drift_reconciling": "Correcting a difference",
+      "drift_resolved": "Difference resolved",
+      "schedule_run": "Schedule ran",
+      "protection_enabled": "Delete protection turned on",
+      "protection_disabled": "Delete protection turned off"
+    }
   }
 }

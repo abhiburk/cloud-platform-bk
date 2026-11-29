@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Modules\Inventory\Infrastructure;
 
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
 use Modules\Inventory\Application\ResourceReconciler;
 use Modules\Inventory\Contracts\ResourceDirectory;
+use Modules\Inventory\Contracts\ResourceEventData;
 use Modules\Inventory\Contracts\ResourceSummary;
 use Modules\Inventory\Domain\Models\Resource;
+use Modules\Inventory\Domain\Models\ResourceEvent;
 use Modules\ProviderConnections\Contracts\Data\DiscoveredResource;
 use Modules\ProviderConnections\Contracts\Data\ResourceState;
 use Modules\ProviderConnections\Contracts\Data\ResourceType;
@@ -88,15 +91,57 @@ final readonly class EloquentResourceDirectory implements ResourceDirectory
             ->update(['lifecycle_state' => ResourceState::Deleted->value, 'observed_at' => Date::now()]);
     }
 
+    public function onConnection(string $connectionId): array
+    {
+        return array_values(Resource::query()->where('connection_id', $connectionId)->get()
+            ->map(static fn (Resource $resource): ResourceSummary => self::summary($resource))->all());
+    }
+
+    public function setServiceState(string $resourceId, string $state): void
+    {
+        Resource::query()->whereKey($resourceId)->update(['service_state' => $state]);
+    }
+
+    public function setManagementState(string $resourceId, string $state): void
+    {
+        Resource::query()->whereKey($resourceId)->update(['management_state' => $state]);
+    }
+
+    public function setTerminationProtection(string $resourceId, bool $enabled): void
+    {
+        Resource::query()->whereKey($resourceId)->update(['termination_protection' => $enabled]);
+    }
+
+    public function recordEvent(string $resourceId, string $kind, ?string $from = null, ?string $to = null, ?string $actor = null, ?string $message = null, ?string $operationId = null): void
+    {
+        ResourceEvent::query()->create([
+            'resource_id' => $resourceId, 'kind' => $kind, 'from_state' => $from, 'to_state' => $to,
+            'actor' => $actor === null ? null : Str::limit($actor, 115, ''), 'message' => $message === null ? null : Str::limit($message, 990),
+            'operation_id' => $operationId,
+        ]);
+    }
+
+    public function events(string $resourceId, int $limit = 100): array
+    {
+        return array_values(ResourceEvent::query()->where('resource_id', $resourceId)->orderByDesc('created_at')->orderByDesc('id')->limit($limit)->get()
+            ->map(static fn (ResourceEvent $e): ResourceEventData => new ResourceEventData($e->id, $e->kind, $e->from_state, $e->to_state, $e->actor, $e->message,
+                $e->operation_id, $e->created_at->toIso8601ZuluString()))->all());
+    }
+
     public function markDeleted(string $resourceId): void
     {
-        Resource::query()->whereKey($resourceId)->update(['lifecycle_state' => ResourceState::Deleted->value, 'observed_at' => Date::now()]);
+        $resource = Resource::query()->find($resourceId);
+        if ($resource === null || $resource->lifecycle_state === ResourceState::Deleted) {
+            return;
+        }
+        $resource->forceFill(['lifecycle_state' => ResourceState::Deleted, 'observed_at' => Date::now()])->save();
+        $this->recordEvent($resourceId, 'deleted', null, ResourceState::Deleted->value, 'provider');
     }
 
     private static function summary(Resource $resource): ResourceSummary
     {
         return new ResourceSummary($resource->id, $resource->connection_id, $resource->type, $resource->external_id, $resource->name,
             $resource->customer_id, $resource->lifecycle_state, $resource->attributes, $resource->missing_since !== null,
-            $resource->zone_item_id, $resource->parent_resource_id);
+            $resource->zone_item_id, $resource->parent_resource_id, $resource->service_state, $resource->management_state, $resource->termination_protection);
     }
 }

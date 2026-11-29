@@ -23,5 +23,14 @@ final readonly class ResourceSummary
         public bool $missing,
         public ?string $zoneItemId = null,
         public ?string $parentId = null,
+        public string $serviceState = 'active',
+        public string $managementState = 'discovered',
+        public bool $terminationProtection = false,
     ) {}
+
+    /** The provider restricted it (suspended or terminated) or the CMP no longer manages it: customers cannot act. */
+    public function locked(): bool
+    {
+        return $this->serviceState !== 'active' || in_array($this->managementState, ['released', 'ignored'], true);
+    }
 }

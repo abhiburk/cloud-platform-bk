@@ -23,6 +23,9 @@ use Modules\ProviderConnections\Contracts\Exceptions\CapabilityNotSupported;
 
 final class ResourceActionService implements ResourceActions
 {
+    /** Actions that remove a resource; blocked by delete protection for everyone, the system included. */
+    public const DESTRUCTIVE = ['destroy', 'delete', 'release', 'remove'];
+
     /** @var array<string, array{view: string, staff: string, attributes: list<string>}> */
     private array $types = [];
 
@@ -69,6 +72,9 @@ final class ResourceActionService implements ResourceActions
 
     public function available(ResourceSummary $resource, Authorizable $user, bool $staff): array
     {
+        if (! $staff && $resource->locked()) {
+            return []; // suspended/terminated by the provider, or no longer managed: customers see no actions
+        }
         $names = [];
         foreach ($this->actionsFor($resource->type) as $action) {
             if ($this->problem($resource, $action) === null && $this->permitted($resource, $action, $user, $staff)) {
@@ -88,6 +94,11 @@ final class ResourceActionService implements ResourceActions
         if (! $this->permitted($resource, $definition, $user, $staff)) {
             throw new AuthorizationException('You may not do this.');
         }
+        if (! $staff && $resource->locked()) {
+            throw new ActionNotAllowed($resource->serviceState === 'active'
+                ? 'This resource is no longer managed here.'
+                : "This resource is {$resource->serviceState} by your provider.");
+        }
 
         $problem = $this->problem($resource, $definition);
         if ($problem instanceof CapabilityNotSupported || $problem instanceof ActionNotAllowed) {
@@ -98,6 +109,27 @@ final class ResourceActionService implements ResourceActions
 
         return $this->operations->request($definition->operationType(), $resource->connectionId, $resource->id, $request,
             $user instanceof Authenticatable ? $user : null);
+    }
+
+    public function requestAsSystem(ResourceSummary $resource, string $action, array $input, string $initiator): OperationSummary
+    {
+        $definition = $this->actions[$resource->type->value][$action]
+            ?? throw new ActionNotAllowed("There is no action \"{$action}\" for this resource.");
+        $problem = $this->problem($resource, $definition);
+        if ($problem !== null) {
+            throw $problem instanceof ActionNotAllowed ? $problem : new ActionNotAllowed($problem->getMessage());
+        }
+
+        $request = ['action' => $action, 'initiator' => $initiator, 'expect' => array_map(static fn (ResourceState $s): string => $s->value, $definition->expectedAfter()), ...$definition->prepare($resource, $input)];
+
+        return $this->operations->request($definition->operationType(), $resource->connectionId, $resource->id, $request, null);
+    }
+
+    public function runnable(ResourceSummary $resource, string $action): bool
+    {
+        $definition = $this->actions[$resource->type->value][$action] ?? null;
+
+        return $definition !== null && $this->problem($resource, $definition) === null;
     }
 
     public function create(string $operationType, string $handler, Capability $capability, string $staffPermission, string $connectionId, array $request, Authorizable $staff): OperationSummary
@@ -146,6 +178,9 @@ final class ResourceActionService implements ResourceActions
         $from = $action->allowedFrom($this->connections->constraints($resource->connectionId, $action->capability()));
         if (! in_array($resource->state, $from, true)) {
             return new ActionNotAllowed("Cannot {$action->name()} a resource that is {$resource->state->value}.");
+        }
+        if ($resource->terminationProtection && in_array($action->name(), self::DESTRUCTIVE, true)) {
+            return new ActionNotAllowed('Delete protection is on for this resource; turn it off first.');
         }
         $reason = $action->unavailableReason($resource);
 

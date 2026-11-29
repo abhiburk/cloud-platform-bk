@@ -9,6 +9,7 @@ use Modules\Customers\CustomersServiceProvider;
 use Modules\Identity\IdentityServiceProvider;
 use Modules\Inventory\InventoryServiceProvider;
 use Modules\Licensing\LicensingServiceProvider;
+use Modules\Lifecycle\LifecycleServiceProvider;
 use Modules\Networking\NetworkingServiceProvider;
 use Modules\Operations\OperationsServiceProvider;
 use Modules\Orchestration\OrchestrationServiceProvider;
@@ -38,6 +39,7 @@ return [
         StorageServiceProvider::class,      // layer 6
         NetworkingServiceProvider::class,   // layer 6
         OrchestrationServiceProvider::class, // layer 7
+        LifecycleServiceProvider::class,    // layer 7
     ],
 
 ];

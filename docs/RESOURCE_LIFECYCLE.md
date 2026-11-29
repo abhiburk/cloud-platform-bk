@@ -100,6 +100,13 @@ sequenceDiagram
 - Missing on provider ≠ deleted: a resource is only marked `deleted` after N consecutive misses or a provider event
   confirming deletion.
 
+### 4.1 Service lifecycle (Phase 11, ADR-0030)
+
+`service_state` (active / suspended / terminated) is the provider's decision; `lifecycle_state` is what the
+infrastructure reports; `management_state` says whether the CMP manages it. Lifecycle requests move requested →
+pending → completed | failed and change the resource only on completion. Drift between decision and infrastructure is
+detected after every synchronisation; only powering a suspended machine off again is automatic.
+
 ## 5. Import and adoption [Confirmed distinctions, Recommended flow, ADR-0012]
 
 | Step | What it means | Billing effect |

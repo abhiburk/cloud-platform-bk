@@ -98,6 +98,13 @@ return [
         'preauthorization_wait_hours' => 24,
     ],
 
+    'lifecycle' => [
+        // Power a suspended machine off again when the provider reports it running (the only automatic correction).
+        'auto_reconcile' => true,
+        // Automation hooks around transitions (class names implementing Modules\Lifecycle\Contracts\LifecycleHook).
+        'hooks' => [],
+    ],
+
     'operations' => [
         // After this long without a final provider answer, the operation is verified against the resource.
         'timeout_minutes' => 30,

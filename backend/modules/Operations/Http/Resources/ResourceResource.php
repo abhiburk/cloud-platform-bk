@@ -21,7 +21,8 @@ final class ResourceResource extends JsonResource
     /**
      * @return array{
      *     id: string, object: 'resource', type: string, name: string, state: string, customer_id: string|null,
-     *     parent_id: string|null, missing: bool, details: array<string, scalar|null>, actions: list<string>
+     *     parent_id: string|null, missing: bool, service_state: string, managed: bool, termination_protection: bool,
+     *     details: array<string, scalar|null>, actions: list<string>
      * }
      */
     public function toArray(Request $request): array
@@ -45,6 +46,9 @@ final class ResourceResource extends JsonResource
             'customer_id' => $item->customerId,
             'parent_id' => $item->parentId,
             'missing' => $item->missing,
+            'service_state' => $item->serviceState,
+            'managed' => $item->managementState === 'managed',
+            'termination_protection' => $item->terminationProtection,
             'details' => $details,
             'actions' => $user instanceof Authorizable ? $registry->available($item, $user, staff: false) : [],
         ];

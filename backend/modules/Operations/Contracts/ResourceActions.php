@@ -54,6 +54,21 @@ interface ResourceActions
     public function create(string $operationType, string $handler, Capability $capability, string $staffPermission, string $connectionId, array $request, Authorizable $staff): OperationSummary;
 
     /**
+     * The system acting on its own (schedules, lifecycle transitions, reconciliation): no user permission and no
+     * customer lock, but every capability/state/connection check and delete protection still apply.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  string  $initiator  e.g. "schedule:<id>", "lifecycle:<id>" — recorded on the operation
+     *
+     * @throws ActionNotAllowed
+     * @throws OperationInProgress
+     */
+    public function requestAsSystem(ResourceSummary $resource, string $action, array $input, string $initiator): OperationSummary;
+
+    /** Whether the action exists for the resource and could run now, ignoring who asks (used for schedules). */
+    public function runnable(ResourceSummary $resource, string $action): bool;
+
+    /**
      * Checks and queues the action; returns at once.
      *
      * @param  array<string, mixed>  $input

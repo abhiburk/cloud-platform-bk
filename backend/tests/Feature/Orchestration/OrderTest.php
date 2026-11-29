@@ -114,6 +114,7 @@ it('provisions a machine for the customer through the location\'s connection and
         ->and($machine->type)->toBe(T::ComputeInstance)
         ->and($machine->attributes['networks'])->toBe('net1')
         ->and($machine->billing_mode)->toBe('non_billable')                     // tenant default: no billing integration
+        ->and($machine->management_state)->toBe('managed')                       // ordered through the CMP: managed from the start
         ->and(BillingRegistration::query()->count())->toBe(0);
 
     $this->getJson("/api/v1/orders/{$order->id}")->assertOk()->assertJsonPath('data.resource_id', $machine->id)

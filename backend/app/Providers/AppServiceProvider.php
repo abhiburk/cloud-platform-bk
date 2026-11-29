@@ -22,7 +22,10 @@ use Modules\Identity\Domain\Models\ResellerMembership;
 use Modules\Identity\Domain\Models\StaffUser;
 use Modules\Inventory\Domain\Models\ProviderAccount;
 use Modules\Inventory\Domain\Models\Resource as InfraResource;
+use Modules\Inventory\Domain\Models\ResourceEvent;
+use Modules\Lifecycle\Domain\Models\Schedule;
 use Modules\Operations\Domain\Models\Operation;
+use Modules\Orchestration\Domain\Models\CustomerQuota;
 use Modules\Shared\Infrastructure\Audit\AuditLog;
 
 /** Application glue only: registers modules and framework-wide defaults. Business logic belongs in modules. */
@@ -50,6 +53,9 @@ final class AppServiceProvider extends ServiceProvider
         });
 
         // Provider Admin glue: relations across modules, defined here so the modules keep their boundaries.
+        InfraResource::resolveRelationUsing('history', static fn (InfraResource $resource) => $resource->hasMany(ResourceEvent::class, 'resource_id'));
+        InfraResource::resolveRelationUsing('schedules', static fn (InfraResource $resource) => $resource->hasMany(Schedule::class, 'resource_id'));
+        Customer::resolveRelationUsing('quotas', static fn (Customer $customer) => $customer->hasMany(CustomerQuota::class));
         InfraResource::resolveRelationUsing('operations', static fn (InfraResource $resource) => $resource->hasMany(Operation::class, 'resource_id'));
         Customer::resolveRelationUsing('memberships', static fn (Customer $customer) => $customer->hasMany(Membership::class));
         Customer::resolveRelationUsing('providerAccounts', static fn (Customer $customer) => $customer->hasMany(ProviderAccount::class));

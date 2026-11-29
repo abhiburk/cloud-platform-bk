@@ -26,6 +26,7 @@ const MODULE_LAYERS = [
     'Storage' => 6,
     'Networking' => 6,
     'Orchestration' => 7,
+    'Lifecycle' => 7,
 ];
 
 /** @return list<string> */

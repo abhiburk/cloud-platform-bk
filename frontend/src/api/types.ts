@@ -31,6 +31,28 @@ export type CloudResource = Omit<Schemas['ResourceResource'], 'details' | 'actio
   details: Record<string, string | number | boolean | null>
   actions: string[]
 }
+export interface ResourceEvent {
+  id: string
+  kind: string
+  from_state: string | null
+  to_state: string | null
+  actor: string | null
+  message: string | null
+  operation_id: string | null
+  at: string
+}
+export interface Schedule {
+  id: string
+  object: 'schedule'
+  action: string
+  cron: string
+  timezone: string
+  enabled: boolean
+  next_run_at: string | null
+  last_run_at: string | null
+  last_status: string | null
+  last_message: string | null
+}
 export type Instance = Omit<Schemas['InstanceResource'], 'actions' | 'cpu_cores' | 'memory_mb' | 'ip_addresses'> & {
   cpu_cores: number | null
   memory_mb: number | null

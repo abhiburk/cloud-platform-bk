@@ -9,6 +9,9 @@ import KeyValueList from '@/components/app/KeyValueList.vue'
 import OperationTracker from '@/components/app/OperationTracker.vue'
 import PageHeader from '@/components/app/PageHeader.vue'
 import ResourceActions from '@/components/app/ResourceActions.vue'
+import ResourceActivity from '@/components/app/ResourceActivity.vue'
+import ResourceNotices from '@/components/app/ResourceNotices.vue'
+import { can } from '@/app/customer'
 import StatusBadge from '@/components/app/StatusBadge.vue'
 import TableSkeleton from '@/components/app/TableSkeleton.vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -31,6 +34,8 @@ const { data, loading, error, reload } = useLoad(async () => {
 const resource = computed(() => data.value?.resource)
 const details = computed(() => Object.entries(resource.value?.details ?? {}).map(([k, v]) => ({ label: k.replace(/_/g, ' '), value: v === true ? '✓' : v === false ? '—' : v })))
 
+const canDelete = computed(() => can(resource.value?.type.startsWith('storage.') ? 'storage.manage' : resource.value?.type.startsWith('network.') ? 'network.manage' : 'compute.manage'))
+
 function finished(): void {
   tracking.value = null
   void reload()
@@ -45,6 +50,8 @@ function finished(): void {
       <StatusBadge :state="resource.state" :missing="resource.missing" />
       <ResourceActions :resource="resource" @requested="(id) => (tracking = id)" />
     </PageHeader>
+    <ResourceNotices class="mb-6" :resource-id="resource.id" :service-state="resource.service_state" :managed="resource.managed"
+      :protection="resource.termination_protection" :can-delete="canDelete" @changed="reload" />
     <Card v-if="tracking" class="mb-6"><CardContent class="pt-6"><OperationTracker :operation-id="tracking" @finished="finished" /></CardContent></Card>
 
     <div class="grid gap-6 lg:grid-cols-3">
@@ -53,7 +60,7 @@ function finished(): void {
         <CardContent><KeyValueList :items="details" /></CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle class="text-base">{{ t('compute.history') }}</CardTitle></CardHeader>
+        <CardHeader><CardTitle class="text-base">{{ t('lifecycle.operations') }}</CardTitle></CardHeader>
         <CardContent class="divide-y">
           <p v-if="!data?.operations.length" class="text-sm text-muted-foreground">{{ t('compute.noHistory') }}</p>
           <div v-for="op in data?.operations" :key="op.id" class="flex items-center justify-between gap-2 py-2 text-sm">
@@ -63,6 +70,11 @@ function finished(): void {
         </CardContent>
       </Card>
     </div>
+
+    <Card class="mt-6">
+      <CardHeader><CardTitle class="text-base">{{ t('lifecycle.activity') }}</CardTitle></CardHeader>
+      <CardContent><ResourceActivity :resource-id="resource.id" /></CardContent>
+    </Card>
 
     <Card v-if="data?.children.length" class="mt-6">
       <CardHeader><CardTitle class="text-base">{{ t('resources.belongsTo') }}</CardTitle></CardHeader>
