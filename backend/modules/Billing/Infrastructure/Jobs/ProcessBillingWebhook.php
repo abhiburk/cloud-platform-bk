@@ -10,6 +10,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
+use Modules\Billing\Domain\Events\EnforcementDirectiveReceived;
 use Modules\Billing\Domain\Models\BillingRegistration;
 use Modules\Shared\Contracts\TenantContext;
 use Modules\Shared\Domain\Scalar;
@@ -17,8 +18,8 @@ use Modules\Shared\Infrastructure\Inbox\InboundWebhookEvent;
 
 /**
  * Applies a verified CloudBill event. `resource.*` updates what billing reports for the resource, ignoring stale
- * versions (aggregate.version). Enforcement directives are executed from Phase 15, which polls open directives, so
- * nothing received now is lost; other types are recorded only.
+ * versions (aggregate.version). `enforcement.action_requested|cancelled` hands the directive id to the executor
+ * (Phase 15), which reads the directive from billing; other types are recorded only.
  */
 final class ProcessBillingWebhook implements ShouldQueue
 {
@@ -42,6 +43,13 @@ final class ProcessBillingWebhook implements ShouldQueue
         try {
             if (str_starts_with($event->event_type, 'resource.') && $event->event_type !== 'resource.inventory_discrepancy') {
                 $this->resourceChanged($event->payload);
+            }
+            if (in_array($event->event_type, ['enforcement.action_requested', 'enforcement.action_cancelled'], true)) {
+                // Only the id is taken from the event; the executor reads the directive from billing itself.
+                $directiveId = Scalar::string(Scalar::map(Scalar::map($event->payload['data'] ?? null)['object'] ?? null)['id'] ?? Scalar::map($event->payload['aggregate'] ?? null)['id'] ?? null);
+                if ($directiveId !== '') {
+                    EnforcementDirectiveReceived::dispatch($event->tenant_id, $directiveId);
+                }
             }
             $event->forceFill(['status' => 'processed', 'processed_at' => Date::now(), 'last_error' => null, 'attempts' => $event->attempts + 1])->save();
         } catch (\Throwable $exception) {

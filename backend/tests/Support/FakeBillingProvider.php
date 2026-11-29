@@ -14,6 +14,7 @@ use Modules\Billing\Contracts\Data\BillingHealth;
 use Modules\Billing\Contracts\Data\BillingOffering;
 use Modules\Billing\Contracts\Data\BillingResourceEvent;
 use Modules\Billing\Contracts\Data\CustomerProfile;
+use Modules\Billing\Contracts\Data\EnforcementDirective;
 use Modules\Billing\Contracts\Data\InventoryEntry;
 use Modules\Billing\Contracts\Data\PreauthorizationRequest;
 use Modules\Billing\Contracts\Data\PreauthorizationResult;
@@ -55,6 +56,14 @@ final class FakeBillingProvider implements BillingDirectory, BillingProvider
     /** @var array<string, BillingCustomer> */
     public static array $customers = [];
 
+    /** @var array<string, EnforcementDirective> billing's current view of each directive */
+    public static array $directives = [];
+
+    /** @var list<array{id: string, result: string, message: string}> */
+    public static array $acks = [];
+
+    public static bool $ackUnavailable = false;
+
     public static function install(): void
     {
         self::$configured = true;
@@ -67,6 +76,9 @@ final class FakeBillingProvider implements BillingDirectory, BillingProvider
         self::$rejectUsage = [];
         self::$inventories = [];
         self::$customers = [];
+        self::$directives = [];
+        self::$acks = [];
+        self::$ackUnavailable = false;
         config(['cloud-platform.billing.provider' => self::class]);
     }
 
@@ -167,5 +179,28 @@ final class FakeBillingProvider implements BillingDirectory, BillingProvider
     public function offering(string $code): ?BillingOffering
     {
         return $code === 'missing' ? null : new BillingOffering($code, 'active', true);
+    }
+
+    public function enforcementDirectives(): array
+    {
+        return array_values(array_filter(self::$directives, static fn (EnforcementDirective $d): bool => $d->open()));
+    }
+
+    public function enforcementDirective(string $id): ?EnforcementDirective
+    {
+        return self::$directives[$id] ?? null;
+    }
+
+    public function acknowledgeEnforcement(EnforcementDirective $directive, string $result, string $message, \DateTimeInterface $occurredAt): void
+    {
+        if (self::$ackUnavailable) {
+            throw new BillingUnavailable('Billing is down');
+        }
+        self::$acks[] = ['id' => $directive->id, 'result' => $result, 'message' => $message];
+        $current = self::$directives[$directive->id] ?? $directive;
+        $status = ['rejected' => 'failed'][$result] ?? $result;
+        self::$directives[$directive->id] = new EnforcementDirective($current->id, $current->action, $current->scope, $status, $current->retryCount, $current->version + 1,
+            $current->reasonCode, $current->reasonNote, $current->billingResourceId, $current->resourceType, $current->resourceExternalId,
+            $current->billingAccountId, $current->customerExternalId, $current->approvedAt, $current->issuedAt);
     }
 }

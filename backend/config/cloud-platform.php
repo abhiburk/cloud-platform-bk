@@ -101,6 +101,12 @@ return [
         'preauthorization_wait_hours' => 24,
     ],
 
+    'enforcement' => [
+        // Billing may ask for termination (destroys machines, deletes volumes). Off by default: such directives are
+        // answered "rejected" and staff terminate after review. Billing must also have recorded an approval.
+        'allow_terminate' => (bool) env('CLOUD_PLATFORM_ENFORCEMENT_ALLOW_TERMINATE', false),
+    ],
+
     'lifecycle' => [
         // Power a suspended machine off again when the provider reports it running (the only automatic correction).
         'auto_reconcile' => true,

@@ -148,7 +148,7 @@ Subscribed types (initial): `enforcement.*`, `resource.*`, `customer.*`, `billin
 `service_offering.*`, `subscription.*`, `wallet.balance_low`, `wallet.updated`, `invoice.*`, `payment.*`
 (exact list from contract §7 at Phase 14).
 
-## 9. Enforcement execution (Phase 15) [Confirmed protocol]
+## 9. Enforcement execution (Phase 15) [Implemented, ADR-0033]
 
 ```mermaid
 sequenceDiagram

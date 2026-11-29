@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Modules\Billing\Contracts\Data\BillableUsage;
 use Modules\Billing\Contracts\Data\BillingHealth;
 use Modules\Billing\Contracts\Data\BillingResourceEvent;
+use Modules\Billing\Contracts\Data\EnforcementDirective;
 use Modules\Billing\Contracts\Data\InventoryEntry;
 use Modules\Billing\Contracts\Data\PreauthorizationRequest;
 use Modules\Billing\Contracts\Data\PreauthorizationResult;
@@ -90,4 +91,24 @@ interface BillingProvider
      * @throws BillingRefused
      */
     public function subscribeWebhooks(string $url, array $eventTypes): array;
+
+    /**
+     * @return list<EnforcementDirective> open directives (requested, accepted, in progress), oldest first
+     *
+     * @throws BillingUnavailable
+     */
+    public function enforcementDirectives(): array;
+
+    /** @throws BillingUnavailable */
+    public function enforcementDirective(string $id): ?EnforcementDirective;
+
+    /**
+     * Reports the real outcome; repeating the same final result is safe.
+     *
+     * @param  string  $result  accepted|in_progress|completed|failed|rejected
+     *
+     * @throws BillingUnavailable
+     * @throws BillingRefused
+     */
+    public function acknowledgeEnforcement(EnforcementDirective $directive, string $result, string $message, \DateTimeInterface $occurredAt): void;
 }

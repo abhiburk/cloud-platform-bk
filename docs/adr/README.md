@@ -36,3 +36,4 @@ Format: Context → Decision → Consequences. Status `Proposed` until the owner
 | [0030](0030-service-lifecycle-drift-and-schedules.md) | Service lifecycle, drift detection and scheduled operations | Accepted (2026-11-29) |
 | [0031](0031-usage-collection-and-normalisation.md) | Usage collection and normalisation | Accepted (2026-11-30) |
 | [0032](0032-cloudbill-adapter-and-state-based-billing-sync.md) | CloudBill adapter and state-based billing synchronisation | Accepted (2026-11-30) |
+| [0033](0033-billing-enforcement-execution.md) | Billing enforcement execution | Accepted (2026-11-30) |

@@ -15,6 +15,7 @@ use Modules\Billing\Contracts\Data\BillingHealth;
 use Modules\Billing\Contracts\Data\BillingOffering;
 use Modules\Billing\Contracts\Data\BillingResourceEvent;
 use Modules\Billing\Contracts\Data\CustomerProfile;
+use Modules\Billing\Contracts\Data\EnforcementDirective;
 use Modules\Billing\Contracts\Data\InventoryEntry;
 use Modules\Billing\Contracts\Data\PreauthorizationRequest;
 use Modules\Billing\Contracts\Data\PreauthorizationResult;
@@ -39,6 +40,7 @@ use Modules\Shared\Domain\Scalar;
  *   reconcile            POST /resource-inventory-syncs
  *   preauthorize         price_check: POST /pricing/quotes; credit_check: GET /billing-accounts/{id}/credit
  *   health               GET /me, GET /integrations/{id}/health
+ *   enforcement          GET /enforcement-actions[/{id}], POST /enforcement-actions/{id}/acknowledge (Phase 15)
  *
  * Subscriptions are not created: CloudBill binds resources to subscription items in its resource-resolution phase
  * (Q-17); the subscription reference of `existing_subscription` travels as metadata only.
@@ -228,6 +230,47 @@ final class CloudBillBillingProvider implements BillingDirectory, BillingProvide
         $endpoint = self::data($this->client()->write('POST', 'webhook-endpoints', ['url' => $url, 'event_types' => $eventTypes], 'webhook-endpoint:'.hash('sha256', $url)));
 
         return ['id' => Scalar::string($endpoint['id'] ?? null), 'secret' => Scalar::nullableString($endpoint['secret'] ?? null)];
+    }
+
+    public function enforcementDirectives(): array
+    {
+        // Default filter is status=open, oldest first (contract §6.2). shortcut: first page (100); the next run takes the rest.
+        $rows = $this->client()->get('enforcement-actions', ['limit' => 100])['data'] ?? [];
+
+        return array_values(array_map(self::directiveFrom(...), array_filter(is_array($rows) ? $rows : [], 'is_array')));
+    }
+
+    public function enforcementDirective(string $id): ?EnforcementDirective
+    {
+        try {
+            return self::directiveFrom(self::data($this->client()->get('enforcement-actions/'.rawurlencode($id))));
+        } catch (BillingRefused) {
+            return null; // not ours (directives are visible only to the owning integration) or unknown
+        }
+    }
+
+    public function acknowledgeEnforcement(EnforcementDirective $directive, string $result, string $message, \DateTimeInterface $occurredAt): void
+    {
+        $this->client()->write('POST', 'enforcement-actions/'.rawurlencode($directive->id).'/acknowledge', [
+            'result' => $result,
+            'message' => mb_substr($message, 0, 1000),
+            'occurred_at' => CarbonImmutable::instance($occurredAt)->utc()->toIso8601ZuluString(),
+        ], "enforcement-ack:{$directive->id}:{$directive->retryCount}:{$result}");
+    }
+
+    /** @param  array<mixed>  $d */
+    private static function directiveFrom(array $d): EnforcementDirective
+    {
+        $resource = Scalar::map($d['resource'] ?? null);
+        $account = Scalar::map($d['billing_account'] ?? null);
+
+        return new EnforcementDirective(
+            Scalar::string($d['id'] ?? null), Scalar::string($d['action'] ?? null), Scalar::string($d['scope'] ?? null), Scalar::string($d['status'] ?? null),
+            Scalar::int($d['retry_count'] ?? 0), Scalar::int($d['version'] ?? 0), Scalar::string($d['reason_code'] ?? null), Scalar::nullableString($d['reason_note'] ?? null),
+            Scalar::nullableString($resource['id'] ?? null), Scalar::nullableString($resource['external_resource_type'] ?? null), Scalar::nullableString($resource['external_resource_id'] ?? null),
+            Scalar::nullableString($account['id'] ?? null), Scalar::nullableString($account['customer_external_id'] ?? null),
+            Scalar::nullableString($d['approved_at'] ?? null), Scalar::nullableString($d['issued_at'] ?? null),
+        );
     }
 
     public function customer(string $billingCustomerId): ?BillingCustomer

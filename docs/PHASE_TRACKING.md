@@ -22,7 +22,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 13 | Usage collection and normalisation | 🔵 in review | Implemented 2026-11-30 (see Phase 13 section) |
 | 14 | CloudBill integration | 🔵 in review | Implemented 2026-11-30 (see Phase 14 section); Q-16 provisional, Q-17/Q-10 open in CloudBill |
 | 14A | Self-service onboarding and payment setup (supplementary) | ⬜ | Approved 2026-11-28 (P-10) |
-| 15 | Billing enforcement execution | ⬜ | |
+| 15 | Billing enforcement execution | 🔵 in review | Implemented 2026-11-30 (see Phase 15 section) |
 | 16 | Customer portal and white-label experience | ⬜ | |
 | 17 | Customer notifications and email templates | ⬜ | |
 | 18 | Native ticketing and customer support | ⬜ | |
@@ -277,3 +277,18 @@ customer-wide usage summaries across resources (Phase 16 UX pass).
 
 Not in Phase 14: subscriptions (Q-17, CloudBill row 11), wallet holds (Q-10), `updated` events for plan changes,
 enforcement execution (Phase 15), portal billing views (Phase 16).
+
+## Phase 15 — billing enforcement execution (2026-11-30)
+
+| Area | Delivered |
+|---|---|
+| Reception (ADR-0033) | Signed webhooks hand over the directive id only; polling every minute; directive always read from CloudBill and acted on only while open |
+| Security | Signature + 5-minute window + inbox replay protection (ADR-0032); mapping only through billing registrations and customer links; terminate only when allowed by the installation and approved in CloudBill; restrict/lift_restriction rejected as unsupported |
+| Idempotency | One row per directive, attempts claimed on CloudBill's retry_count, one target per resource (DB-enforced) |
+| Execution | suspend / resume / terminate as lifecycle requests (source `policy`): tracked operations, provider confirmation, history, audit; resume only undoes billing's own suspensions |
+| Acknowledgement | accepted → in_progress → completed / failed / rejected from real outcomes; partial failures listed; final acknowledgement retried until delivered; billing_state updated so the state sync does not repeat it |
+| Admin | Billing → Enforcement (directives, per-resource outcome, "Check billing now") |
+| Tests | 321 backend (11 new), 28 frontend |
+
+Not in Phase 15: restriction (needs an order block per customer), CloudBill's `adapter` execution mode, customer
+notifications about suspension (Phase 17).
