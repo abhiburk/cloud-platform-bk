@@ -122,6 +122,8 @@ it('takes a business from sign-up to an unlocked portal only once billing report
 
     $this->putJson('/api/v1/onboarding/profile', ['name' => 'Globex', 'country_code' => 'IN', 'timezone' => 'Asia/Kolkata', 'locale' => 'en'])
         ->assertUnprocessable()->assertJsonPath('errors.0.field', 'legal_name');
+    $this->putJson('/api/v1/onboarding/profile', ['name' => 'Globex', 'legal_name' => 'Globex Technologies Pvt Ltd', 'country_code' => 'IN', 'phone' => '98765 43210',
+        'timezone' => 'Asia/Kolkata', 'locale' => 'en'])->assertUnprocessable()->assertJsonPath('errors.0.message', 'Include the country code, e.g. +91 98765 43210.');
     $this->putJson('/api/v1/onboarding/profile', ['name' => 'Globex', 'legal_name' => 'Globex Technologies Pvt Ltd', 'country_code' => 'IN', 'phone' => '+91 98765 43210',
         'timezone' => 'Asia/Kolkata', 'locale' => 'en'])->assertOk()->assertJsonPath('data.next', 'billing');
 
@@ -135,7 +137,7 @@ it('takes a business from sign-up to an unlocked portal only once billing report
 
     $progress = $this->postJson('/api/v1/onboarding/billing', obBillingBody())->assertOk()->json('data');
     expect($progress['next'])->toBe('payment')->and(obStep($progress, 'payment'))->toBe('action_required')
-        ->and($this->billing['setup']['customer'])->toMatchArray(['type' => 'business', 'legal_name' => 'Globex Technologies Pvt Ltd', 'display_name' => 'Globex', 'external_id' => $customerId, 'country_code' => 'IN'])
+        ->and($this->billing['setup']['customer'])->toMatchArray(['type' => 'business', 'legal_name' => 'Globex Technologies Pvt Ltd', 'display_name' => 'Globex', 'external_id' => $customerId, 'country_code' => 'IN', 'phone' => '+919876543210'])
         ->and(BillingCustomerLink::query()->sole())->toMatchArray(['customer_id' => $customerId, 'cloudbill_customer_id' => 'cbc_1', 'billing_account_id' => 'ba_1', 'source' => 'onboarding']);
 
     // Submitting again never creates a second billing customer.

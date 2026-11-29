@@ -118,14 +118,15 @@ final readonly class Journey
         $customerId = $this->customerOf($userId) ?? throw new StepNotAvailable;
         $customer = $this->customers->profile($customerId) ?? throw new StepNotAvailable;
         $rules = $this->rules->current();
+        $input['phone'] = self::phone($input['phone'] ?? null);
         $valid = Scalar::map(Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
             'legal_name' => [$customer['type'] === 'company' ? 'required' : 'nullable', 'string', 'max:255'],
             'country_code' => ['required', 'string', 'size:2', 'alpha', ...($rules['allowed_countries'] === [] ? [] : [Rule::in($rules['allowed_countries'])])],
-            'phone' => [$rules['phone_required'] ? 'required' : 'nullable', 'string', 'max:50', 'regex:/^\+?[0-9 ()-]{6,20}$/D'],
+            'phone' => [$rules['phone_required'] ? 'required' : 'nullable', 'string', self::PHONE_RULE],
             'timezone' => ['required', 'timezone:all'],
             'locale' => ['required', 'string', 'max:10'],
-        ], ['phone.regex' => 'Use digits, spaces and an optional leading +, e.g. +91 98765 43210.', 'country_code.in' => 'Sign-up is not available in this country.'])->validate());
+        ], ['phone.regex' => self::PHONE_MESSAGE, 'country_code.in' => 'Sign-up is not available in this country.'], ['legal_name' => 'registered company name', 'country_code' => 'country', 'timezone' => 'time zone', 'locale' => 'language'])->validate());
 
         DB::transaction(function () use ($userId, $customerId, $customer, $valid): void {
             $phone = Scalar::nullableString($valid['phone'] ?? null);
@@ -188,7 +189,11 @@ final readonly class Journey
             'currency' => ['required', Rule::in($options['currencies'])],
             'payment_model' => ['required', Rule::in($options['payment_models'])],
             'billing_email' => ['required', 'email', 'max:255'],
-        ], ['address.country_code.in' => 'Choose one of the listed countries.', 'currency.in' => 'Choose one of the listed currencies.', 'payment_model.in' => 'Choose one of the offered payment options.'])->validate());
+        ], ['address.country_code.in' => 'Choose one of the listed countries.', 'currency.in' => 'Choose one of the listed currencies.', 'payment_model.in' => 'Choose one of the offered payment options.'], [
+            'address.line1' => 'address', 'address.line2' => 'address line 2', 'address.city' => 'city', 'address.subdivision_code' => 'state or province',
+            'address.region' => 'region', 'address.postal_code' => 'postal code', 'address.country_code' => 'country', 'tax_id.value' => 'tax ID',
+            'tax_id.type' => 'tax ID type', 'payment_model' => 'payment option', 'billing_email' => 'billing email',
+        ])->validate());
         $address = array_filter(Scalar::map($valid['address']), static fn (mixed $v): bool => $v !== null && $v !== '');
         $taxId = is_array($valid['tax_id'] ?? null) && ($valid['tax_id']['value'] ?? '') !== '' ? ['type' => $valid['tax_id']['type'], 'value' => $valid['tax_id']['value']] : null;
 
@@ -243,10 +248,24 @@ final readonly class Journey
         try {
             return $this->billing->topUpLink($customerId, $amount, $this->urls->to('onboarding', ['payment' => 'returned']));
         } catch (BillingRefused $refused) {
-            throw ValidationException::withMessages(['amount' => $refused->fieldErrors['amount'] ?? 'Billing refused this amount.']);
+            // Only an amount problem is the payer's to fix; anything else is the provider's setup (e.g. return URL not allowed).
+            throw ValidationException::withMessages(['amount' => $refused->fieldErrors['amount'] ?? 'The payment page could not be opened. Please try again later or contact support.']);
         } catch (BillingUnavailable) {
             throw new BillingTemporarilyUnavailable;
         }
+    }
+
+    /** International format, as billing requires: + country code and 7–15 digits in all (E.164). */
+    public const PHONE_RULE = 'regex:/^\+[1-9][0-9]{6,14}$/D';
+
+    public const PHONE_MESSAGE = 'Include the country code, e.g. +91 98765 43210.';
+
+    /** Phone numbers are typed with spaces, brackets or dashes; they are stored without them (E.164 once valid). */
+    public static function phone(mixed $value): ?string
+    {
+        $phone = is_string($value) ? (string) preg_replace('/[\s().-]/', '', $value) : '';
+
+        return $phone === '' ? null : $phone;
     }
 
     /** Billing's answer changed (webhook): finish onboarding when that was the last thing missing. */
@@ -333,7 +352,10 @@ final readonly class Journey
         $map = ['billing_account.currency' => 'currency', 'billing_account.payment_model' => 'payment_model', 'billing_account.billing_email' => 'billing_email', 'billing_account.tax_id_id' => 'tax_id.value'];
         $errors = [];
         foreach ($refused->fieldErrors as $field => $message) {
-            $errors[$map[$field] ?? (str_starts_with($field, 'customer.') ? 'form' : $field)] = $message;
+            // Account-level details (name, phone, country) were entered on the profile step: say so in plain words.
+            $errors[$map[$field] ?? (str_starts_with($field, 'customer.') ? 'form' : $field)] = str_starts_with($field, 'customer.')
+                ? 'Billing could not accept your '.str_replace('_', ' ', substr($field, 9)).'. Please go back to your details and check it.'
+                : $message;
         }
 
         return $errors === [] ? ['form' => 'Billing could not accept these details. Please check them and try again.'] : $errors;

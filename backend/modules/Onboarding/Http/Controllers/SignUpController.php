@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Contracts\PortalSignUp;
+use Modules\Onboarding\Application\Journey;
 use Modules\Onboarding\Application\OnboardingRules;
 use Modules\Onboarding\Domain\Models\TermsAcceptance;
 use Modules\Onboarding\Domain\RegistrationClosed;
@@ -41,15 +42,16 @@ final readonly class SignUpController
         if ($rules['registration'] !== 'open') {
             throw new RegistrationClosed;
         }
+        $request->merge(['phone' => Journey::phone($request->input('phone'))]);
         $data = Scalar::map($request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email:strict', 'max:255'],
             'password' => ['required', 'string', 'max:255'],
-            'phone' => [$rules['phone_required'] ? 'required' : 'nullable', 'string', 'max:50', 'regex:/^\+?[0-9 ()-]{6,20}$/D'],
+            'phone' => [$rules['phone_required'] ? 'required' : 'nullable', 'string', Journey::PHONE_RULE],
             'terms' => ['accepted'],
             /** Leave empty. Filled in by bots only; such requests get the usual answer and create nothing. */
             'website' => ['nullable', 'string', 'max:255'],
-        ], ['terms.accepted' => 'Please accept the terms to create an account.', 'phone.regex' => 'Use digits, spaces and an optional leading +.']));
+        ], ['terms.accepted' => 'Please accept the terms to create an account.', 'phone.regex' => Journey::PHONE_MESSAGE]));
 
         if (! filled($data['website'] ?? null)) {
             DB::transaction(function () use ($data, $rules, $request): void {

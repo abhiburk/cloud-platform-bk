@@ -77,6 +77,8 @@ function progress(
   }
 }
 
+const mounted: { unmount: () => void }[] = []
+
 async function mountWith(component: object, path = '/onboarding') {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -89,15 +91,16 @@ async function mountWith(component: object, path = '/onboarding') {
   })
   await router.push(path)
   const wrapper = mount(component, { global: { plugins: [router, i18n] }, attachTo: document.body })
+  mounted.push(wrapper)
   await flushPromises()
   return wrapper
 }
 
 afterEach(() => {
+  mounted.splice(0).forEach((w) => w.unmount())
   vi.unstubAllGlobals()
   resetOnboarding()
   currentUser.value = null
-  document.body.innerHTML = ''
 })
 
 describe('OnboardingView', () => {
@@ -140,6 +143,51 @@ describe('OnboardingView', () => {
     await wrapper.get('[data-test="switch-prepaid"]').trigger('click')
     await flushPromises()
     expect(posts.some((u) => u.endsWith('/onboarding/payment-model'))).toBe(true)
+  })
+})
+
+describe('BillingStep draft', () => {
+  it('starts from the new profile country when the draft was made before the profile changed', async () => {
+    currentUser.value = { id: 'u1' } as never
+    sessionStorage.setItem(
+      'onboarding-billing:c1',
+      JSON.stringify({
+        profile_country: 'AF',
+        form: { address: { country_code: 'AF', city: 'Kabul' } },
+      }),
+    )
+    vi.stubGlobal('fetch', async (input: Request) =>
+      respond({
+        data: input.url.endsWith('/billing-options')
+          ? {
+              countries: [
+                {
+                  code: 'IN',
+                  name: 'India',
+                  subdivisions: [],
+                  subdivision_required: false,
+                  tax_id_required_for_business: false,
+                  tax_id_types: [],
+                },
+                {
+                  code: 'AF',
+                  name: 'Afghanistan',
+                  subdivisions: [],
+                  subdivision_required: false,
+                  tax_id_required_for_business: false,
+                  tax_id_types: [],
+                },
+              ],
+              currencies: ['INR'],
+              payment_models: ['prepaid'],
+            }
+          : progress('billing'),
+      }),
+    )
+    const wrapper = await mountWith(OnboardingView)
+    expect(wrapper.get('#b-country').text()).toBe('India')
+    expect((wrapper.get('#b-city').element as HTMLInputElement).value).toBe('')
+    sessionStorage.clear()
   })
 })
 

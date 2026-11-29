@@ -47,10 +47,13 @@ const emit = defineEmits<{ back: [] }>()
 const { t } = useI18n()
 const storageKey = `onboarding-billing:${props.progress.customer?.id ?? ''}`
 const company = computed(() => props.progress.customer?.type === 'company')
-const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as Record<
-  string,
-  unknown
-> | null
+const profileCountry = props.progress.customer?.country_code ?? ''
+const draft = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as {
+  profile_country?: string
+  form?: Record<string, unknown>
+} | null
+// A draft made before the profile country changed starts from the new country (and no state).
+const saved = draft?.profile_country === profileCountry ? draft.form : null
 const form = reactive({
   payment_model: '',
   currency: '',
@@ -62,12 +65,17 @@ const form = reactive({
     subdivision_code: '',
     region: '',
     postal_code: '',
-    country_code: props.progress.customer?.country_code ?? '',
+    country_code: profileCountry,
   },
   tax_id: { type: '', value: '' },
   ...saved,
 })
-watch(form, () => sessionStorage.setItem(storageKey, JSON.stringify(form)), { deep: true })
+watch(
+  form,
+  () =>
+    sessionStorage.setItem(storageKey, JSON.stringify({ profile_country: profileCountry, form })),
+  { deep: true },
+)
 
 const options = ref<BillingOptions | null>(null)
 const unavailable = ref(false)
