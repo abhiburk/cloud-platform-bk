@@ -25,6 +25,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $tenant_id
  * @property string $name
  * @property string $email
+ * @property string|null $phone unverified
  * @property string $password
  * @property string|null $mfa_secret encrypted
  * @property CarbonImmutable|null $mfa_enabled_at

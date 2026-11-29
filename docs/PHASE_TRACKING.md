@@ -21,7 +21,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 12 | Existing resource import and migration | ⏸ deferred | Owner 2026-11-29: plan after the other phases; not a priority now. Discovered resources stay `discovered` with billing `pending_decision` until then (Lifecycle → Activate can adopt single resources) |
 | 13 | Usage collection and normalisation | 🔵 in review | Implemented 2026-11-30 (see Phase 13 section) |
 | 14 | CloudBill integration | 🔵 in review | Implemented 2026-11-30 (see Phase 14 section); Q-16 provisional, Q-17/Q-10 open in CloudBill |
-| 14A | Self-service onboarding and payment setup (supplementary) | ⬜ | Approved 2026-11-28 (P-10) |
+| 14A | Self-service onboarding (re-scoped v2) | 🟨 | Backend done 2026-12-01 (ADR-0039; CloudBill contract v1.1, ADR-0041); Provider Admin and portal screens next |
 | 15 | Billing enforcement execution | 🔵 in review | Implemented 2026-11-30 (see Phase 15 section) |
 | 16 | Customer portal and white-label experience | 🔵 in review | Implemented 2026-11-30 (see Phase 16 section) |
 | 17 | Customer notifications and email templates | 🔵 in review | Implemented 2026-11-30 (see Phase 17 section) |

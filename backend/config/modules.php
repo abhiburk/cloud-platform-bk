@@ -13,6 +13,7 @@ use Modules\Licensing\LicensingServiceProvider;
 use Modules\Lifecycle\LifecycleServiceProvider;
 use Modules\Networking\NetworkingServiceProvider;
 use Modules\Notifications\NotificationsServiceProvider;
+use Modules\Onboarding\OnboardingServiceProvider;
 use Modules\Operations\OperationsServiceProvider;
 use Modules\Orchestration\OrchestrationServiceProvider;
 use Modules\Platform\PlatformServiceProvider;
@@ -48,6 +49,7 @@ return [
         WebhooksServiceProvider::class,     // layer 6
         OrchestrationServiceProvider::class, // layer 7
         LifecycleServiceProvider::class,    // layer 7
+        OnboardingServiceProvider::class,   // layer 7
     ],
 
 ];

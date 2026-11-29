@@ -374,12 +374,7 @@ final class CloudBillBillingProvider implements BillingDirectory, BillingProvide
 
     private function client(): CloudBillClient
     {
-        $settings = BillingSettings::query()->first();
-        if ($settings === null || blank($settings->cloudbill_url) || blank($settings->cloudbill_api_key)) {
-            throw new BillingUnavailable('No CloudBill connection is configured.');
-        }
-
-        return new CloudBillClient((string) $settings->cloudbill_url, (string) $settings->cloudbill_api_key, config()->integer('cloud-platform.billing.timeout_seconds', 15));
+        return CloudBillClient::forTenant();
     }
 
     /**

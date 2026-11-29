@@ -21,7 +21,8 @@ use Modules\Shared\Domain\TenantModel;
  * @property string $name
  * @property string $type company|individual
  * @property string|null $legal_name
- * @property string $status active|suspended|closed
+ * @property string $status pending|active|suspended|closed
+ * @property CarbonImmutable|null $onboarded_at
  * @property string|null $email
  * @property string|null $phone
  * @property string|null $country_code
@@ -35,6 +36,9 @@ final class Customer extends TenantModel implements CustomerScoped
 {
     /** @use HasFactory<CustomerFactory> */
     use HasFactory;
+
+    /** Signed up, onboarding not complete: no access to the platform yet (ADR-0039). */
+    public const STATUS_PENDING = 'pending';
 
     public const STATUS_ACTIVE = 'active';
 
@@ -72,6 +76,6 @@ final class Customer extends TenantModel implements CustomerScoped
 
     protected function casts(): array
     {
-        return ['closed_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime'];
+        return ['closed_at' => 'immutable_datetime', 'onboarded_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime'];
     }
 }

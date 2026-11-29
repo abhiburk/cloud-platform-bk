@@ -31,6 +31,7 @@ const MODULE_LAYERS = [
     'Networking' => 6,
     'Orchestration' => 7,
     'Lifecycle' => 7,
+    'Onboarding' => 7,
 ];
 
 /** @return list<string> */

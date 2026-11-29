@@ -19,6 +19,12 @@ final readonly class CustomerOwnership
         return $this->customerStatus === 'closed';
     }
 
+    /** Signed up, onboarding not complete (ADR-0039). */
+    public function isPending(): bool
+    {
+        return $this->customerStatus === 'pending';
+    }
+
     public function isActive(): bool
     {
         return $this->customerStatus === 'active';

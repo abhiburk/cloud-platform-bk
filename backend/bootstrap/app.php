@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Modules\Identity\Http\Middleware\EnsureCustomerOnboarded;
 use Modules\Identity\Http\Middleware\LogApiKeyUsage;
 use Modules\Identity\Http\Middleware\RequireRecentConfirmation;
 use Modules\Identity\Http\Middleware\TrackSession;
@@ -30,7 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['idempotent' => EnforceIdempotency::class, 'confirmed' => RequireRecentConfirmation::class]);
         // Signed-in sessions are recorded and can be ended from elsewhere; API key requests are logged (Phase 20).
         $middleware->web(append: [TrackSession::class]);
-        $middleware->api(append: [TrackSession::class, LogApiKeyUsage::class]);
+        $middleware->api(append: [TrackSession::class, LogApiKeyUsage::class, EnsureCustomerOnboarded::class]);
         // Signed inbound webhooks: tenant from the verified host, JSON answers, no session/CSRF/auth.
         $middleware->group('webhooks', [ResolveTenantFromHost::class, ForceJsonResponse::class]);
         // Browser requests from the portal (SANCTUM_STATEFUL_DOMAINS) get session + CSRF on /api.

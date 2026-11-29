@@ -19,15 +19,19 @@ use Modules\Identity\Application\EloquentStaffDirectory;
 use Modules\Identity\Application\MembershipRecipients;
 use Modules\Identity\Application\Policies\PortalUserPolicy;
 use Modules\Identity\Application\Policies\StaffUserPolicy;
+use Modules\Identity\Application\PortalSignUps;
 use Modules\Identity\Application\RecordLogin;
 use Modules\Identity\Console\CreateStaffUserCommand;
 use Modules\Identity\Console\SyncPermissionsCommand;
 use Modules\Identity\Contracts\CustomerRecipients;
+use Modules\Identity\Contracts\PendingCustomerAccess;
+use Modules\Identity\Contracts\PortalSignUp;
 use Modules\Identity\Contracts\StaffDirectory;
 use Modules\Identity\Domain\Models\PersonalAccessToken;
 use Modules\Identity\Domain\Models\PortalUser;
 use Modules\Identity\Domain\Models\StaffUser;
 use Modules\Identity\Domain\PermissionCatalog;
+use Modules\Identity\Infrastructure\DenyPendingCustomers;
 use Modules\Identity\Infrastructure\MembershipCustomerAccess;
 use Modules\Shared\Infrastructure\Modules\ModuleServiceProvider;
 
@@ -39,6 +43,8 @@ final class IdentityServiceProvider extends ModuleServiceProvider
         $this->app->bind(CustomerAccess::class, MembershipCustomerAccess::class);
         $this->app->bind(CustomerRecipients::class, MembershipRecipients::class);
         $this->app->bind(StaffDirectory::class, EloquentStaffDirectory::class);
+        $this->app->bindIf(PendingCustomerAccess::class, DenyPendingCustomers::class);
+        $this->app->bind(PortalSignUp::class, PortalSignUps::class);
     }
 
     public function boot(): void

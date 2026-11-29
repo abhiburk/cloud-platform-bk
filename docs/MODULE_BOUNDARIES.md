@@ -29,7 +29,7 @@ their `Contracts/` and `Domain/Events/` (Shared is fully public). Keep it in syn
 | 4 | Inventory, Notifications |
 | 5 | Catalog, Operations, Usage, Helpdesk |
 | 6 | Compute, Storage, Networking, Billing (reads usage), Webhooks |
-| 7 | Orchestration, Lifecycle |
+| 7 | Orchestration, Lifecycle, Onboarding |
 
 Identity sits above Customers because memberships reference customers; Customers checks access through Laravel's
 Gate and its own `CustomerAccess` contract, which Identity implements. Later modules are added to the table when built.
@@ -59,6 +59,7 @@ Gate and its own `CustomerAccess` contract, which Identity implements. Later mod
 | 17 | **Helpdesk** (ticketing and knowledge base) | Tickets, messages, attachments, departments, SLA, KB | Customers, Inventory, Notifications | 18 |
 | 18 | **Operations** | Health dashboards, job/queue status, system checks, maintenance mode | all (read only) | 19 |
 | 19 | **Webhooks** (outbound) | Customer webhook endpoints, subscriptions, deliveries | Shared kernel (outbox) | 20 |
+| 20 | **Onboarding** | Self-service sign-up and onboarding journey (derived progress), onboarding settings, terms acceptances; the pending-customer allow-list (ADR-0039) | Identity, Customers, Billing, Platform (contracts) | 14A |
 
 Adapters live in the owning module's `Infrastructure/` layer, as CloudBill keeps its payment gateways inside Payments:
 `modules/ProviderConnections/Infrastructure/CloudStack` (phase 4), `modules/Billing/Infrastructure/CloudBill` (phase 14).

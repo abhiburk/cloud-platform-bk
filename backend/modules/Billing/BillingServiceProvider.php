@@ -9,11 +9,13 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Modules\Billing\Application\BillingHooks;
 use Modules\Billing\Application\BillingSettingsService;
 use Modules\Billing\Application\EnforcementGateway;
+use Modules\Billing\Application\OnboardingBilling;
 use Modules\Billing\Console\ReconcileBillingCommand;
 use Modules\Billing\Console\RetryBillingCommand;
 use Modules\Billing\Console\SyncBillingCommand;
 use Modules\Billing\Contracts\BillingDirectory;
 use Modules\Billing\Contracts\BillingEnforcement;
+use Modules\Billing\Contracts\BillingOnboarding;
 use Modules\Billing\Contracts\BillingProvider;
 use Modules\Billing\Contracts\BillingSettingsStore;
 use Modules\Billing\Contracts\BillingWorkflow;
@@ -46,6 +48,7 @@ final class BillingServiceProvider extends ModuleServiceProvider
         $this->app->bind(BillingWorkflow::class, BillingHooks::class);
         $this->app->bind(BillingEnforcement::class, EnforcementGateway::class);
         $this->app->bind(BillingSettingsStore::class, BillingSettingsService::class);
+        $this->app->bind(BillingOnboarding::class, OnboardingBilling::class);
 
         config(['cloud-platform.outbox.handlers' => [
             ...config()->array('cloud-platform.outbox.handlers', []),

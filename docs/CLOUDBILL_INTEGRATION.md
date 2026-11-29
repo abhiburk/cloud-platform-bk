@@ -199,6 +199,19 @@ Portal → our API → adapter → CloudBill: `GET /invoices?billing_account_id=
 `POST /invoices/{invoice}/payment-link`, `GET /billing-accounts/{account}/wallet`, top-ups. Authorised by our
 policies (only members with billing permission of that customer); the CloudBill key never reaches the browser.
 
+## 11a. Self-service onboarding (Phase 14A v2, ADR-0039) [Implemented, CloudBill contract v1.1 §12]
+
+`Billing\Contracts\BillingOnboarding` (implemented by `OnboardingBilling`): `GET /billing-setup/options` + `GET
+/pricing/currencies` (cached 10 min), `POST /billing-setups` (billing customer + address + tax ID + default billing
+account; external id = CMP customer UUID; content-derived idempotency key), `GET /billing-accounts/{id}` and
+`/readiness` (polling, ≥ 5 s), `PATCH /billing-accounts/{id}` (payment model), `POST
+/billing-accounts/{id}/wallet/top-up-links` (return URL on the portal; its host must be on the integration's
+`return_url_hosts` in CloudBill). Webhooks `billing_account.readiness_changed`, `billing_account.postpaid_approved`,
+`billing_account.postpaid_rejected` update the link's cache (`payment_model`, `postpaid_*`, `ready_for_service`,
+`readiness_*`); readiness versions only move forward. Per tenant in CloudBill: a default legal entity, the portal
+hosts in `return_url_hosts`, scopes `customers:read|write`, `wallets:write`, `prices:read`. Gap noted: CloudBill's
+OpenAPI does not describe the items of `GET /pricing/currencies` (`{currency, status}` read from its code).
+
 ## 12. Open dependencies on CloudBill (summary)
 
 | ID | Dependency | Blocks |

@@ -78,6 +78,9 @@ final class PermissionCatalog
 
     public const OWNER = 'owner';
 
+    /** The portal role of whoever created or owns a customer. */
+    public const CUSTOMER_OWNER = 'customer_owner';
+
     /** @var array<string, list<string>> staff role => permissions */
     public const STAFF_ROLES = [
         self::OWNER => ['admin.access', 'staff.view', 'staff.manage', 'portal_users.view', 'portal_users.manage', 'customers.view', 'customers.manage', 'connections.view', 'connections.manage', 'inventory.view', 'inventory.sync', 'resellers.view', 'resellers.manage', 'catalog.view', 'catalog.manage', 'compute.view', 'compute.manage', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.manage', 'lifecycle.manage', 'billing.manage', 'branding.manage', 'notifications.manage', 'support.view', 'support.manage', 'support.settings', 'ops.view', 'ops.manage'],

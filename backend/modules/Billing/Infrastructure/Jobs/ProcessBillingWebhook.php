@@ -10,6 +10,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
+use Modules\Billing\Application\OnboardingBilling;
 use Modules\Billing\Domain\Events\EnforcementDirectiveReceived;
 use Modules\Billing\Domain\Models\BillingCustomerLink;
 use Modules\Billing\Domain\Models\BillingRegistration;
@@ -45,6 +46,9 @@ final class ProcessBillingWebhook implements ShouldQueue
         try {
             if (str_starts_with($event->event_type, 'resource.') && $event->event_type !== 'resource.inventory_discrepancy') {
                 $this->resourceChanged($event->payload);
+            }
+            if (in_array($event->event_type, ['billing_account.readiness_changed', 'billing_account.postpaid_approved', 'billing_account.postpaid_rejected'], true)) {
+                app(OnboardingBilling::class)->received($event->event_type, Scalar::map(Scalar::map($event->payload['data'] ?? null)['object'] ?? null));
             }
             if ($event->event_type === 'notification.requested') {
                 $this->relayNotification($event->payload);

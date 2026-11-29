@@ -34,6 +34,7 @@ final readonly class Customers
 
             $customer = new Customer($valid);
             $customer->reseller_id = $this->resellerOrNull($resellerId);
+            $customer->onboarded_at = Date::now(); // set up by staff: nothing left to onboard
             $customer->save();
             $this->audit->record('customer.created', $customer, [...$valid, 'reseller_id' => $customer->reseller_id]);
 
@@ -75,6 +76,9 @@ final readonly class Customers
         DB::transaction(function () use ($customer, $status, $reason): void {
             $from = $customer->status;
             $customer->forceFill(['status' => $status, 'closed_at' => $status === Customer::STATUS_CLOSED ? Date::now() : null])->save();
+            if ($from === Customer::STATUS_PENDING && $status === Customer::STATUS_ACTIVE) {
+                $customer->forceFill(['onboarded_at' => Date::now()])->save(); // activating a pending customer completes its onboarding
+            }
             $this->audit->record('customer.status_changed', $customer, ['from' => $from, 'to' => $status, 'reason' => $reason]);
         });
     }

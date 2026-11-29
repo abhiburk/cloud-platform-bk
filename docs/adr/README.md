@@ -42,3 +42,4 @@ Format: Context → Decision → Consequences. Status `Proposed` until the owner
 | [0036](0036-native-helpdesk.md) | Native helpdesk (tickets, SLA, knowledge base) | Accepted (2026-11-30) |
 | [0037](0037-operations-monitoring.md) | Provider Admin operations monitoring | Accepted (2026-11-30) |
 | [0038](0038-api-keys-webhooks-and-account-security.md) | API keys, customer webhooks and account security | Accepted (2026-11-30) |
+| [0039](0039-self-service-onboarding.md) | Self-service onboarding with billing-decided readiness | Accepted (2026-12-01) |

@@ -34,7 +34,7 @@ final readonly class BillingIntegration
     private const CODE = '/^[a-z0-9][a-z0-9._-]{0,99}$/';
 
     /** Events the CMP acts on; others are not subscribed. */
-    public const WEBHOOK_EVENTS = ['resource.*', 'enforcement.*', 'notification.requested'];
+    public const WEBHOOK_EVENTS = ['resource.*', 'enforcement.*', 'notification.requested', 'billing_account.readiness_changed', 'billing_account.postpaid_approved', 'billing_account.postpaid_rejected'];
 
     public function __construct(
         private BillingProvider $provider,
@@ -171,6 +171,12 @@ final readonly class BillingIntegration
         }
 
         return $types;
+    }
+
+    /** Link made by self-service onboarding (POST /billing-setups created the billing customer and its default account). */
+    public function linkFromOnboarding(string $customerId, string $billingCustomerId, string $externalId, string $billingAccountId, ?Authenticatable $actor): BillingCustomerLink
+    {
+        return $this->saveLink($customerId, $billingCustomerId, $externalId, $billingAccountId, 'onboarding', $actor);
     }
 
     private function saveLink(string $customerId, string $billingCustomerId, ?string $externalId, ?string $billingAccountId, string $source, ?Authenticatable $actor): BillingCustomerLink

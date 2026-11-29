@@ -7,6 +7,7 @@ namespace Modules\Identity\Application;
 use Illuminate\Database\Eloquent\Model;
 use Laravel\Sanctum\PersonalAccessToken;
 use Modules\Customers\Contracts\CustomerDirectory;
+use Modules\Identity\Contracts\PendingCustomerAccess;
 use Modules\Identity\Domain\Models\Membership;
 use Modules\Identity\Domain\Models\PortalUser;
 use Modules\Identity\Domain\Models\ResellerMembership;
@@ -20,13 +21,13 @@ use Spatie\Permission\PermissionRegistrar;
  * policies, Filament and API controllers all end here.
  *
  *  - Staff: active, and a role in their own tenant grants the permission.
- *  - Portal: active; the customer not closed (suspended = read-only); a role *in that customer* (direct membership),
+ *  - Portal: active; the customer not closed (suspended = read-only; pending = only what onboarding allows); a role *in that customer* (direct membership),
  *    or a reseller role when the user's active reseller owns the customer; with an API token, the token's abilities
  *    must include it too (a token never exceeds its user).
  */
 final readonly class Authorizer
 {
-    public function __construct(private PermissionRegistrar $registrar, private CustomerDirectory $customers) {}
+    public function __construct(private PermissionRegistrar $registrar, private CustomerDirectory $customers, private PendingCustomerAccess $pending) {}
 
     public function staffCan(StaffUser $user, string $permission): bool
     {
@@ -47,7 +48,10 @@ final readonly class Authorizer
         if ($ownership === null || $ownership->isClosed()) {
             return false; // closed customers are out of reach for everyone in the portal
         }
-        if (! $ownership->isActive() && ! str_ends_with($permission, '.view')) {
+        if ($ownership->isPending() && ! $this->pending->allowsPermission($permission)) {
+            return false; // onboarding not complete: nothing but what onboarding allows (ADR-0039)
+        }
+        if (! $ownership->isActive() && ! $ownership->isPending() && ! str_ends_with($permission, '.view')) {
             return false; // suspended: read-only
         }
 

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Modules\Billing\Contracts\Exceptions\BillingRefused;
 use Modules\Billing\Contracts\Exceptions\BillingUnavailable;
+use Modules\Billing\Domain\Models\BillingSettings;
 use Modules\Shared\Domain\Scalar;
 use Modules\Shared\Http\Middleware\AssignRequestId;
 
@@ -25,6 +26,17 @@ final readonly class CloudBillClient
     public function __construct(private string $baseUrl, private string $apiKey, private int $timeoutSeconds = 15) {}
 
     /** "https://billing.example" or ".../api/v1" → the API root. */
+    /** The tenant's configured CloudBill connection. */
+    public static function forTenant(): self
+    {
+        $settings = BillingSettings::query()->first();
+        if ($settings === null || blank($settings->cloudbill_url) || blank($settings->cloudbill_api_key)) {
+            throw new BillingUnavailable('No CloudBill connection is configured.');
+        }
+
+        return new self((string) $settings->cloudbill_url, (string) $settings->cloudbill_api_key, config()->integer('cloud-platform.billing.timeout_seconds', 15));
+    }
+
     public static function apiRoot(string $url): string
     {
         return rtrim((string) preg_replace('#/api/v1/?$#', '', rtrim($url, '/')), '/').'/api/v1';
@@ -80,6 +92,13 @@ final readonly class CloudBillClient
             throw new BillingUnavailable($message);
         }
 
-        throw new BillingRefused($message, $code);
+        $fields = [];
+        foreach (is_array($response->json('errors')) ? $response->json('errors') : [] as $error) {
+            if (is_array($error) && is_string($error['field'] ?? null) && is_string($error['message'] ?? null)) {
+                $fields[$error['field']] ??= $error['message'];
+            }
+        }
+
+        throw new BillingRefused($message, $code, null, $fields);
     }
 }
