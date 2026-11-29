@@ -1,7 +1,7 @@
 # Phase tracking
 
 Updated only when work is actually complete (C §22 step 7). Status: ⬜ not started · 🟡 in progress · 🔵 in review ·
-✅ done.
+✅ done · ⏸ deferred.
 
 | Phase | Scope | Status | Notes |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 10 | Provisioning and order orchestration | 🔵 in review | Implemented 2026-11-28 (see Phase 10 section); CloudBill calls not implemented (Phase 14) |
 | 10A | Design system, portal foundation, account basics (supplementary) | 🔵 in review | Implemented 2026-11-28 (see Phase 10A section); shadcn default Neutral theme, sidebar-07 layout, login-02 auth screens (Q-31) |
 | 11 | Resource lifecycle and automation | 🔵 in review | Implemented 2026-11-29 (see Phase 11 section) |
-| 12 | Existing resource import and migration | ⬜ | |
+| 12 | Existing resource import and migration | ⏸ deferred | Owner 2026-11-29: plan after the other phases; not a priority now. Discovered resources stay `discovered` with billing `pending_decision` until then (Lifecycle → Activate can adopt single resources) |
 | 13 | Usage collection and normalization | ⬜ | |
 | 14 | CloudBill integration | ⬜ | CloudBill dependencies Q-16, Q-17, Q-10 |
 | 14A | Self-service onboarding and payment setup (supplementary) | ⬜ | Approved 2026-11-28 (P-10) |

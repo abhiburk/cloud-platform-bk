@@ -105,3 +105,6 @@ and existing phases gain scope. Prompts for every remaining phase: [PHASE_PROMPT
 | 24 | Accessibility audit, performance budgets, localisation check |
 
 Order: 10A → 11 → 12 → 13 → 14 → 14A → 15 → 16 → 17 → 18 → 19 → 20 → 21 → 22 → 23 → 24.
+
+**Deferred (owner, 2026-11-29):** Phase 12 (import and migration) moves after the other phases. Phase 14 does not
+depend on it for new resources; imported-resource registration simply waits.
