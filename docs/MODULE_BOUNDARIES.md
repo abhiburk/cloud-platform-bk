@@ -28,7 +28,7 @@ their `Contracts/` and `Domain/Events/` (Shared is fully public). Keep it in syn
 | 3 | Identity, ProviderConnections |
 | 4 | Inventory, Notifications |
 | 5 | Catalog, Operations, Usage, Helpdesk |
-| 6 | Compute, Storage, Networking, Billing (reads usage) |
+| 6 | Compute, Storage, Networking, Billing (reads usage), Webhooks |
 | 7 | Orchestration, Lifecycle |
 
 Identity sits above Customers because memberships reference customers; Customers checks access through Laravel's

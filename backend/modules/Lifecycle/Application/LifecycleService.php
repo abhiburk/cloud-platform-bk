@@ -22,6 +22,7 @@ use Modules\Operations\Contracts\OperationInProgress;
 use Modules\Operations\Contracts\ResourceActions;
 use Modules\Operations\Domain\Events\OperationFinished;
 use Modules\ProviderConnections\Contracts\Data\ResourceState;
+use Modules\Shared\Contracts\CustomerEvents;
 use Modules\Shared\Contracts\CustomerNotifier;
 use Modules\Shared\Contracts\TenantContext;
 use Modules\Shared\Infrastructure\Audit\Audit;
@@ -217,6 +218,8 @@ final readonly class LifecycleService
         };
         app(CustomerNotifier::class)->notify($resource->customerId, "resource.{$verb}", "{$resource->name} was {$verb}", $body, "/resources/{$resource->id}", 'customer.view',
             'resource.lifecycle', ['resource_name' => $resource->name, 'event' => $verb, 'reason' => $body]);
+        app(CustomerEvents::class)->publish($resource->customerId, "resource.{$verb}", ['resource_id' => $resource->id, 'name' => $resource->name, 'type' => $resource->type->value,
+            'service_state' => $request->transition->result()[1], 'source' => $request->source === 'policy' ? 'billing' : 'provider']);
     }
 
     private function fail(LifecycleRequest $request, string $error): void

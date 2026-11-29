@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 import NotificationSettings from './NotificationSettings.vue'
+import SecuritySettings from './SecuritySettings.vue'
 
 /** The user's own profile and security, and — with the right role — the customer's organisation, contacts, team. */
 const { t } = useI18n()
@@ -115,7 +116,9 @@ const manageOrg = computed(() => can('customer.update'))
       <TabsTrigger v-if="currentCustomer" value="contacts">{{ t('account.contacts') }}</TabsTrigger>
       <TabsTrigger v-if="can('members.view')" value="members">{{ t('account.members') }}</TabsTrigger>
       <TabsTrigger value="notifications">{{ t('notify.title') }}</TabsTrigger>
+      <TabsTrigger value="mfa">{{ t('security.title') }}</TabsTrigger>
     </TabsList>
+    <TabsContent value="mfa"><SecuritySettings /></TabsContent>
     <TabsContent value="notifications"><NotificationSettings /></TabsContent>
 
     <TabsContent value="profile">

@@ -26,9 +26,18 @@ export function loadSession(force = false): Promise<void> {
   return loaded
 }
 
-export async function signIn(email: string, password: string): Promise<void> {
+/** Signs in; answers 'mfa' when two-step verification needs a code next (see completeMfa). */
+export async function signIn(email: string, password: string): Promise<'ok' | 'mfa'> {
   await ensureCsrfCookie()
   const { data } = await unwrap(api.POST('/auth/login', { body: { email, password } }))
+  if ((data as { mfa_required?: boolean }).mfa_required === true) return 'mfa'
+  currentUser.value = data as unknown as Me
+  loaded = Promise.resolve()
+  return 'ok'
+}
+
+export async function completeMfa(code: string): Promise<void> {
+  const { data } = await unwrap(api.POST('/auth/mfa', { body: { code } as never }))
   currentUser.value = data as unknown as Me
   loaded = Promise.resolve()
 }

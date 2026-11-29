@@ -25,6 +25,7 @@ use Modules\Operations\Domain\Events\OperationFinished;
 use Modules\Orchestration\Contracts\OrderStatus;
 use Modules\Orchestration\Domain\Models\Order;
 use Modules\Orchestration\Domain\Models\OrderEvent;
+use Modules\Shared\Contracts\CustomerEvents;
 use Modules\Shared\Contracts\CustomerNotifier;
 use Modules\Shared\Domain\Exceptions\CloudPlatformException;
 use Modules\Shared\Infrastructure\Audit\Audit;
@@ -219,6 +220,7 @@ final readonly class OrderProcessor
         $this->audit->record('order.completed', $order, ['resource_id' => $resourceId]);
         app(CustomerNotifier::class)->notify($order->customer_id, 'order.completed', "{$order->name} is ready", 'Your order was provisioned.', "/orders/{$order->id}", 'orders.view',
             'order.provisioned', ['order_name' => $order->name]);
+        app(CustomerEvents::class)->publish($order->customer_id, 'order.completed', ['order_id' => $order->id, 'name' => $order->name, 'category' => $order->category, 'resource_id' => $resourceId]);
 
         if ($resourceId !== null) {
             // Ordered through the CMP: managed from the start (activation), with the order in its history.
@@ -253,6 +255,7 @@ final readonly class OrderProcessor
         $this->audit->record('order.failed', $order, ['code' => $code, 'error' => $message]);
         app(CustomerNotifier::class)->notify($order->customer_id, 'order.failed', "Order for {$order->name} failed", $message, "/orders/{$order->id}", 'orders.view',
             'order.failed', ['order_name' => $order->name, 'reason' => $message]);
+        app(CustomerEvents::class)->publish($order->customer_id, 'order.failed', ['order_id' => $order->id, 'name' => $order->name, 'category' => $order->category, 'error_code' => $code, 'error' => $message]);
     }
 
     private function claim(string $orderId): ?Order

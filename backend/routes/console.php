@@ -14,6 +14,7 @@ Schedule::command('cloud-platform:operations:sweep')->everyMinute()->withoutOver
 Schedule::command('cloud-platform:lifecycle:run')->everyMinute()->withoutOverlapping();
 Schedule::command('cloud-platform:enforcement:run')->everyMinute()->withoutOverlapping()->runInBackground();
 Schedule::command('cloud-platform:orders:sweep')->everyMinute()->withoutOverlapping();
+Schedule::command('cloud-platform:webhooks:dispatch')->everyMinute()->withoutOverlapping();
 Schedule::command('cloud-platform:ops:alerts')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('cloud-platform:helpdesk:sla')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('cloud-platform:usage:collect')->hourly()->withoutOverlapping();

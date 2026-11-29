@@ -26,7 +26,7 @@ export const legal = computed(() => portal.value?.legal ?? null)
 export const loginConfig = computed(() => portal.value?.login ?? { variant: 'login-02', headline: null, subtext: null, image_url: null })
 
 /** Sections in the tenant's order; before the config arrives, all of them. */
-export const DEFAULT_SECTIONS = ['dashboard', 'compute', 'volumes', 'networking', 'catalog', 'orders', 'billing', 'team', 'support']
+export const DEFAULT_SECTIONS = ['dashboard', 'compute', 'volumes', 'networking', 'catalog', 'orders', 'billing', 'team', 'support', 'developer']
 export const sections = computed(() => portal.value?.navigation ?? DEFAULT_SECTIONS)
 export const widgets = computed(() => portal.value?.dashboard ?? ['resources', 'usage', 'orders', 'billing', 'support'])
 

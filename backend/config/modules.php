@@ -20,6 +20,7 @@ use Modules\ProviderConnections\ProviderConnectionsServiceProvider;
 use Modules\Shared\SharedServiceProvider;
 use Modules\Storage\StorageServiceProvider;
 use Modules\Usage\UsageServiceProvider;
+use Modules\Webhooks\WebhooksServiceProvider;
 
 /*
 | Business modules (ADR-0001, ADR-0020). Order follows the dependency layers in docs/MODULE_BOUNDARIES.md.
@@ -44,6 +45,7 @@ return [
         ComputeServiceProvider::class,      // layer 6
         StorageServiceProvider::class,      // layer 6
         NetworkingServiceProvider::class,   // layer 6
+        WebhooksServiceProvider::class,     // layer 6
         OrchestrationServiceProvider::class, // layer 7
         LifecycleServiceProvider::class,    // layer 7
     ],

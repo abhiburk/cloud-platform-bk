@@ -27,7 +27,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 17 | Customer notifications and email templates | 🔵 in review | Implemented 2026-11-30 (see Phase 17 section) |
 | 18 | Native ticketing and customer support | 🔵 in review | Implemented 2026-11-30 (see Phase 18 section) |
 | 19 | Administration, monitoring and operations | 🔵 in review | Implemented 2026-11-30 (see Phase 19 section) |
-| 20 | API, integrations and security enhancements | ⬜ | Includes Cloud AI readiness items |
+| 20 | API, integrations and security enhancements | 🔵 in review | Implemented 2026-11-30 (see Phase 20 section) |
 | 21 | Reseller capabilities expansion | ⬜ | |
 | 22 | CMP licensing management | ⬜ | Q-01 |
 | 23 | Installation, deployment and upgrade system | ⬜ | |
@@ -350,3 +350,16 @@ Not in Phase 18: email-to-ticket (Q-24), SLA pause while awaiting the customer, 
 | Tests | 362 backend (8 new), 36 frontend |
 
 Not in Phase 19: import batch monitoring (Phase 12 deferred), external alert channels and metrics export.
+
+## Phase 20 — API, integrations and security enhancements (2026-11-30)
+
+| Area | Delivered |
+|---|---|
+| API (ADR-0038) | Public API reference and integration guide (API_GUIDE.md); customer-scoped API keys (permissions ⊆ user's, expiry, revoke, hashed, shown once, `cpk_` prefix); per-key rate limit; request log per key; `API-Version` header and versioning policy |
+| Webhooks | Webhooks module: endpoints per customer, event subscriptions (exact, group, all), HMAC-signed deliveries with timestamp and event id, retries over 24 h, auto-disable, delivery history, redeliver, test, secret rotation, SSRF protection; staff delivery overview |
+| Security | Portal MFA (TOTP + recovery codes), MFA sign-in step, session tracking and revocation (portal and staff), sensitive-action confirmation, SSO foundation (contract, identity links, state-checked callback), `security.*` audit events, permission review |
+| Cloud AI readiness (P-6) | Operation webhooks, scoped keys, confirmation step |
+| Tests | 373 backend (11 new), 39 frontend (3 new) |
+
+Not in Phase 20: concrete SSO providers and their per-tenant settings, staff API keys, delegated identity token
+exchange for Cloud AI.

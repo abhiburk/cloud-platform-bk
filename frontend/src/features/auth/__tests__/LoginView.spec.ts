@@ -88,4 +88,31 @@ describe('LoginView', () => {
     )
     expect(currentUser.value).toBeNull()
   })
+
+  it('asks for an authentication code when two-step verification is on, then signs in', async () => {
+    document.cookie = 'XSRF-TOKEN=abc'
+    const urls: string[] = []
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      const url = input instanceof Request ? input.url : String(input)
+      urls.push(url)
+      return url.endsWith('/auth/mfa')
+        ? respond({ data: { id: 'u1', object: 'user', name: 'Pat', email: 'pat@example.com', memberships: [] } })
+        : respond({ data: { mfa_required: true } })
+    })
+
+    const { wrapper, router } = await mountLogin()
+    await wrapper.get('#email').setValue('pat@example.com')
+    await wrapper.get('#password').setValue('secret-secret')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(currentUser.value).toBeNull()
+    expect(wrapper.find('#password').exists()).toBe(false)
+
+    await wrapper.get('[data-test="mfa-code"]').setValue('123456')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(urls.some((u) => u.endsWith('/auth/mfa'))).toBe(true)
+    expect(currentUser.value?.name).toBe('Pat')
+    expect(router.currentRoute.value.path).toBe('/')
+  })
 })

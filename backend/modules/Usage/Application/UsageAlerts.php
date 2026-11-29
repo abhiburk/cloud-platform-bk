@@ -6,6 +6,7 @@ namespace Modules\Usage\Application;
 
 use Illuminate\Support\Facades\Date;
 use Modules\ProviderConnections\Contracts\Data\UsageMeter;
+use Modules\Shared\Contracts\CustomerEvents;
 use Modules\Shared\Contracts\CustomerNotifier;
 use Modules\Shared\Domain\Scalar;
 use Modules\Usage\Domain\Models\UsageAlert;
@@ -41,6 +42,7 @@ final readonly class UsageAlerts
             [$shownTotal, $shownThreshold] = [self::clean($total), self::clean($alert->threshold)];
             $this->notifier->notify($alert->customer_id, 'usage.alert', "Usage alert: {$label}", "{$shownTotal} {$unit} used this month (alert at {$shownThreshold}).", '/', 'customer.view',
                 'usage.alert', ['meter' => $label, 'total' => $shownTotal, 'threshold' => $shownThreshold, 'unit' => $unit, 'period' => Date::now()->utc()->format('F Y')]);
+            app(CustomerEvents::class)->publish($alert->customer_id, 'usage.alert', ['meter' => $alert->meter, 'unit' => $unit, 'total' => $shownTotal, 'threshold' => $shownThreshold, 'period' => $period]);
             $sent++;
         }
 

@@ -31,6 +31,8 @@ it('documents every API route', function (): void {
     expect($missing)->toBe([]);
 });
 
-it('keeps the API docs away from guests outside local development', function (): void {
+it('publishes the API reference by default, and can keep it for staff only', function (): void {
+    $this->get('/docs/api')->assertOk();
+    config(['cloud-platform.api.public_docs' => false]);
     $this->get('/docs/api')->assertForbidden();
 });

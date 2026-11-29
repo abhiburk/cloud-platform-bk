@@ -7,6 +7,7 @@ import { currentCustomer, loadCustomers } from '@/app/customer'
 import { reportError } from '@/app/errors'
 import { currentUser } from '@/app/session'
 import AppSidebar from '@/components/AppSidebar.vue'
+import ConfirmIdentityDialog from '@/components/app/ConfirmIdentityDialog.vue'
 import NotificationBell from '@/components/app/NotificationBell.vue'
 import PortalFooter from '@/components/app/PortalFooter.vue'
 import VerifyEmailBanner from '@/components/app/VerifyEmailBanner.vue'
@@ -55,6 +56,7 @@ const crumb = computed(() => (typeof route.meta.crumb === 'string' ? t(route.met
         <slot />
       </div>
       <PortalFooter class="border-t px-4 py-3" />
+      <ConfirmIdentityDialog />
     </SidebarInset>
   </SidebarProvider>
 </template>

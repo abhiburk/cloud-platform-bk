@@ -62,6 +62,7 @@ export const routes: RouteRecordRaw[] = [
     beforeEnter: (to) => (CATEGORIES.includes(to.params.category as OfferingCategory) ? true : { name: 'not-found', params: { pathMatch: ['create'] } }),
   },
   { path: '/account', name: 'account', meta: { crumb: 'nav.account' }, component: () => import('@/features/account/AccountView.vue') },
+  { path: '/developer', name: 'developer', meta: { crumb: 'nav.developer' }, component: () => import('@/features/developer/DeveloperView.vue') },
   { path: '/catalog', name: 'catalog', meta: { crumb: 'nav.catalog' }, component: () => import('@/features/catalog/CatalogView.vue') },
   { path: '/billing', name: 'billing', meta: { crumb: 'nav.billing' }, component: () => import('@/features/billing/BillingView.vue') },
   { path: '/team', name: 'team', meta: { crumb: 'nav.team' }, component: () => import('@/features/team/TeamView.vue') },

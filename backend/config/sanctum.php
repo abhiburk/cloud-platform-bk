@@ -68,7 +68,8 @@ return [
     |
     */
 
-    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', ''),
+    // Recognisable keys (secret scanners, log redaction): cpk_<id>|<random>.
+    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', 'cpk_'),
 
     /*
     |--------------------------------------------------------------------------

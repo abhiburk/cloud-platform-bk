@@ -3,6 +3,7 @@ import type { SidebarProps } from '@/components/ui/sidebar'
 
 import {
   Building2,
+  Code,
   CreditCard,
   HardDrive,
   LayoutDashboard,
@@ -93,6 +94,7 @@ const allSections = computed<Record<string, { title: string; url: string; icon: 
   billing: { title: t('nav.billing'), url: '/billing', icon: CreditCard, isActive: under('/billing'), allowed: can('billing.view') },
   team: { title: t('nav.team'), url: '/team', icon: Users, isActive: under('/team'), allowed: can('members.view') },
   support: { title: t('nav.support'), url: '/support', icon: LifeBuoy, isActive: under('/support'), allowed: true },
+  developer: { title: t('nav.developer'), url: '/developer', icon: Code, isActive: under('/developer'), allowed: true },
 }))
 
 const navMain = computed(() => [

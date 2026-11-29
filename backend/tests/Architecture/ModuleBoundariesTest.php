@@ -23,6 +23,7 @@ const MODULE_LAYERS = [
     'Catalog' => 5,
     'Operations' => 5,
     'Billing' => 6,
+    'Webhooks' => 6,
     'Usage' => 5,
     'Helpdesk' => 5,
     'Compute' => 6,

@@ -20,6 +20,7 @@ use Modules\Helpdesk\Domain\Models\TicketEvent;
 use Modules\Helpdesk\Domain\Models\TicketMessage;
 use Modules\Identity\Contracts\StaffDirectory;
 use Modules\Inventory\Contracts\ResourceDirectory;
+use Modules\Shared\Contracts\CustomerEvents;
 use Modules\Shared\Contracts\CustomerNotifier;
 use Modules\Shared\Contracts\TemplatedMail;
 use Modules\Shared\Contracts\TenantContext;
@@ -295,6 +296,8 @@ final readonly class Tickets
     {
         $this->notifier->notify($ticket->customer_id, $kind, $title, $body, "/support/tickets/{$ticket->id}", 'support.view', $kind,
             ['ticket_number' => (string) $ticket->number, 'ticket_subject' => $ticket->subject] + $extra);
+        app(CustomerEvents::class)->publish($ticket->customer_id, $kind, ['ticket_id' => $ticket->id, 'number' => $ticket->number, 'subject' => $ticket->subject,
+            'status' => $ticket->status, 'priority' => $ticket->priority]);
     }
 
     private function alertStaff(Ticket $ticket, string $subject, string $text): void

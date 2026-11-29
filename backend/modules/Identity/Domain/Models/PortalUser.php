@@ -26,6 +26,9 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $name
  * @property string $email
  * @property string $password
+ * @property string|null $mfa_secret encrypted
+ * @property CarbonImmutable|null $mfa_enabled_at
+ * @property string|null $mfa_recovery_codes encrypted JSON list of hashes
  * @property CarbonImmutable|null $email_verified_at
  * @property string $locale
  * @property string $timezone
@@ -54,7 +57,7 @@ final class PortalUser extends Authenticatable
 
     protected $fillable = ['name', 'email', 'password', 'locale', 'timezone'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'mfa_secret', 'mfa_recovery_codes'];
 
     protected $attributes = ['status' => self::STATUS_ACTIVE];
 
@@ -84,6 +87,9 @@ final class PortalUser extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'mfa_secret' => 'encrypted',
+            'mfa_recovery_codes' => 'encrypted',
+            'mfa_enabled_at' => 'immutable_datetime',
             'last_login_at' => 'immutable_datetime',
             'email_verified_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

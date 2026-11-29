@@ -39,7 +39,7 @@ final readonly class Authorizer
 
     public function portalCan(PortalUser $user, string $permission, string $customerId): bool
     {
-        if ($user->status !== PortalUser::STATUS_ACTIVE || ! PermissionCatalog::isPortalPermission($permission) || ! $this->tokenAllows($user, $permission)) {
+        if ($user->status !== PortalUser::STATUS_ACTIVE || ! PermissionCatalog::isPortalPermission($permission) || ! $this->tokenAllows($user, $permission, "customer:{$customerId}")) {
             return false;
         }
 
@@ -70,7 +70,7 @@ final readonly class Authorizer
     /** Permissions on the reseller itself (reseller.view), for its own active members. */
     public function resellerCan(PortalUser $user, string $permission, string $resellerId): bool
     {
-        if ($user->status !== PortalUser::STATUS_ACTIVE || ! PermissionCatalog::isPortalPermission($permission) || ! $this->tokenAllows($user, $permission)) {
+        if ($user->status !== PortalUser::STATUS_ACTIVE || ! PermissionCatalog::isPortalPermission($permission) || ! $this->tokenAllows($user, $permission, "reseller:{$resellerId}")) {
             return false;
         }
         if ($this->customers->resellerStatus($resellerId) !== 'active'
@@ -81,12 +81,21 @@ final readonly class Authorizer
         return $this->inTeam($user, $resellerId, static fn (): bool => $user->checkPermissionTo($permission, PermissionCatalog::PORTAL_GUARD));
     }
 
-    /** With an API token, the token's abilities must also include the permission (a token never exceeds its user). */
-    private function tokenAllows(PortalUser $user, string $permission): bool
+    /**
+     * With an API key, its abilities must include the permission (a key never exceeds its user) and the scope it was
+     * issued for (one customer, or one reseller). Keys issued before Phase 20 without a scope keep working for their
+     * permissions on every customer of the user.
+     */
+    private function tokenAllows(PortalUser $user, string $permission, string $scope): bool
     {
         $token = $user->currentAccessToken();
+        if (! $token instanceof PersonalAccessToken) {
+            return true;
+        }
+        $abilities = is_array($token->abilities) ? $token->abilities : [];
+        $scoped = array_filter($abilities, static fn (mixed $a): bool => is_string($a) && (str_starts_with($a, 'customer:') || str_starts_with($a, 'reseller:')));
 
-        return ! $token instanceof PersonalAccessToken || $token->can($permission);
+        return $token->can($permission) && ($scoped === [] || in_array($scope, $abilities, true));
     }
 
     /**
@@ -113,7 +122,7 @@ final readonly class Authorizer
         }
         $names = $this->inTeam($user, $resellerId, static fn (): array => Scalar::strings($user->getAllPermissions()->pluck('name')));
 
-        return array_values(array_filter($names, fn (string $name): bool => $this->tokenAllows($user, $name)));
+        return array_values(array_filter($names, fn (string $name): bool => $this->tokenAllows($user, $name, "reseller:{$resellerId}")));
     }
 
     /** @return list<string> roles in a team (customer or reseller id) */

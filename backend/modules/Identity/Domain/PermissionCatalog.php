@@ -73,6 +73,7 @@ final class PermissionCatalog
         'billing.view' => 'See the customer\'s invoices and balance (from billing)',
         'support.view' => 'See the customer\'s support tickets',
         'support.create' => 'Open, reply to, resolve and reopen the customer\'s support tickets',
+        'integrations.manage' => 'Manage the customer\'s webhook endpoints',
     ];
 
     public const OWNER = 'owner';
@@ -88,8 +89,8 @@ final class PermissionCatalog
 
     /** @var array<string, list<string>> portal role => permissions within one customer (team = customer id) */
     public const PORTAL_ROLES = [
-        'customer_owner' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.create', 'billing.view', 'support.view', 'support.create'],
-        'customer_admin' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.create', 'billing.view', 'support.view', 'support.create'],
+        'customer_owner' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.create', 'billing.view', 'support.view', 'support.create', 'integrations.manage'],
+        'customer_admin' => ['customer.view', 'customer.update', 'members.view', 'members.manage', 'compute.view', 'compute.operate', 'compute.manage', 'operations.view', 'storage.view', 'storage.manage', 'network.view', 'network.manage', 'orders.view', 'orders.create', 'billing.view', 'support.view', 'support.create', 'integrations.manage'],
         'customer_member' => ['customer.view', 'members.view', 'compute.view', 'compute.operate', 'operations.view', 'storage.view', 'network.view', 'orders.view', 'support.view', 'support.create'],
         'customer_billing' => ['customer.view', 'orders.view', 'billing.view', 'support.view', 'support.create'],
     ];

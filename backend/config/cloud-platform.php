@@ -101,6 +101,28 @@ return [
         'preauthorization_wait_hours' => 24,
     ],
 
+    'api' => [
+        // Requests per minute: signed-in portal users, and each API key on its own.
+        'rate_limit' => (int) env('CLOUD_PLATFORM_API_RATE_LIMIT', 120),
+        'key_rate_limit' => (int) env('CLOUD_PLATFORM_API_KEY_RATE_LIMIT', 60),
+        // /docs/api open to everyone (the public API reference); false = signed-in staff only.
+        'public_docs' => (bool) env('CLOUD_PLATFORM_PUBLIC_API_DOCS', true),
+        // API key request log retention.
+        'log_days' => 30,
+    ],
+
+    'webhooks' => [
+        // Resolve endpoint names and refuse private addresses (SSRF). Only switch off in isolated test environments.
+        'resolve_dns' => (bool) env('CLOUD_PLATFORM_WEBHOOKS_RESOLVE_DNS', true),
+    ],
+
+    'sso' => [
+        // Identity providers for portal sign-in: key => class implementing Modules\Identity\Contracts\SsoProvider.
+        'providers' => [],
+        // Link a provider identity to an existing user whose email the provider verified (never creates users).
+        'link_by_verified_email' => false,
+    ],
+
     'helpdesk' => [
         // Optional virus scanner for ticket attachments (class implementing Modules\Helpdesk\Contracts\AttachmentScanner, Q-23).
         'scanner' => env('CLOUD_PLATFORM_HELPDESK_SCANNER'),

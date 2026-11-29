@@ -17,6 +17,7 @@ final class Redactor
 
     private const PATTERNS = [
         '/\b(cbk|whsec|sk|pk|rk)_(live_|test_)?[A-Za-z0-9_\-]{8,}/' => self::MASK,
+        '/\bcpk_[A-Za-z0-9]{20,}/' => self::MASK,   // portal API keys
         '/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/=\-]{8,}/i' => '$1 '.self::MASK,
         '#(://[^:/\s@]+:)[^@\s]+@#' => '$1'.self::MASK.'@',
         '/\b(password|passwd|pwd|secret|token|api[_-]?key|apikey|signature|secretkey|access[_-]?key)(\s*[=:]\s*"?|"\s*:\s*")([^\s&"\',;]+)/i' => '$1$2'.self::MASK,

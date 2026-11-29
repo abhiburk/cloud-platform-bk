@@ -18,6 +18,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Customers\Domain\Models\Customer;
 use Modules\Customers\Domain\Models\Reseller;
 use Modules\Identity\Domain\Models\Membership;
+use Modules\Identity\Domain\Models\PersonalAccessToken;
 use Modules\Identity\Domain\Models\ResellerMembership;
 use Modules\Identity\Domain\Models\StaffUser;
 use Modules\Inventory\Domain\Models\ProviderAccount;
@@ -46,10 +47,16 @@ final class AppServiceProvider extends ServiceProvider
         Date::use(CarbonImmutable::class);
         Model::shouldBeStrict(! $this->app->isProduction());
 
+        // Per API key when one is used (each integration has its own budget), else per user, else per address.
         RateLimiter::for('api', static function (Request $request): Limit {
-            $id = $request->user()?->getAuthIdentifier();
+            $user = $request->user();
+            $token = $user !== null && method_exists($user, 'currentAccessToken') ? $user->currentAccessToken() : null;
+            if ($token instanceof PersonalAccessToken) {
+                return Limit::perMinute(config()->integer('cloud-platform.api.key_rate_limit', 60))->by('key:'.$token->id);
+            }
+            $id = $user?->getAuthIdentifier();
 
-            return Limit::perMinute(120)->by(is_scalar($id) ? 'user:'.$id : 'ip:'.$request->ip());
+            return Limit::perMinute(config()->integer('cloud-platform.api.rate_limit', 120))->by(is_scalar($id) ? 'user:'.$id : 'ip:'.$request->ip());
         });
 
         // Provider Admin glue: relations across modules, defined here so the modules keep their boundaries.
@@ -64,7 +71,8 @@ final class AppServiceProvider extends ServiceProvider
         Reseller::resolveRelationUsing('history', static fn (Reseller $reseller) => $reseller->hasMany(AuditLog::class, 'subject_id')->where('subject_type', 'reseller'));
 
         // API docs (/docs/api) outside `local`: signed-in staff only.
-        Gate::define('viewApiDocs', static fn ($user = null): bool => $user instanceof StaffUser && $user->can('admin.access'));
+        // Public API documentation (Phase 20) unless the installation turns it off; then signed-in staff only.
+        Gate::define('viewApiDocs', static fn ($user = null): bool => config()->boolean('cloud-platform.api.public_docs', true) || ($user instanceof StaffUser && $user->can('admin.access')));
 
         Scramble::configure()->withDocumentTransformers(static function (OpenApi $openApi): void {
             $openApi->secure(new HttpSecurityScheme('bearer'));

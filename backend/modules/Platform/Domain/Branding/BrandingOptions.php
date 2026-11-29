@@ -24,7 +24,7 @@ final class BrandingOptions
 
     /** Portal sections, in their default order. */
     public const SECTIONS = ['dashboard' => 'Dashboard', 'compute' => 'Virtual machines', 'volumes' => 'Storage', 'networking' => 'Networking',
-        'catalog' => 'Service catalog', 'orders' => 'Orders', 'billing' => 'Billing', 'team' => 'Team', 'support' => 'Support'];
+        'catalog' => 'Service catalog', 'orders' => 'Orders', 'billing' => 'Billing', 'team' => 'Team', 'support' => 'Support', 'developer' => 'Developer (API keys, webhooks)'];
 
     /** Dashboard widgets, in their default order. */
     public const WIDGETS = ['resources' => 'Resource summary', 'usage' => 'Usage this month', 'orders' => 'Recent orders', 'billing' => 'Billing', 'support' => 'Support and contact'];
