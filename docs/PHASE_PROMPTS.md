@@ -114,26 +114,51 @@ see real balances and invoices and can pay through CloudBill-hosted steps.
 
 ---
 
-## PHASE 14A — SELF-SERVICE ONBOARDING AND PAYMENT SETUP (supplementary)
+## PHASE 14A — CUSTOMER ONBOARDING JOURNEY (re-scoped v2, approved 2026-11-29)
 
-**Prompt.** Implement the self-service customer journey described in CUSTOMER_ONBOARDING_AND_PAYMENT_FLOW.md.
+Self-service onboarding from sign-up to an unlocked portal, with complete UI. A visitor signs up, verifies the email,
+chooses Individual or Business, completes the profile, creates the first (default) **billing account in CloudBill**,
+chooses prepaid or postpaid, then funds the wallet (prepaid, CloudBill-hosted top-up) or waits for approval (postpaid).
+Only then can they use the platform. Few fields per screen, clear progress, resumable at any point.
 
-**Scope.** `onboarding_settings` (registration closed/invitation/open, activation, verification, KYC, customer
-types, required fields, countries, currencies, billing models, postpaid approval, payment-setup timing, terms);
-sign-up on the branded portal; email (and, when a channel exists, mobile) verification; profile for individuals and
-companies; KYC document upload and staff review; versioned terms acceptance; billing-model selection/request and
-staff approval with credit limit set in CloudBill; customer status `pending` (C-4); CloudBill customer and billing
-account on activation; payment setup through CloudBill-hosted steps; customer invitations by customer admins;
-portal MFA (optional, tenant-enforceable) and session management; pending-customer queue in the Provider Admin.
+**Order of work:** (1) CloudBill capabilities per `docs/CLOUDBILL_ONBOARDING_BRIEF.md` (integration contract v1.1),
+built in a CloudBill session in the CloudBill repo; (2) the Cloud Platform side below, against the published
+contract only (a clearly labelled stand-in until it ships).
 
-**Requirements.** Resumable server-side onboarding state; no gateway credentials or card data in the CMP; the CMP
-never decides financial eligibility; rate-limited, bot-protected sign-up; full audit.
+**Data model:** reuse `portal_users`, `customers` (type, status `pending` until onboarded), memberships, the Phase 14
+customer link. No billing, address, tax or payment data in the CMP. New CMP data only: `customers.onboarded_at` (the
+gate flag; set once; existing customers back-filled), tenant onboarding settings (typed), terms acceptance records.
+Progress shown to the user is derived from CMP facts plus CloudBill readiness.
 
-**Acceptance.** A visitor signs up on a provider's branded portal, verifies, completes profile, KYC and terms as the
-provider requires, gets the permitted billing model (approved where needed), completes payment setup when required,
-and lands on the dashboard able to order — with every step configurable or skippable by provider policy.
+**Journey:** 1 Sign up (name, email, password, optional phone, terms; honeypot, throttling, no enumeration) →
+2 Verify email → 3 Account type → 4 Profile → 5 Billing details (address with country/subdivision from CloudBill's
+reference API, tax ID for business with CloudBill's label/format/requirement, currency only if several are allowed)
+→ CloudBill customer + default billing account created **in one synchronous, idempotent call** (field errors inline;
+the unfinished form is kept in the browser, never in the CMP; CloudBill down → "temporarily unavailable, your entries
+are kept here") → 6 Payment mode (only allowed modes) → 7 Prepaid: hosted top-up (CloudBill minimum shown; complete
+only on CloudBill confirmation) | Postpaid: waiting for approval → Done when CloudBill reports `ready_for_service`
+and every required CMP step is complete: `onboarded_at` set, customer `active`, welcome notification. Invited members
+only verify and complete the personal profile.
 
----
+**Gate:** while `onboarded_at` is empty the backend refuses everything except onboarding, auth, own profile, sign-out
+and portal config (RFC 9457 `onboarding_incomplete` with the next step); the gate never calls CloudBill per request.
+Staff can mark a customer onboarded (audited). Later readiness changes are Phase 15's job.
+
+**Provider Admin:** onboarding settings (registration open / invitation only / closed, phone required, allowed
+countries, currencies and payment modes, tickets during onboarding, terms version); onboarding progress on the
+customer view.
+
+**UI:** shadcn-vue blocks with the tenant theme (login block for auth screens; onboarding shell with Stepper, mobile
+progress bar, no sidebar); vee-validate + zod (shadcn-vue Form) after a compatibility check; searchable country and
+state comboboxes; waiting states auto-refresh (webhook, polling fallback); never card fields. Owner reviews the running
+screens (Chromium pass, light, dark, mobile).
+
+**Deferred:** KYC (setting kept off), saved cards/mandates, more billing accounts, payment-mode changes, SSO, phone OTP.
+
+**Acceptance:** on a branded portal a visitor signs up, verifies, picks Business, enters an Indian GSTIN matching the
+address state, picks prepaid and tops up through CloudBill (or postpaid and is approved in CloudBill), can leave and
+resume, and reaches the dashboard able to order only when CloudBill reports ready. An invited colleague joins with
+verification and profile only. All tests actually run.
 
 ## PHASE 15 — BILLING ENFORCEMENT EXECUTION
 

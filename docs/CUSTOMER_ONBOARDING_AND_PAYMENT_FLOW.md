@@ -1,6 +1,8 @@
 # Customer onboarding and payment flow
 
-Status: **approved by the owner** (2026-11-28). Decision record: ADR-0028. Built in the supplementary
+Status: **approved by the owner** (2026-11-28). Decision record: ADR-0028. **Superseded in part (2026-11-29)** by
+Phase 14A v2 (`PHASE_PROMPTS.md`) and `CLOUDBILL_ONBOARDING_BRIEF.md`: billing accounts, addresses, tax data,
+payment-model requests and readiness live only in CloudBill; the CMP keeps `onboarded_at` and link references. Built in the supplementary
 Phase **14A** (after the CloudBill integration, Phase 14); account basics (password reset, invitations) earlier in
 Phase **10A**.
 
