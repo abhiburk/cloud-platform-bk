@@ -19,6 +19,7 @@ const MODULE_LAYERS = [
     'Identity' => 3,
     'ProviderConnections' => 3,
     'Inventory' => 4,
+    'Notifications' => 4,
     'Catalog' => 5,
     'Operations' => 5,
     'Billing' => 6,

@@ -26,7 +26,7 @@ their `Contracts/` and `Domain/Events/` (Shared is fully public). Keep it in syn
 | 1 | Platform, Licensing |
 | 2 | Customers |
 | 3 | Identity, ProviderConnections |
-| 4 | Inventory |
+| 4 | Inventory, Notifications |
 | 5 | Catalog, Operations, Usage |
 | 6 | Compute, Storage, Networking, Billing (reads usage) |
 | 7 | Orchestration, Lifecycle |

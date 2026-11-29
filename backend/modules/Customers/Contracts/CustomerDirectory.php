@@ -19,4 +19,7 @@ interface CustomerDirectory
 
     /** Status of a reseller of the current tenant, or null. */
     public function resellerStatus(string $resellerId): ?string;
+
+    /** @return list<string> ids of the tenant's active customers */
+    public function activeCustomerIds(): array;
 }

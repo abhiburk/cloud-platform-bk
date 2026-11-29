@@ -2758,6 +2758,169 @@
                 "security": []
             }
         },
+        "/me/notification-preferences": {
+            "get": {
+                "operationId": "v1.me.notification-preferences",
+                "description": "Per category: in the portal and/or by email. `account` (security) cannot be switched off.",
+                "summary": "Get my notification preferences",
+                "tags": [
+                    "Preference"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "category": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "portal": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "email": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "mandatory": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "category",
+                                                    "label",
+                                                    "portal",
+                                                    "email",
+                                                    "mandatory"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.me.notification-preferences.update",
+                "summary": "Change my notification preferences",
+                "tags": [
+                    "Preference"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "preferences": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "category": {
+                                                    "type": "string",
+                                                    "maxLength": 30
+                                                },
+                                                "portal": {
+                                                    "type": "boolean"
+                                                },
+                                                "email": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "category",
+                                                "portal",
+                                                "email"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 20
+                                    }
+                                },
+                                "required": [
+                                    "preferences"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "category": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "label": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {}
+                                                        ]
+                                                    },
+                                                    "mandatory": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "category",
+                                                    "label",
+                                                    "mandatory"
+                                                ],
+                                                "additionalProperties": {}
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/customers/{customer}/quotas": {
             "get": {
                 "operationId": "v1.customers.quotas",
@@ -3877,6 +4040,234 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/customers/{customer}/usage-alerts": {
+            "get": {
+                "operationId": "v1.customers.usage-alerts.index",
+                "summary": "List usage alerts",
+                "tags": [
+                    "UsageAlert"
+                ],
+                "parameters": [
+                    {
+                        "name": "customer",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "meter": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string"
+                                                    },
+                                                    "threshold": {
+                                                        "type": "string"
+                                                    },
+                                                    "last_alerted_period": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "meter",
+                                                    "unit",
+                                                    "threshold",
+                                                    "last_alerted_period"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.customers.usage-alerts.store",
+                "summary": "Set the monthly alert threshold for a meter (creates or replaces it)",
+                "tags": [
+                    "UsageAlert"
+                ],
+                "parameters": [
+                    {
+                        "name": "customer",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "meter": {
+                                        "type": "string",
+                                        "enum": [
+                                            "compute.instance.running",
+                                            "compute.instance.allocated",
+                                            "network.public_ip.allocated",
+                                            "network.bytes_sent",
+                                            "network.bytes_received",
+                                            "storage.volume.allocated",
+                                            "storage.snapshot.stored",
+                                            "storage.backup.stored",
+                                            "image.template.stored",
+                                            "storage.disk.read_ops",
+                                            "storage.disk.write_ops",
+                                            "storage.disk.read_bytes",
+                                            "storage.disk.write_bytes"
+                                        ]
+                                    },
+                                    "threshold": {
+                                        "type": "string",
+                                        "pattern": "^\\d{1,18}(\\.\\d{1,9})?$"
+                                    }
+                                },
+                                "required": [
+                                    "meter",
+                                    "threshold"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "meter": {
+                                                    "type": "string"
+                                                },
+                                                "unit": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                ""
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "threshold": {
+                                                    "type": "string"
+                                                },
+                                                "last_alerted_period": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "meter",
+                                                "unit",
+                                                "threshold",
+                                                "last_alerted_period"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/customers/{customer}/usage-alerts/{alert}": {
+            "delete": {
+                "operationId": "v1.customers.usage-alerts.destroy",
+                "summary": "Remove a usage alert",
+                "tags": [
+                    "UsageAlert"
+                ],
+                "parameters": [
+                    {
+                        "name": "customer",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "alert",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"

@@ -18,6 +18,8 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
+import NotificationSettings from './NotificationSettings.vue'
+
 /** The user's own profile and security, and — with the right role — the customer's organisation, contacts, team. */
 const { t } = useI18n()
 // Browsers omit UTC from their list; it is the default for new users.
@@ -112,7 +114,9 @@ const manageOrg = computed(() => can('customer.update'))
       <TabsTrigger v-if="currentCustomer" value="organisation">{{ t('account.organisation') }}</TabsTrigger>
       <TabsTrigger v-if="currentCustomer" value="contacts">{{ t('account.contacts') }}</TabsTrigger>
       <TabsTrigger v-if="can('members.view')" value="members">{{ t('account.members') }}</TabsTrigger>
+      <TabsTrigger value="notifications">{{ t('notify.title') }}</TabsTrigger>
     </TabsList>
+    <TabsContent value="notifications"><NotificationSettings /></TabsContent>
 
     <TabsContent value="profile">
       <Card class="max-w-2xl">

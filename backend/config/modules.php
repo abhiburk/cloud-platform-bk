@@ -11,6 +11,7 @@ use Modules\Inventory\InventoryServiceProvider;
 use Modules\Licensing\LicensingServiceProvider;
 use Modules\Lifecycle\LifecycleServiceProvider;
 use Modules\Networking\NetworkingServiceProvider;
+use Modules\Notifications\NotificationsServiceProvider;
 use Modules\Operations\OperationsServiceProvider;
 use Modules\Orchestration\OrchestrationServiceProvider;
 use Modules\Platform\PlatformServiceProvider;
@@ -33,6 +34,7 @@ return [
         IdentityServiceProvider::class,     // layer 3
         ProviderConnectionsServiceProvider::class, // layer 3
         InventoryServiceProvider::class,    // layer 4
+        NotificationsServiceProvider::class, // layer 4
         CatalogServiceProvider::class,      // layer 5
         OperationsServiceProvider::class,   // layer 5
         UsageServiceProvider::class,        // layer 5

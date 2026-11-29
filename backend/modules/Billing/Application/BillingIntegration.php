@@ -34,7 +34,7 @@ final readonly class BillingIntegration
     private const CODE = '/^[a-z0-9][a-z0-9._-]{0,99}$/';
 
     /** Events the CMP acts on; others are not subscribed. */
-    public const WEBHOOK_EVENTS = ['resource.*', 'enforcement.*'];
+    public const WEBHOOK_EVENTS = ['resource.*', 'enforcement.*', 'notification.requested'];
 
     public function __construct(
         private BillingProvider $provider,

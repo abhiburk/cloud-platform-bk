@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Modules\Usage\Application\UsageAlerts;
 use Modules\Usage\Application\UsageCollector;
 use Modules\Usage\Application\UsageReconciler;
 
@@ -37,6 +38,7 @@ final class CollectConnectionUsage implements ShouldBeUnique, ShouldQueue
     {
         if ($collector->collect($this->connectionId, $this->trigger) !== null) {
             $reconciler->reconcile($this->connectionId);
+            app(UsageAlerts::class)->evaluate();
         }
     }
 }

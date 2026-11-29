@@ -11,7 +11,9 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Modules\Billing\Domain\Events\EnforcementDirectiveReceived;
+use Modules\Billing\Domain\Models\BillingCustomerLink;
 use Modules\Billing\Domain\Models\BillingRegistration;
+use Modules\Shared\Contracts\TemplatedMail;
 use Modules\Shared\Contracts\TenantContext;
 use Modules\Shared\Domain\Scalar;
 use Modules\Shared\Infrastructure\Inbox\InboundWebhookEvent;
@@ -44,6 +46,9 @@ final class ProcessBillingWebhook implements ShouldQueue
             if (str_starts_with($event->event_type, 'resource.') && $event->event_type !== 'resource.inventory_discrepancy') {
                 $this->resourceChanged($event->payload);
             }
+            if ($event->event_type === 'notification.requested') {
+                $this->relayNotification($event->payload);
+            }
             if (in_array($event->event_type, ['enforcement.action_requested', 'enforcement.action_cancelled'], true)) {
                 // Only the id is taken from the event; the executor reads the directive from billing itself.
                 $directiveId = Scalar::string(Scalar::map(Scalar::map($event->payload['data'] ?? null)['object'] ?? null)['id'] ?? Scalar::map($event->payload['aggregate'] ?? null)['id'] ?? null);
@@ -57,6 +62,25 @@ final class ProcessBillingWebhook implements ShouldQueue
 
             throw $exception;
         }
+    }
+
+    /**
+     * Billing's own notices (invoices, payments, dunning) through billing's `integration_event` channel: billing owns
+     * and renders them; the CMP only delivers them by email in the tenant's branding, unchanged, and only to customers
+     * linked to that billing account.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function relayNotification(array $payload): void
+    {
+        $object = Scalar::map(Scalar::map($payload['data'] ?? null)['object'] ?? null);
+        $recipient = Scalar::string($object['recipient'] ?? null);
+        $customerId = BillingCustomerLink::query()->where('billing_account_id', Scalar::string($object['billing_account_id'] ?? null))->value('customer_id');
+        if (($object['channel'] ?? null) !== 'email' || filter_var($recipient, FILTER_VALIDATE_EMAIL) === false || ! is_string($customerId)) {
+            return; // other channels, or not one of our linked customers: nothing to deliver
+        }
+        app(TemplatedMail::class)->relay('billing:'.Str::limit(Scalar::string($object['template_key'] ?? 'notice'), 60, ''), $recipient,
+            Scalar::string($object['subject'] ?? null), Scalar::string($object['body'] ?? null), $customerId);
     }
 
     /** @param  array<string, mixed>  $payload */

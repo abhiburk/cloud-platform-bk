@@ -14,10 +14,9 @@ use Illuminate\Validation\ValidationException;
 use Modules\Identity\Domain\Models\PortalUser;
 use Modules\Identity\Domain\Models\PortalUserToken;
 use Modules\Platform\Contracts\PortalUrls;
+use Modules\Shared\Contracts\TemplatedMail;
 use Modules\Shared\Domain\Scalar;
 use Modules\Shared\Infrastructure\Audit\Audit;
-use Modules\Shared\Infrastructure\Brand\Brand;
-use Modules\Shared\Infrastructure\Mail\TransactionalMail;
 
 /**
  * Portal account basics (Phase 10A, corrective C-1/C-3): password reset, invitations (set your password) and email
@@ -32,7 +31,7 @@ final readonly class PortalAccounts
 
     public const VERIFICATION = 'email_verification';
 
-    public function __construct(private TransactionalMail $mail, private PortalUrls $urls, private Brand $brand, private Audit $audit) {}
+    public function __construct(private TemplatedMail $mail, private PortalUrls $urls, private Audit $audit) {}
 
     /** Always silent about whether the address exists (no account enumeration). */
     public function requestPasswordReset(string $email): void
@@ -44,8 +43,8 @@ final readonly class PortalAccounts
 
         DB::transaction(function () use ($user): void {
             $token = $this->issue($user, self::RESET, config()->integer('cloud-platform.portal.password_reset_minutes', 60));
-            $this->mail->queue('identity::mail.password-reset', $user->email, 'Reset your '.$this->brand->name().' password', [
-                'name' => $user->name, 'url' => $this->urls->to('reset-password', ['token' => $token]),
+            $this->mail->send('account.password_reset', $user->email, [
+                'name' => $user->name, 'action_url' => $this->urls->to('reset-password', ['token' => $token]),
                 'minutes' => config()->integer('cloud-platform.portal.password_reset_minutes', 60),
             ], $user->locale);
             $this->audit->record('portal_user.password_reset_requested', $user, [], $user);
@@ -57,8 +56,8 @@ final readonly class PortalAccounts
     {
         DB::transaction(function () use ($user, $by): void {
             $token = $this->issue($user, self::INVITATION, config()->integer('cloud-platform.portal.invitation_minutes', 4320));
-            $this->mail->queue('identity::mail.invitation', $user->email, 'You are invited to '.$this->brand->name(), [
-                'name' => $user->name, 'url' => $this->urls->to('reset-password', ['token' => $token, 'invitation' => '1']),
+            $this->mail->send('account.welcome', $user->email, [
+                'name' => $user->name, 'action_url' => $this->urls->to('reset-password', ['token' => $token, 'invitation' => '1']),
                 'hours' => intdiv(config()->integer('cloud-platform.portal.invitation_minutes', 4320), 60),
             ], $user->locale);
             $this->audit->record('portal_user.invited', $user, [], $by);
@@ -94,8 +93,8 @@ final readonly class PortalAccounts
 
         DB::transaction(function () use ($user): void {
             $token = $this->issue($user, self::VERIFICATION, config()->integer('cloud-platform.portal.verification_minutes', 1440));
-            $this->mail->queue('identity::mail.verify-email', $user->email, 'Confirm your email address', [
-                'name' => $user->name, 'url' => $this->urls->to('verify-email', ['token' => $token]),
+            $this->mail->send('account.verify_email', $user->email, [
+                'name' => $user->name, 'action_url' => $this->urls->to('verify-email', ['token' => $token]),
             ], $user->locale);
         });
     }

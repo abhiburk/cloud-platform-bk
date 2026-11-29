@@ -12,7 +12,7 @@ use Modules\Shared\Contracts\OutboxHandler;
 use Modules\Shared\Domain\Scalar;
 use Modules\Shared\Infrastructure\Outbox\OutboxMessage;
 
-/** Delivers `mail.send` messages; transport errors are retried by the outbox, the delivery row shows the outcome. */
+/** Delivers `mail.send` messages (rendered when queued, TemplatedMail); transport errors are retried by the outbox, the delivery row shows the outcome. */
 final class MailOutboxHandler implements OutboxHandler
 {
     public function handle(OutboxMessage $message): void
@@ -27,7 +27,9 @@ final class MailOutboxHandler implements OutboxHandler
         $delivery->forceFill(['attempts' => $delivery->attempts + 1])->save();
 
         try {
-            $mail = new BrandedMessage(Scalar::string($message->payload['view'] ?? null), $delivery->subject, Scalar::map(is_array($data) ? $data : []));
+            $data = Scalar::map(is_array($data) ? $data : []);
+            $mail = new RenderedMessage($delivery->subject, Scalar::string($data['html'] ?? null), Scalar::string($data['text'] ?? null),
+                Scalar::nullableString($data['from_address'] ?? null), Scalar::nullableString($data['from_name'] ?? null), Scalar::nullableString($data['reply_to'] ?? null));
             Mail::to($delivery->recipient)->send($locale === null ? $mail : $mail->locale($locale));
         } catch (\Throwable $exception) {
             $delivery->forceFill(['status' => 'failed', 'last_error' => Str::limit($exception->getMessage(), 990)])->save();

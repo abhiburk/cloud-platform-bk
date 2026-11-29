@@ -36,4 +36,9 @@ final class EloquentCustomerDirectory implements CustomerDirectory
 
         return is_string($status) ? $status : null;
     }
+
+    public function activeCustomerIds(): array
+    {
+        return Scalar::strings(Customer::query()->where('status', 'active')->orderBy('id')->pluck('id'));
+    }
 }

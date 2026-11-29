@@ -217,7 +217,8 @@ final readonly class OrderProcessor
             'resource_id' => $resourceId, 'result_external_id' => $resultExternalId, 'completed_at' => Date::now(), 'next_attempt_at' => null,
         ]);
         $this->audit->record('order.completed', $order, ['resource_id' => $resourceId]);
-        app(CustomerNotifier::class)->notify($order->customer_id, 'order.completed', "{$order->name} is ready", 'Your order was provisioned.', "/orders/{$order->id}", 'orders.view');
+        app(CustomerNotifier::class)->notify($order->customer_id, 'order.completed', "{$order->name} is ready", 'Your order was provisioned.', "/orders/{$order->id}", 'orders.view',
+            'order.provisioned', ['order_name' => $order->name]);
 
         if ($resourceId !== null) {
             // Ordered through the CMP: managed from the start (activation), with the order in its history.
@@ -250,7 +251,8 @@ final readonly class OrderProcessor
             $this->billing->releasePreauthorization($order->id, $order->preauthorization_reference);
         }
         $this->audit->record('order.failed', $order, ['code' => $code, 'error' => $message]);
-        app(CustomerNotifier::class)->notify($order->customer_id, 'order.failed', "Order for {$order->name} failed", $message, "/orders/{$order->id}", 'orders.view');
+        app(CustomerNotifier::class)->notify($order->customer_id, 'order.failed', "Order for {$order->name} failed", $message, "/orders/{$order->id}", 'orders.view',
+            'order.failed', ['order_name' => $order->name, 'reason' => $message]);
     }
 
     private function claim(string $orderId): ?Order

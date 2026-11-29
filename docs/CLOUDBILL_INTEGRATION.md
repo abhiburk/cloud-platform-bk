@@ -175,6 +175,13 @@ sequenceDiagram
 - CloudBill note (handoff Q79): suspended accounts keep being billed unless resources are terminated — shown to
   admins in the enforcement screen.
 
+## 9a. Financial notices (Phase 17, ADR-0035)
+
+CloudBill owns invoice, payment and dunning emails. To send them in the tenant's branding, the CloudBill tenant uses
+the `integration_event` channel: CloudBill emits `notification.requested` (subscribed by the CMP's webhook endpoint)
+with the rendered subject and body, and the CMP delivers it unchanged by email, only for billing accounts linked to a
+CMP customer. Otherwise CloudBill sends them itself with its own mail channel.
+
 ## 10. Remote and bundled deployments [Confirmed requirement, Recommended shape]
 
 | | Remote | Bundled |

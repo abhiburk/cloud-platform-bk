@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Identity\Domain\Models;
+namespace Modules\Notifications\Domain\Models;
 
 use Carbon\CarbonImmutable;
 use Modules\Shared\Domain\TenantModel;

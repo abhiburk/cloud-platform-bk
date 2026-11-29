@@ -8,8 +8,8 @@ use Livewire\Livewire;
 use Modules\Identity\Domain\Models\PortalUser;
 use Modules\Identity\Domain\Models\PortalUserToken;
 use Modules\Shared\Infrastructure\Audit\AuditLog;
-use Modules\Shared\Infrastructure\Mail\BrandedMessage;
 use Modules\Shared\Infrastructure\Mail\EmailDelivery;
+use Modules\Shared\Infrastructure\Mail\RenderedMessage;
 use Modules\Shared\Infrastructure\Outbox\OutboxMessage;
 use Tests\Support\Fixtures;
 
@@ -22,7 +22,7 @@ use Tests\Support\Fixtures;
 function lastLink(): string
 {
     test()->artisan('cloud-platform:outbox:relay')->assertSuccessful();
-    $sent = Mail::sent(BrandedMessage::class);
+    $sent = Mail::sent(RenderedMessage::class);
     expect($sent)->not->toBeEmpty();
     $html = $sent->last()->render();
     preg_match('#href="([^"]+token=[^"]+)"#', $html, $m);

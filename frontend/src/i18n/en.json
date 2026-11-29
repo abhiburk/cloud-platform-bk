@@ -413,5 +413,30 @@
     "hours": "Hours",
     "site": "Support site",
     "status": "Service status"
+  },
+  "notify": {
+    "title": "Notifications",
+    "help": "Choose how you hear about each kind of event. Account and security emails always arrive.",
+    "category": "What",
+    "portal": "Portal",
+    "email": "Email",
+    "mandatory": "Always on for your security",
+    "saved": "Preferences saved",
+    "alerts": "Usage alerts",
+    "alertsHelp": "Get notified when this customer's usage of something passes a monthly threshold. Technical usage only; charges are on your invoices.",
+    "noAlerts": "No usage alerts yet.",
+    "threshold": "Threshold",
+    "addAlert": "Add alert",
+    "alertSaved": "Usage alert saved",
+    "removeAlert": "Remove usage alert",
+    "month": "month",
+    "categories": {
+      "account": "Account and security",
+      "orders": "Orders and provisioning",
+      "lifecycle": "Resource changes",
+      "usage": "Usage alerts",
+      "support": "Support tickets",
+      "announcements": "Announcements"
+    }
   }
 }

@@ -15,18 +15,18 @@ use Modules\Customers\Contracts\CustomerAccess;
 use Modules\Customers\Contracts\CustomerScoped;
 use Modules\Customers\Contracts\ResellerScoped;
 use Modules\Identity\Application\Authorizer;
+use Modules\Identity\Application\MembershipRecipients;
 use Modules\Identity\Application\Policies\PortalUserPolicy;
 use Modules\Identity\Application\Policies\StaffUserPolicy;
-use Modules\Identity\Application\PortalNotifier;
 use Modules\Identity\Application\RecordLogin;
 use Modules\Identity\Console\CreateStaffUserCommand;
 use Modules\Identity\Console\SyncPermissionsCommand;
+use Modules\Identity\Contracts\CustomerRecipients;
 use Modules\Identity\Domain\Models\PersonalAccessToken;
 use Modules\Identity\Domain\Models\PortalUser;
 use Modules\Identity\Domain\Models\StaffUser;
 use Modules\Identity\Domain\PermissionCatalog;
 use Modules\Identity\Infrastructure\MembershipCustomerAccess;
-use Modules\Shared\Contracts\CustomerNotifier;
 use Modules\Shared\Infrastructure\Modules\ModuleServiceProvider;
 
 /** Staff and portal identities, roles and permissions (ADR-0005). */
@@ -35,7 +35,7 @@ final class IdentityServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->bind(CustomerAccess::class, MembershipCustomerAccess::class);
-        $this->app->bind(CustomerNotifier::class, PortalNotifier::class);
+        $this->app->bind(CustomerRecipients::class, MembershipRecipients::class);
     }
 
     public function boot(): void

@@ -703,6 +703,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my notification preferences
+         * @description Per category: in the portal and/or by email. `account` (security) cannot be switched off.
+         */
+        get: operations["v1.me.notification-preferences"];
+        /** Change my notification preferences */
+        put: operations["v1.me.notification-preferences.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers/{customer}/quotas": {
         parameters: {
             query?: never;
@@ -953,6 +974,41 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customer}/usage-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List usage alerts */
+        get: operations["v1.customers.usage-alerts.index"];
+        put?: never;
+        /** Set the monthly alert threshold for a meter (creates or replaces it) */
+        post: operations["v1.customers.usage-alerts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customer}/usage-alerts/{alert}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a usage alert */
+        delete: operations["v1.customers.usage-alerts.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2648,6 +2704,73 @@ export interface operations {
             };
         };
     };
+    "v1.me.notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            category: string;
+                            label: string;
+                            portal: boolean;
+                            email: boolean;
+                            mandatory: boolean;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.me.notification-preferences.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    preferences: {
+                        category: string;
+                        portal: boolean;
+                        email: boolean;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: ({
+                            category: string | unknown;
+                            label: string | unknown;
+                            mandatory: boolean;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.customers.quotas": {
         parameters: {
             query?: never;
@@ -3141,6 +3264,98 @@ export interface operations {
                         };
                     };
                 };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.customers.usage-alerts.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            meter: string;
+                            unit: string;
+                            threshold: string;
+                            last_alerted_period: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.customers.usage-alerts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    meter: "compute.instance.running" | "compute.instance.allocated" | "network.public_ip.allocated" | "network.bytes_sent" | "network.bytes_received" | "storage.volume.allocated" | "storage.snapshot.stored" | "storage.backup.stored" | "image.template.stored" | "storage.disk.read_ops" | "storage.disk.write_ops" | "storage.disk.read_bytes" | "storage.disk.write_bytes";
+                    threshold: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            meter: string;
+                            unit: string | "";
+                            threshold: string;
+                            last_alerted_period: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.customers.usage-alerts.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+                alert: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];

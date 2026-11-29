@@ -24,7 +24,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 14A | Self-service onboarding and payment setup (supplementary) | ⬜ | Approved 2026-11-28 (P-10) |
 | 15 | Billing enforcement execution | 🔵 in review | Implemented 2026-11-30 (see Phase 15 section) |
 | 16 | Customer portal and white-label experience | 🔵 in review | Implemented 2026-11-30 (see Phase 16 section) |
-| 17 | Customer notifications and email templates | ⬜ | |
+| 17 | Customer notifications and email templates | 🔵 in review | Implemented 2026-11-30 (see Phase 17 section) |
 | 18 | Native ticketing and customer support | ⬜ | |
 | 19 | Administration, monitoring and operations | ⬜ | |
 | 20 | API, integrations and security enhancements | ⬜ | Includes Cloud AI readiness items |
@@ -307,3 +307,19 @@ notifications about suspension (Phase 17).
 
 Not in Phase 16: per-locale texts and label renaming (Q-37), secondary/accent colours, catalog prices (quote per
 offering), reseller branding (Q-36), email branding (Phase 17), ticketing (Phase 18).
+
+## Phase 17 — customer notifications and email templates (2026-11-30)
+
+| Area | Delivered |
+|---|---|
+| Notifications module (ADR-0035) | Layer 4; `CustomerNotifier` (portal + email per preference), `TemplatedMail`; in-portal notifications moved here |
+| Templates | Welcome, verification, password reset, provisioning success/failure, lifecycle, usage alert, ticket created/replied/resolved, announcement; tenant subject/HTML/sender/on-off; reset to default; live sandboxed preview; test email |
+| Security | `{{ variable }}` only from approved lists, escaped values, allow-list HTML sanitiser on save and send, no code or expressions, sender domain check, account emails always on |
+| Delivery | Rendered at queue time, encrypted in the outbox, retried; `email_deliveries` with category/customer/sender/status/attempts/error; admin history with "Send again" |
+| Preferences | Per user and category (portal/email), portal Account → Notifications |
+| Usage alerts | Monthly thresholds per meter (portal), evaluated after collection, once per month |
+| Announcements | Staff drafts sent once to all or selected customers |
+| CloudBill boundary | No financial templates; `notification.requested` relayed unchanged in tenant branding for linked accounts |
+| Tests | 343 backend (10 new), 34 frontend (1 new) |
+
+Not in Phase 17: per-locale templates (Q-37), SMS/push channels, ticket emails being sent (Phase 18).

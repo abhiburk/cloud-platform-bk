@@ -215,7 +215,8 @@ final readonly class LifecycleService
             'schedule' => 'As scheduled.',
             default => 'By your provider. Contact support if you have questions.',
         };
-        app(CustomerNotifier::class)->notify($resource->customerId, "resource.{$verb}", "{$resource->name} was {$verb}", $body, "/resources/{$resource->id}", 'customer.view');
+        app(CustomerNotifier::class)->notify($resource->customerId, "resource.{$verb}", "{$resource->name} was {$verb}", $body, "/resources/{$resource->id}", 'customer.view',
+            'resource.lifecycle', ['resource_name' => $resource->name, 'event' => $verb, 'reason' => $body]);
     }
 
     private function fail(LifecycleRequest $request, string $error): void

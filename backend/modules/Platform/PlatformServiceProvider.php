@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Platform;
 
+use Modules\Platform\Application\TenantBrandForEmail;
 use Modules\Platform\Contracts\PortalUrls;
+use Modules\Platform\Contracts\TenantBrand;
 use Modules\Platform\Infrastructure\TenantContextManager;
 use Modules\Platform\Infrastructure\TenantPortalUrls;
 use Modules\Shared\Contracts\TenantContext;
@@ -17,5 +19,6 @@ final class PlatformServiceProvider extends ModuleServiceProvider
     {
         $this->app->scoped(TenantContext::class, TenantContextManager::class);
         $this->app->bind(PortalUrls::class, TenantPortalUrls::class);
+        $this->app->bind(TenantBrand::class, TenantBrandForEmail::class);
     }
 }
