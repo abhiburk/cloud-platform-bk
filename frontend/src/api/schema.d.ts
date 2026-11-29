@@ -630,6 +630,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Progress: the applicable steps with their status (`complete`, `current`, `waiting`, `action_required`,
+         *     `rejected`, `upcoming`) and reason, the next step, and billing's latest answer. Polling it also refreshes
+         *     billing's answer (fallback for webhooks)
+         */
+        get: operations["v1.onboarding.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/account-type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Step: Individual (`individual`) or Business (`company`) */
+        post: operations["v1.onboarding.account-type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Step: profile (display name, legal name for businesses, country, phone, time zone, language) */
+        put: operations["v1.onboarding.profile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/billing-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the billing step may offer: countries with states and tax ID types, currencies, payment options */
+        get: operations["v1.onboarding.billing-options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Step: billing address, optional tax ID, currency, payment option, billing email */
+        post: operations["v1.onboarding.billing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/payment-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Switch the payment option (e.g. to prepaid after monthly billing was not approved) */
+        post: operations["v1.onboarding.payment-model"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding/top-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prepaid: get a billing-hosted page to add funds. The wallet counts only once billing confirms the payment */
+        post: operations["v1.onboarding.top-up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operations/{operation}": {
         parameters: {
             query?: never;
@@ -1176,6 +1299,46 @@ export interface paths {
         get: operations["v1.me.api-keys.requests"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/signup-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public: what the sign-up page needs to know (whether sign-up is open, whether a phone number is required, and
+         *     the terms version to accept)
+         */
+        get: operations["v1.auth.signup-settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an account. Always answers the same way, whether or not the address already has an account (then its
+         *     owner gets a password-reset email instead): check your inbox for the verification link
+         */
+        post: operations["v1.auth.register"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3173,6 +3336,365 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "v1.onboarding.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            object: "onboarding";
+                            /** @enum {string} */
+                            status: "complete" | "in_progress";
+                            next: string;
+                            steps: string;
+                            user: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                email_verified: boolean;
+                                phone: string | null;
+                                locale: string;
+                                timezone: string;
+                            };
+                            customer: {
+                                id: string;
+                                type: string;
+                                name: string;
+                                legal_name: string | null;
+                                phone: string | null;
+                                country_code: string | null;
+                                status: string;
+                                onboarded_at: string | null;
+                            } | null;
+                            billing: {
+                                payment_model: string | null;
+                                postpaid_status: string | null;
+                                postpaid_reason: string | null;
+                                ready_for_service: boolean;
+                                reason: string | null;
+                            } | null;
+                            settings: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.onboarding.account-type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            object: "onboarding";
+                            /** @enum {string} */
+                            status: "complete" | "in_progress";
+                            next: string;
+                            steps: string;
+                            user: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                email_verified: boolean;
+                                phone: string | null;
+                                locale: string;
+                                timezone: string;
+                            };
+                            customer: {
+                                id: string;
+                                type: string;
+                                name: string;
+                                legal_name: string | null;
+                                phone: string | null;
+                                country_code: string | null;
+                                status: string;
+                                onboarded_at: string | null;
+                            } | null;
+                            billing: {
+                                payment_model: string | null;
+                                postpaid_status: string | null;
+                                postpaid_reason: string | null;
+                                ready_for_service: boolean;
+                                reason: string | null;
+                            } | null;
+                            settings: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.onboarding.profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            object: "onboarding";
+                            /** @enum {string} */
+                            status: "complete" | "in_progress";
+                            next: string;
+                            steps: string;
+                            user: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                email_verified: boolean;
+                                phone: string | null;
+                                locale: string;
+                                timezone: string;
+                            };
+                            customer: {
+                                id: string;
+                                type: string;
+                                name: string;
+                                legal_name: string | null;
+                                phone: string | null;
+                                country_code: string | null;
+                                status: string;
+                                onboarded_at: string | null;
+                            } | null;
+                            billing: {
+                                payment_model: string | null;
+                                postpaid_status: string | null;
+                                postpaid_reason: string | null;
+                                ready_for_service: boolean;
+                                reason: string | null;
+                            } | null;
+                            settings: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.onboarding.billing-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            object: "onboarding_billing_options";
+                            countries: unknown[];
+                            currencies: unknown[];
+                            payment_models: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.onboarding.billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            object: "onboarding";
+                            /** @enum {string} */
+                            status: "complete" | "in_progress";
+                            next: string;
+                            steps: string;
+                            user: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                email_verified: boolean;
+                                phone: string | null;
+                                locale: string;
+                                timezone: string;
+                            };
+                            customer: {
+                                id: string;
+                                type: string;
+                                name: string;
+                                legal_name: string | null;
+                                phone: string | null;
+                                country_code: string | null;
+                                status: string;
+                                onboarded_at: string | null;
+                            } | null;
+                            billing: {
+                                payment_model: string | null;
+                                postpaid_status: string | null;
+                                postpaid_reason: string | null;
+                                ready_for_service: boolean;
+                                reason: string | null;
+                            } | null;
+                            settings: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.onboarding.payment-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            object: "onboarding";
+                            /** @enum {string} */
+                            status: "complete" | "in_progress";
+                            next: string;
+                            steps: string;
+                            user: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                email_verified: boolean;
+                                phone: string | null;
+                                locale: string;
+                                timezone: string;
+                            };
+                            customer: {
+                                id: string;
+                                type: string;
+                                name: string;
+                                legal_name: string | null;
+                                phone: string | null;
+                                country_code: string | null;
+                                status: string;
+                                onboarded_at: string | null;
+                            } | null;
+                            billing: {
+                                payment_model: string | null;
+                                postpaid_status: string | null;
+                                postpaid_reason: string | null;
+                                ready_for_service: boolean;
+                                reason: string | null;
+                            } | null;
+                            settings: unknown[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.onboarding.top-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            object: "top_up_link";
+                            url: string;
+                            expires_at: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.operations.show": {
         parameters: {
             query?: never;
@@ -4213,6 +4735,86 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.auth.signup-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            object: "signup_settings";
+                            registration: string;
+                            phone_required: boolean;
+                            terms_version: string | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** Format: email */
+                    email: string;
+                    password: string;
+                    phone?: string | null;
+                    /** @enum {unknown} */
+                    terms?: "yes" | "on" | "1" | 1 | "true" | true;
+                    /** @description Leave empty. Filled in by bots only; such requests get the usual answer and create nothing. */
+                    website?: string | null;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            object: "signup";
+                            /** @constant */
+                            message: "Check your inbox: we sent a link to confirm your email address.";
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "sso.redirect": {

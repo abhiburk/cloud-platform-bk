@@ -41,7 +41,7 @@ describe('LoginView', () => {
         document.cookie = 'XSRF-TOKEN=token%3D1'
         return new Response(null, { status: 204 })
       }
-      calls.push(input as Request)
+      if ((input as Request).method !== 'GET') calls.push(input as Request) // the sign-up link check is a GET
       return respond({
         data: { id: 'u1', object: 'user', name: 'Pat', email: 'pat@example.com', memberships: [] },
       })
@@ -114,5 +114,12 @@ describe('LoginView', () => {
     expect(urls.some((u) => u.endsWith('/auth/mfa'))).toBe(true)
     expect(currentUser.value?.name).toBe('Pat')
     expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('links to sign-up only when the provider has opened it', async () => {
+    vi.stubGlobal('fetch', async () => respond({ data: { registration: 'open', phone_required: false, terms_version: null } }))
+    const { wrapper } = await mountLogin()
+    await flushPromises()
+    expect(wrapper.find('a[href="/signup"]').exists()).toBe(true)
   })
 })

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
 import type { OfferingCategory } from '@/api/types'
+import { loadOnboarding } from '@/app/onboarding'
 import { currentUser, loadSession } from '@/app/session'
 import DashboardView from '@/features/dashboard/DashboardView.vue'
 
@@ -10,7 +11,7 @@ declare module 'vue-router' {
     public?: boolean
     /** Only for signed-out visitors (sign-in, forgotten password). */
     guestOnly?: boolean
-    layout?: 'app' | 'auth'
+    layout?: 'app' | 'auth' | 'onboarding'
     /** i18n key of the page name in the header breadcrumb. */
     crumb?: string
   }
@@ -72,6 +73,8 @@ export const routes: RouteRecordRaw[] = [
   { path: '/support/help/:slug', name: 'article', meta: { crumb: 'kb.title' }, component: () => import('@/features/support/ArticleView.vue'), props: true },
   { path: '/notifications', name: 'notifications', meta: { crumb: 'notifications.title' }, component: () => import('@/features/notifications/NotificationsView.vue') },
 
+  { path: '/onboarding', name: 'onboarding', component: () => import('@/features/onboarding/OnboardingView.vue'), meta: { layout: 'onboarding' } },
+  { path: '/signup', name: 'signup', component: () => import('@/features/auth/SignUpView.vue'), meta: { public: true, guestOnly: true, layout: 'auth' } },
   { path: '/login', name: 'login', component: () => import('@/features/auth/LoginView.vue'), meta: { public: true, guestOnly: true, layout: 'auth' } },
   { path: '/forgot-password', name: 'forgot-password', component: () => import('@/features/auth/ForgotPasswordView.vue'), meta: { public: true, guestOnly: true, layout: 'auth' } },
   { path: '/reset-password', name: 'reset-password', component: () => import('@/features/auth/ResetPasswordView.vue'), meta: { public: true, layout: 'auth' } },
@@ -90,6 +93,13 @@ export function createAppRouter() {
     }
     if (to.meta.guestOnly && currentUser.value) {
       return { name: 'home' }
+    }
+    // Until onboarding is complete the backend refuses the platform anyway; send the user to their next step.
+    if (currentUser.value && !to.meta.public && to.name !== 'onboarding') {
+      const progress = await loadOnboarding(currentUser.value.id).catch(() => null)
+      if (progress?.status === 'in_progress') {
+        return { name: 'onboarding' }
+      }
     }
     return true
   })

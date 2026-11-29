@@ -1,3 +1,4 @@
+import { resetOnboarding } from '@/app/onboarding'
 import { ref } from 'vue'
 
 import { api, ensureCsrfCookie, unwrap } from '@/api/client'
@@ -20,6 +21,7 @@ export function loadSession(force = false): Promise<void> {
       })
       .catch((error: unknown) => {
         currentUser.value = null
+        resetOnboarding()
         if (!(error instanceof ApiProblem && error.status === 401)) throw error
       })
   }
@@ -48,5 +50,6 @@ export async function signOut(): Promise<void> {
     await unwrap(api.POST('/auth/logout'))
   } finally {
     currentUser.value = null
+    resetOnboarding()
   }
 }

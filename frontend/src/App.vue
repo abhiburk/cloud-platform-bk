@@ -6,9 +6,16 @@ import 'vue-sonner/style.css'
 import { Toaster } from '@/components/ui/sonner'
 import AppShell from '@/layouts/AppShell.vue'
 import AuthShell from '@/layouts/AuthShell.vue'
+import OnboardingShell from '@/layouts/OnboardingShell.vue'
 
 const route = useRoute()
-const layout = computed(() => (route.meta.layout === 'auth' ? AuthShell : AppShell))
+const layout = computed(() =>
+  route.meta.layout === 'auth'
+    ? AuthShell
+    : route.meta.layout === 'onboarding'
+      ? OnboardingShell
+      : AppShell,
+)
 </script>
 
 <template>

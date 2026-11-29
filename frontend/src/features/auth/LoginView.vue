@@ -1,18 +1,19 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
+import { api, unwrap } from '@/api/client'
 import { ApiProblem } from '@/api/problem'
 import { reportError } from '@/app/errors'
 import { loginConfig } from '@/app/portalConfig'
 import { completeMfa, signIn } from '@/app/session'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
-/** shadcn-vue login block form (headline and text from tenant branding), without the providers we don't offer (social login; sign-up arrives in Phase 14A). */
+/** shadcn-vue login block form (headline and text from tenant branding), without social login; links to sign-up when the provider opens it. */
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
@@ -23,6 +24,11 @@ const code = ref('')
 const step = ref<'password' | 'mfa'>('password')
 const submitting = ref(false)
 const problem = ref<ApiProblem | null>(null)
+const signUpOpen = ref(false)
+onMounted(async () => {
+  const settings = await unwrap(api.GET('/auth/signup-settings')).catch(() => null)
+  signUpOpen.value = (settings as { data?: { registration?: string } } | null)?.data?.registration === 'open'
+})
 
 async function submit(): Promise<void> {
   submitting.value = true
@@ -76,6 +82,9 @@ async function submit(): Promise<void> {
  <FieldError v-if="problem && step === 'password'" data-test="login-error" :errors="[problem.fieldErrors('email')[0] ?? problem.title]" />
       <Field>
         <Button type="submit" :disabled="submitting">{{ t('auth.signIn') }}</Button>
+        <FieldDescription v-if="signUpOpen && step === 'password'" class="text-center">
+          {{ t('signup.noAccount') }} <RouterLink to="/signup" class="underline underline-offset-4">{{ t('signup.signUp') }}</RouterLink>
+        </FieldDescription>
       </Field>
     </FieldGroup>
   </form>
