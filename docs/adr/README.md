@@ -37,3 +37,4 @@ Format: Context → Decision → Consequences. Status `Proposed` until the owner
 | [0031](0031-usage-collection-and-normalisation.md) | Usage collection and normalisation | Accepted (2026-11-30) |
 | [0032](0032-cloudbill-adapter-and-state-based-billing-sync.md) | CloudBill adapter and state-based billing synchronisation | Accepted (2026-11-30) |
 | [0033](0033-billing-enforcement-execution.md) | Billing enforcement execution | Accepted (2026-11-30) |
+| [0034](0034-customer-portal-experience.md) | Customer portal experience and tenant branding administration | Accepted (2026-11-30) |

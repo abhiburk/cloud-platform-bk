@@ -2,7 +2,7 @@
 import { Check, MapPin } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { api, ensureCsrfCookie, idempotencyKey, unwrap } from '@/api/client'
 import { ApiProblem } from '@/api/problem'
@@ -28,6 +28,7 @@ import { formatGb, formatMemory } from '@/lib/format'
 const props = defineProps<{ category: OfferingCategory }>()
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 
 const locationId = ref<string | null>(null)
 const offeringId = ref<string | null>(null)
@@ -61,6 +62,9 @@ watch([locationId, () => props.category], async ([location]) => {
       unwrap(api.GET('/resources')),
     ])
     offerings.value = o.data as Offering[]
+    // Arriving from the service catalog: preselect the offering if it is available here.
+    const wanted = route.query.offering
+    if (typeof wanted === 'string' && offerings.value.some((x) => x.id === wanted)) offeringId.value = wanted
     images.value = i.data as Image[]
     owned.value = (r.data as unknown as CloudResource[]).filter((x) => x.customer_id === currentCustomerId.value)
   } catch (e) {

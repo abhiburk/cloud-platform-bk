@@ -5,13 +5,14 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { ApiProblem } from '@/api/problem'
 import { reportError } from '@/app/errors'
+import { loginConfig } from '@/app/portalConfig'
 import { signIn } from '@/app/session'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
-/** shadcn-vue login-02 form, without the providers we don't offer (social login; sign-up arrives in Phase 14A). */
+/** shadcn-vue login block form (headline and text from tenant branding), without the providers we don't offer (social login; sign-up arrives in Phase 14A). */
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
@@ -44,8 +45,8 @@ async function submit(): Promise<void> {
   <form class="flex flex-col gap-6" novalidate @submit.prevent="submit">
     <FieldGroup>
       <div class="flex flex-col items-center gap-1 text-center">
-        <h1 class="text-2xl font-bold">{{ t('auth.signInTitle') }}</h1>
-        <p class="text-muted-foreground text-sm text-balance">{{ t('auth.signInHelp') }}</p>
+        <h1 class="text-2xl font-bold">{{ loginConfig.headline || t('auth.signInTitle') }}</h1>
+        <p class="text-muted-foreground text-sm text-balance">{{ loginConfig.subtext || t('auth.signInHelp') }}</p>
       </div>
       <Alert v-if="route.query.reset === '1'" role="status"><AlertDescription>{{ t('auth.passwordSet') }}</AlertDescription></Alert>
       <Field>

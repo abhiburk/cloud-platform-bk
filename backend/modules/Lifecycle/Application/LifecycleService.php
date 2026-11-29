@@ -22,6 +22,7 @@ use Modules\Operations\Contracts\OperationInProgress;
 use Modules\Operations\Contracts\ResourceActions;
 use Modules\Operations\Domain\Events\OperationFinished;
 use Modules\ProviderConnections\Contracts\Data\ResourceState;
+use Modules\Shared\Contracts\CustomerNotifier;
 use Modules\Shared\Contracts\TenantContext;
 use Modules\Shared\Infrastructure\Audit\Audit;
 
@@ -199,6 +200,22 @@ final readonly class LifecycleService
             $hook->after($request->transition, $updated, $request->source);
         }
         ResourceLifecycleChanged::dispatch($this->tenant->tenantId(), $resource->id, $request->transition->value, $from, $to, $request->source);
+        $this->notifyCustomer($request, $updated);
+    }
+
+    /** Customers hear about changes to their service; staff reasons stay internal. */
+    private function notifyCustomer(LifecycleRequest $request, ResourceSummary $resource): void
+    {
+        $verb = ['suspend' => 'suspended', 'restore' => 'restored', 'terminate' => 'terminated'][$request->transition->value] ?? null;
+        if ($verb === null || $resource->customerId === null || $request->source === 'customer') {
+            return;
+        }
+        $body = match ($request->source) {
+            'policy' => $verb === 'restored' ? 'Restored after the account\'s billing status changed.' : 'Because of the account\'s billing status. Please check your invoices or contact support.',
+            'schedule' => 'As scheduled.',
+            default => 'By your provider. Contact support if you have questions.',
+        };
+        app(CustomerNotifier::class)->notify($resource->customerId, "resource.{$verb}", "{$resource->name} was {$verb}", $body, "/resources/{$resource->id}", 'customer.view');
     }
 
     private function fail(LifecycleRequest $request, string $error): void

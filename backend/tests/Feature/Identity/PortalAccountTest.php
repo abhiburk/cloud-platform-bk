@@ -109,5 +109,6 @@ it('serves the theme colour as a validated value only', function (): void {
     config(['cloud-platform.brand.primary_color' => 'red;}body{display:none']);
     $this->getJson('/api/v1/portal/config')->assertJsonPath('data.theme.primary', null);
     config(['cloud-platform.brand.primary_color' => '#FF5500']);
-    $this->getJson('/api/v1/portal/config')->assertJsonPath('data.theme.primary', '#ff5500')->assertJsonPath('data.theme.default_mode', 'light');
+    $primary = $this->getJson('/api/v1/portal/config')->assertJsonPath('data.theme.default_mode', 'light')->json('data.theme.primary.light.primary');
+    expect($primary)->toMatch('/^oklch\(0\.\d{3} 0\.\d{3} \d+\.\d{3}\)$/');   // installation colour → validated OKLCH tokens
 });

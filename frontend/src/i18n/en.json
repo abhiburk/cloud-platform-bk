@@ -7,7 +7,11 @@
     "orders": "Orders",
     "account": "Account",
     "manage": "Manage",
-    "create": "Create"
+    "create": "Create",
+    "catalog": "Service catalog",
+    "billing": "Billing",
+    "team": "Team",
+    "support": "Support"
   },
   "common": {
     "loading": "Loading…",
@@ -124,7 +128,8 @@
     "noOrders": "No orders yet.",
     "emptyTitle": "Create your first virtual machine",
     "emptyText": "Pick a location, a size and an image. It's ready in a few minutes.",
-    "viewAll": "View all"
+    "viewAll": "View all",
+    "usage": "Usage this month"
   },
   "compute": {
     "title": "Virtual machines",
@@ -332,5 +337,81 @@
         }
       }
     }
+  },
+  "legal": {
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "aup": "Acceptable use"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "none": "No notifications yet.",
+    "markAll": "Mark all read",
+    "all": "See all notifications"
+  },
+  "catalog": {
+    "help": "Services you can order. Prices are shown by billing when you order.",
+    "emptyTitle": "Nothing to order yet",
+    "emptyText": "Your provider has not published services for you yet.",
+    "order": "Order",
+    "cpu": "{n} vCPU",
+    "locations": "{n} location(s)",
+    "category": {
+      "compute": "Virtual machines",
+      "storage": "Block storage",
+      "network": "Networks",
+      "vpc": "VPCs",
+      "public_ip": "Public IPs"
+    }
+  },
+  "billing": {
+    "help": "Invoices and balance as reported by billing.",
+    "notReadyTitle": "Billing is not available here yet",
+    "notConnected": "Your provider has not connected billing to this portal.",
+    "notSetUp": "Your billing account is not set up in this portal yet. Contact support {email}.",
+    "balance": "Balance",
+    "available": "Available: {amount}",
+    "invoices": "Invoices",
+    "noInvoices": "No invoices yet.",
+    "number": "Invoice",
+    "issued": "Issued",
+    "due": "Due",
+    "total": "Total",
+    "amountDue": "Amount due",
+    "download": "Download invoice {number}",
+    "latest": "Latest invoice {number}"
+  },
+  "team": {
+    "invite": "Invite user",
+    "inviteHelp": "They receive an email to set their password. Only owners can make others owners.",
+    "send": "Send invitation",
+    "role": "Role",
+    "roleOf": "Role of {name}",
+    "members": "{n} user(s)",
+    "you": "you",
+    "remove": "Remove",
+    "removeTitle": "Remove {name}?",
+    "removeHelp": "They lose access to this customer at once. Their sign-in stays if they belong to other customers.",
+    "empty": "No users yet",
+    "invited": "Invitation sent to {email}",
+    "roleChanged": "Role of {name} changed",
+    "removed": "{name} removed",
+    "roles": {
+      "customer_owner": "Owner",
+      "customer_admin": "Administrator",
+      "customer_member": "Member",
+      "customer_billing": "Billing"
+    },
+    "name": "Name"
+  },
+  "support": {
+    "help": "How to reach {name}.",
+    "emptyTitle": "No contact details yet",
+    "emptyText": "Your provider has not published support contacts.",
+    "email": "Email",
+    "phone": "Phone",
+    "hours": "Hours",
+    "site": "Support site",
+    "status": "Service status"
   }
 }

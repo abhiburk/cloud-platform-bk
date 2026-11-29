@@ -7,6 +7,8 @@ import { currentCustomer, loadCustomers } from '@/app/customer'
 import { reportError } from '@/app/errors'
 import { currentUser } from '@/app/session'
 import AppSidebar from '@/components/AppSidebar.vue'
+import NotificationBell from '@/components/app/NotificationBell.vue'
+import PortalFooter from '@/components/app/PortalFooter.vue'
 import VerifyEmailBanner from '@/components/app/VerifyEmailBanner.vue'
 import ErrorBanner from '@/components/ErrorBanner.vue'
 import {
@@ -45,12 +47,14 @@ const crumb = computed(() => (typeof route.meta.crumb === 'string' ? t(route.met
             </BreadcrumbList>
           </Breadcrumb>
         </div>
+        <div class="ml-auto px-4"><NotificationBell /></div>
       </header>
       <VerifyEmailBanner />
       <ErrorBanner />
       <div id="main" class="flex flex-1 flex-col gap-4 p-4 pt-0">
         <slot />
       </div>
+      <PortalFooter class="border-t px-4 py-3" />
     </SidebarInset>
   </SidebarProvider>
 </template>

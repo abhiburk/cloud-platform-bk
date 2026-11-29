@@ -16,11 +16,13 @@ use Modules\Billing\Contracts\Data\BillingResourceEvent;
 use Modules\Billing\Contracts\Data\CustomerProfile;
 use Modules\Billing\Contracts\Data\EnforcementDirective;
 use Modules\Billing\Contracts\Data\InventoryEntry;
+use Modules\Billing\Contracts\Data\InvoiceSummary;
 use Modules\Billing\Contracts\Data\PreauthorizationRequest;
 use Modules\Billing\Contracts\Data\PreauthorizationResult;
 use Modules\Billing\Contracts\Data\ReconciliationResult;
 use Modules\Billing\Contracts\Data\ResourceRegistration;
 use Modules\Billing\Contracts\Data\UsageDeliveryResult;
+use Modules\Billing\Contracts\Data\WalletSummary;
 use Modules\Billing\Contracts\Exceptions\BillingRefused;
 use Modules\Billing\Contracts\Exceptions\BillingUnavailable;
 
@@ -64,6 +66,11 @@ final class FakeBillingProvider implements BillingDirectory, BillingProvider
 
     public static bool $ackUnavailable = false;
 
+    /** @var list<InvoiceSummary> */
+    public static array $invoices = [];
+
+    public static ?WalletSummary $wallet = null;
+
     public static function install(): void
     {
         self::$configured = true;
@@ -79,6 +86,8 @@ final class FakeBillingProvider implements BillingDirectory, BillingProvider
         self::$directives = [];
         self::$acks = [];
         self::$ackUnavailable = false;
+        self::$invoices = [];
+        self::$wallet = null;
         config(['cloud-platform.billing.provider' => self::class]);
     }
 
@@ -202,5 +211,31 @@ final class FakeBillingProvider implements BillingDirectory, BillingProvider
         self::$directives[$directive->id] = new EnforcementDirective($current->id, $current->action, $current->scope, $status, $current->retryCount, $current->version + 1,
             $current->reasonCode, $current->reasonNote, $current->billingResourceId, $current->resourceType, $current->resourceExternalId,
             $current->billingAccountId, $current->customerExternalId, $current->approvedAt, $current->issuedAt);
+    }
+
+    public function invoices(string $billingAccountId, int $limit = 25): array
+    {
+        return array_values(array_filter(self::$invoices, static fn (InvoiceSummary $i): bool => $i->billingAccountId === $billingAccountId && $i->status !== 'draft'));
+    }
+
+    public function invoice(string $invoiceId): ?InvoiceSummary
+    {
+        foreach (self::$invoices as $invoice) {
+            if ($invoice->id === $invoiceId) {
+                return $invoice;
+            }
+        }
+
+        return null;
+    }
+
+    public function invoicePdf(string $invoiceId): string
+    {
+        return "%PDF-1.4 fake {$invoiceId}";
+    }
+
+    public function wallet(string $billingAccountId): ?WalletSummary
+    {
+        return self::$wallet;
     }
 }

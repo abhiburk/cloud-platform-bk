@@ -17,11 +17,13 @@ use Modules\Billing\Contracts\Data\BillingResourceEvent;
 use Modules\Billing\Contracts\Data\CustomerProfile;
 use Modules\Billing\Contracts\Data\EnforcementDirective;
 use Modules\Billing\Contracts\Data\InventoryEntry;
+use Modules\Billing\Contracts\Data\InvoiceSummary;
 use Modules\Billing\Contracts\Data\PreauthorizationRequest;
 use Modules\Billing\Contracts\Data\PreauthorizationResult;
 use Modules\Billing\Contracts\Data\ReconciliationResult;
 use Modules\Billing\Contracts\Data\ResourceRegistration;
 use Modules\Billing\Contracts\Data\UsageDeliveryResult;
+use Modules\Billing\Contracts\Data\WalletSummary;
 use Modules\Billing\Contracts\Exceptions\BillingRefused;
 use Modules\Billing\Contracts\Exceptions\BillingUnavailable;
 use Modules\Billing\Contracts\PreauthorizationMode;
@@ -313,6 +315,51 @@ final class CloudBillBillingProvider implements BillingDirectory, BillingProvide
         }
 
         return new BillingOffering(Scalar::string($offering['code'] ?? $code), Scalar::string($offering['status'] ?? null), ($offering['available'] ?? false) === true);
+    }
+
+    public function invoices(string $billingAccountId, int $limit = 25): array
+    {
+        $rows = $this->client()->get('invoices', ['billing_account_id' => $billingAccountId, 'limit' => $limit])['data'] ?? [];
+        $invoices = array_map(self::invoiceFrom(...), array_filter(is_array($rows) ? $rows : [], 'is_array'));
+
+        return array_values(array_filter($invoices, static fn (InvoiceSummary $i): bool => $i->billingAccountId === $billingAccountId && $i->status !== 'draft'));
+    }
+
+    public function invoice(string $invoiceId): ?InvoiceSummary
+    {
+        try {
+            return self::invoiceFrom(self::data($this->client()->get('invoices/'.rawurlencode($invoiceId))));
+        } catch (BillingRefused) {
+            return null;
+        }
+    }
+
+    public function invoicePdf(string $invoiceId): string
+    {
+        return $this->client()->download('invoices/'.rawurlencode($invoiceId).'/pdf');
+    }
+
+    public function wallet(string $billingAccountId): ?WalletSummary
+    {
+        try {
+            $w = self::data($this->client()->get('billing-accounts/'.rawurlencode($billingAccountId).'/wallet'));
+        } catch (BillingRefused) {
+            return null; // no wallet (postpaid account)
+        }
+        $amount = static fn (mixed $v): ?string => is_array($v) ? Scalar::nullableString($v['amount'] ?? null) : Scalar::nullableString($v);
+
+        return new WalletSummary(Scalar::string($w['currency'] ?? null), Scalar::string($w['status'] ?? null), (string) $amount($w['cash_balance'] ?? null),
+            $amount($w['available'] ?? null), $amount($w['low_balance_threshold'] ?? null));
+    }
+
+    /** @param  array<mixed>  $i */
+    private static function invoiceFrom(array $i): InvoiceSummary
+    {
+        $money = static fn (mixed $v): string => is_array($v) ? Scalar::string($v['amount'] ?? null) : Scalar::string($v);
+
+        return new InvoiceSummary(Scalar::string($i['id'] ?? null), Scalar::nullableString($i['number'] ?? null), Scalar::string($i['status'] ?? null),
+            Scalar::nullableString($i['billing_account_id'] ?? null), Scalar::string($i['currency'] ?? null), Scalar::nullableString($i['issue_date'] ?? null),
+            Scalar::nullableString($i['due_date'] ?? null), $money($i['total'] ?? null), $money($i['amount_due'] ?? null));
     }
 
     /** @return array<string, mixed>|null */

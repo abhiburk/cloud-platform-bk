@@ -51,6 +51,33 @@ final class UsageController
         return new JsonResponse(['data' => ['resource_id' => $item->id, 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'meters' => array_values($meters)]]);
     }
 
+    /**
+     * Get a customer's usage summary.
+     *
+     * Totals per meter over all the customer's resources between `from` and `to` (default: this calendar month so
+     * far). Technical quantities only; charges come from billing.
+     *
+     * @response array{data: array{customer_id: string, from: string, to: string, meters: list<array{meter: string, unit: string, total: string, resources: int}>}}
+     */
+    public function customer(Request $request, string $customer): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null && $user->can('customer.view', new CustomerRef($customer)), 404);
+        if (! $request->filled('from') && ! $request->filled('to')) {
+            $request->merge(['from' => Date::now()->utc()->startOfMonth()->toDateString(), 'to' => Date::now()->utc()->toDateString()]);
+        }
+        [$from, $to] = self::period($request);
+
+        $rows = UsageRecord::query()->where('customer_id', $customer)->where('status', 'current')
+            ->where('period_start', '>=', $from)->where('period_start', '<', $to->addDay())
+            ->selectRaw('meter, unit, SUM(quantity) AS total, COUNT(DISTINCT resource_id) AS resources')
+            ->groupBy('meter', 'unit')->orderBy('meter')->toBase()->get();
+
+        return new JsonResponse(['data' => ['customer_id' => $customer, 'from' => $from->toDateString(), 'to' => $to->toDateString(),
+            'meters' => array_values($rows->map(static fn (object $r): array => ['meter' => Scalar::string($r->meter ?? null), 'unit' => Scalar::string($r->unit ?? null),
+                'total' => self::clean(Scalar::decimal($r->total ?? null)), 'resources' => Scalar::int($r->resources ?? 0)])->all())]]);
+    }
+
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     private static function period(Request $request): array
     {

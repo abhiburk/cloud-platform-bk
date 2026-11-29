@@ -23,7 +23,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 14 | CloudBill integration | 🔵 in review | Implemented 2026-11-30 (see Phase 14 section); Q-16 provisional, Q-17/Q-10 open in CloudBill |
 | 14A | Self-service onboarding and payment setup (supplementary) | ⬜ | Approved 2026-11-28 (P-10) |
 | 15 | Billing enforcement execution | 🔵 in review | Implemented 2026-11-30 (see Phase 15 section) |
-| 16 | Customer portal and white-label experience | ⬜ | |
+| 16 | Customer portal and white-label experience | 🔵 in review | Implemented 2026-11-30 (see Phase 16 section) |
 | 17 | Customer notifications and email templates | ⬜ | |
 | 18 | Native ticketing and customer support | ⬜ | |
 | 19 | Administration, monitoring and operations | ⬜ | |
@@ -292,3 +292,18 @@ enforcement execution (Phase 15), portal billing views (Phase 16).
 
 Not in Phase 15: restriction (needs an order block per customer), CloudBill's `adapter` execution mode, customer
 notifications about suspension (Phase 17).
+
+## Phase 16 — customer portal and white-label experience (2026-11-30)
+
+| Area | Delivered |
+|---|---|
+| Branding (ADR-0034) | `tenant_branding`, `tenant_assets`; shadcn base colour, contrast-checked primary (OKLCH tokens, dark variant), radius, self-hosted font, theme mode + switch, login block login-01…04, headline/text, logos (light/dark), favicon, login image, navigation and dashboard order/visibility, support and legal; Provider Admin → Portal branding |
+| Runtime | `/portal/config` with ETag/304, validated tokens applied as one style element, pre-paint cache, favicon and title, `%VITE_APP_NAME%` in index.html (no hard-coded brand) |
+| Domains | Caddy on-demand TLS for verified tenant domains (`/internal/tls-ask`) |
+| Portal | Configurable sidebar (tenant order × permissions), service catalog, billing (invoices, PDFs, wallet — verbatim from CloudBill), team (invite, roles, remove), notifications (bell + page), support page, dashboard widgets (resources, usage, orders, billing, support), legal footer, branded sign-in |
+| API | Members store/update/destroy, notifications, customer billing + invoice PDF, customer usage summary, portal assets |
+| Security | Images re-encoded (no SVG), tokens re-validated client-side, https-only links, assets per host, owner rules and last-owner guard, `billing.view` / `branding.manage` permissions, hiding ≠ authorising |
+| Tests | 333 backend (14 new), 33 frontend (4 new); browser check of branded sign-in in light/dark |
+
+Not in Phase 16: per-locale texts and label renaming (Q-37), secondary/accent colours, catalog prices (quote per
+offering), reseller branding (Q-36), email branding (Phase 17), ticketing (Phase 18).

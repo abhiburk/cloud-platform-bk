@@ -25,6 +25,7 @@ use Modules\Operations\Domain\Events\OperationFinished;
 use Modules\Orchestration\Contracts\OrderStatus;
 use Modules\Orchestration\Domain\Models\Order;
 use Modules\Orchestration\Domain\Models\OrderEvent;
+use Modules\Shared\Contracts\CustomerNotifier;
 use Modules\Shared\Domain\Exceptions\CloudPlatformException;
 use Modules\Shared\Infrastructure\Audit\Audit;
 use Psr\Log\LoggerInterface;
@@ -216,6 +217,7 @@ final readonly class OrderProcessor
             'resource_id' => $resourceId, 'result_external_id' => $resultExternalId, 'completed_at' => Date::now(), 'next_attempt_at' => null,
         ]);
         $this->audit->record('order.completed', $order, ['resource_id' => $resourceId]);
+        app(CustomerNotifier::class)->notify($order->customer_id, 'order.completed', "{$order->name} is ready", 'Your order was provisioned.', "/orders/{$order->id}", 'orders.view');
 
         if ($resourceId !== null) {
             // Ordered through the CMP: managed from the start (activation), with the order in its history.
@@ -248,6 +250,7 @@ final readonly class OrderProcessor
             $this->billing->releasePreauthorization($order->id, $order->preauthorization_reference);
         }
         $this->audit->record('order.failed', $order, ['code' => $code, 'error' => $message]);
+        app(CustomerNotifier::class)->notify($order->customer_id, 'order.failed', "Order for {$order->name} failed", $message, "/orders/{$order->id}", 'orders.view');
     }
 
     private function claim(string $orderId): ?Order

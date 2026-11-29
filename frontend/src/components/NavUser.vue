@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { modeSwitchAllowed } from '@/theme/applyTheme'
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import {
@@ -94,8 +95,8 @@ const { isMobile } = useSidebar()
               {{ t('nav.account') }}
             </DropdownMenuItem>
           </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
+          <DropdownMenuSeparator v-if="modeSwitchAllowed" />
+          <DropdownMenuGroup v-if="modeSwitchAllowed">
             <DropdownMenuItem @click="emit('theme', 'light')"><Sun />{{ t('common.light') }}</DropdownMenuItem>
             <DropdownMenuItem @click="emit('theme', 'dark')"><Moon />{{ t('common.dark') }}</DropdownMenuItem>
             <DropdownMenuItem @click="emit('theme', 'auto')"><Monitor />{{ t('common.system') }}</DropdownMenuItem>

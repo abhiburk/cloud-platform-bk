@@ -1,7 +1,14 @@
 # One origin for portal and API (ADR-0003). SITE_ADDRESS ":80" for staging behind a load balancer;
 # a hostname (e.g. portal.provider.com) makes Caddy obtain a TLS certificate automatically.
-# Custom tenant domains with on-demand TLS arrive in Phase 16 (ADR-0014).
-{$SITE_ADDRESS::80} {
+# Tenant custom domains (Phase 16, ADR-0014): any other hostname is served over HTTPS with on-demand TLS, and Caddy
+# first asks the app, which answers 200 only for verified domains of active tenants.
+{
+	on_demand_tls {
+		ask http://127.0.0.1:9180/internal/tls-ask
+	}
+}
+
+(portal) {
 	encode zstd gzip
 
 	header {
@@ -26,4 +33,27 @@
 		try_files {path} /index.html
 		file_server
 	}
+}
+
+{$SITE_ADDRESS::80} {
+	import portal
+}
+
+# Verified tenant custom domains.
+https:// {
+	tls {
+		on_demand
+	}
+	import portal
+}
+
+# Internal only (bound to loopback, not published): the certificate question, answered by the app.
+http://127.0.0.1:9180 {
+	@ask path /internal/tls-ask
+	handle @ask {
+		php_fastcgi app:9000 {
+			root /var/www/html/public
+		}
+	}
+	respond 404
 }

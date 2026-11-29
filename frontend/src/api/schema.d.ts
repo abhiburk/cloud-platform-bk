@@ -320,6 +320,44 @@ export interface paths {
         patch: operations["v1.customers.update"];
         trace?: never;
     };
+    "/customers/{customer}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the customer's billing overview
+         * @description `status`: `ok`, `not_connected` (no billing engine) or `not_set_up` (no billing account linked yet). When billing
+         *     cannot be reached right now the answer is 503 and the portal says so.
+         */
+        get: operations["v1.customers.billing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customer}/invoices/{invoice}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download an invoice PDF (only invoices of this customer's billing account) */
+        get: operations["v1.customers.invoices.pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compute/instances": {
         parameters: {
             query?: never;
@@ -430,7 +468,84 @@ export interface paths {
          */
         get: operations["v1.customers.members.index"];
         put?: never;
+        /**
+         * Add a member
+         * @description Invites a new person by email (they set their own password) or adds an existing portal user, with one of the
+         *     portal roles. Only owners can give the owner role. Needs `members.manage`.
+         */
+        post: operations["v1.customers.members.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customer}/members/{member}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
         post?: never;
+        /** Remove a member from the customer. Needs `members.manage`; one owner always remains */
+        delete: operations["v1.customers.members.destroy"];
+        options?: never;
+        head?: never;
+        /** Change a member's role. Needs `members.manage`; owner changes need an owner; one owner always remains */
+        patch: operations["v1.customers.members.update"];
+        trace?: never;
+    };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my notifications
+         * @description The 50 newest, with the number unread.
+         */
+        get: operations["v1.notifications.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark all my notifications read */
+        post: operations["v1.notifications.read-all"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/{notification}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a notification read */
+        post: operations["v1.notifications.read"];
         delete?: never;
         options?: never;
         head?: never;
@@ -544,6 +659,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portal/assets/{kind}/{sha}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Branding image
+         * @description A tenant's re-encoded logo, favicon or login image, addressed by content hash (immutable). Only the tenant of
+         *     this hostname's own images are served.
+         */
+        get: operations["v1.portal.assets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/portal/config": {
         parameters: {
             query?: never;
@@ -553,8 +689,10 @@ export interface paths {
         };
         /**
          * Portal configuration
-         * @description What the portal needs before sign-in, for the tenant that owns this hostname: the tenant's name, the
-         *     installation's product brand and its vendor credit (null when removed). Tenant branding grows in Phase 16.
+         * @description What the portal needs before sign-in, for the tenant that owns this (verified) hostname: names, logos, favicon,
+         *     theme tokens (shadcn base colour, validated OKLCH primary tokens, radius, font id, mode), login variant and
+         *     texts, visible navigation sections and dashboard widgets in order, support and legal details. Values come from a
+         *     closed, server-validated set: never CSS, HTML or script. Cached with an ETag; answers 304 when unchanged.
          */
         get: operations["v1.portal.config"];
         put?: never;
@@ -791,6 +929,27 @@ export interface paths {
          *     versions only (corrections replace earlier figures).
          */
         get: operations["v1.resources.usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customer}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a customer's usage summary
+         * @description Totals per meter over all the customer's resources between `from` and `to` (default: this calendar month so
+         *     far). Technical quantities only; charges come from billing.
+         */
+        get: operations["v1.customers.usage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1762,6 +1921,105 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.customers.billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            status: string;
+                            wallet: {
+                                currency: string;
+                                status: string;
+                                cash_balance: string;
+                                available: string | null;
+                                low_balance_threshold: string | null;
+                            } | null;
+                            invoices: {
+                                id: string;
+                                number: string | null;
+                                status: string;
+                                currency: string;
+                                issue_date: string | null;
+                                due_date: string | null;
+                                total: string;
+                                amount_due: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example Billing is temporarily unavailable. Please try again shortly.
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.customers.invoices.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+                invoice: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description An error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example Billing is temporarily unavailable. Please try again shortly.
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.compute.instances.index": {
         parameters: {
             query?: never;
@@ -1942,6 +2200,207 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "v1.customers.members.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    name: string;
+                    /** @enum {string} */
+                    role: "customer_owner" | "customer_admin" | "customer_member" | "customer_billing";
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @constant */
+                            object: "member";
+                            email: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.customers.members.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+                member: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.customers.members.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+                member: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    role: "customer_owner" | "customer_admin" | "customer_member" | "customer_billing";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            role: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.notifications.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** @constant */
+                            object: "notification";
+                            customer_id: string;
+                            kind: string;
+                            title: string;
+                            body: string | null;
+                            link: string | null;
+                            read: boolean;
+                            created_at: string;
+                        }[];
+                        meta: {
+                            unread: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.notifications.read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            unread: 0;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.notifications.read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notification: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            read: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "v1.operations.show": {
         parameters: {
             query?: never;
@@ -2094,6 +2553,30 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.portal.assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                sha: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "v1.portal.config": {
         parameters: {
             query?: never;
@@ -2113,18 +2596,56 @@ export interface operations {
                             /** @constant */
                             object: "portal_config";
                             name: string;
+                            short_name: string | null;
                             product_name: string;
-                            logo_url: string | null;
                             powered_by: string | null;
-                            theme: {
-                                primary: string | null;
-                                default_mode: string;
+                            logo: {
+                                light: string | null;
+                                dark: string | null;
                             };
+                            favicon_url: string | null;
+                            theme: {
+                                base_color: string;
+                                primary: {
+                                    light: {
+                                        [key: string]: string;
+                                    };
+                                    dark: {
+                                        [key: string]: string;
+                                    };
+                                } | null;
+                                radius: string;
+                                font: string;
+                                default_mode: string;
+                                allow_mode_switch: boolean;
+                            };
+                            login: {
+                                variant: string;
+                                headline: string | null;
+                                subtext: string | null;
+                                image_url: string | null;
+                            };
+                            navigation: string[];
+                            dashboard: string[];
+                            support: {
+                                email: string | null;
+                                phone: string | null;
+                                hours: string | null;
+                                url: string | null;
+                                status_url: string | null;
+                            };
+                            legal: {
+                                name: string | null;
+                                address: string | null;
+                                terms_url: string | null;
+                                privacy_url: string | null;
+                                aup_url: string | null;
+                            };
+                            version: number;
                         };
                     };
                 };
             };
-            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "v1.customers.quotas": {
@@ -2581,6 +3102,41 @@ export interface operations {
                                     day: string;
                                     quantity: string;
                                 }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.customers.usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            customer_id: string;
+                            from: string;
+                            to: string;
+                            meters: {
+                                meter: string;
+                                unit: string;
+                                total: string;
+                                resources: number;
                             }[];
                         };
                     };

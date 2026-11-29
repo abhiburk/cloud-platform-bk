@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <link rel="icon" href="/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jeev Cloud</title>
+    <title>%VITE_APP_NAME%</title>
+    <!-- From the build, not from tenant data: re-applies the last validated theme before first paint (ADR-0027 §3). -->
+    <script>try{var c=localStorage.getItem('portal-theme-css');if(c&&/^[:a-z.(){}0-9%/;' ,-]+$/i.test(c)){var s=document.createElement('style');s.id='tenant-theme';s.textContent=c;document.head.appendChild(s)}}catch(e){}</script>
   </head>
   <body>
     <div id="app"></div>

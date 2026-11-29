@@ -20,7 +20,7 @@ it('rebrands by configuration only, including removing the vendor credit', funct
 
     $this->getJson('/api/v1/portal/config')->assertOk()
         ->assertJsonPath('data.product_name', 'Nimbus Compute')
-        ->assertJsonPath('data.logo_url', 'https://cdn.example.com/logo.png')
+        ->assertJsonPath('data.logo.light', 'https://cdn.example.com/logo.png')
         ->assertJsonPath('data.powered_by', null);
     $this->getJson('/api/v1')->assertOk()->assertJsonPath('data.name', 'Nimbus Compute');
     $this->get('/admin/login')->assertOk()->assertSee('https://cdn.example.com/logo.png', false)->assertDontSee('Jeev Cloud');

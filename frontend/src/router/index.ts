@@ -62,6 +62,11 @@ export const routes: RouteRecordRaw[] = [
     beforeEnter: (to) => (CATEGORIES.includes(to.params.category as OfferingCategory) ? true : { name: 'not-found', params: { pathMatch: ['create'] } }),
   },
   { path: '/account', name: 'account', meta: { crumb: 'nav.account' }, component: () => import('@/features/account/AccountView.vue') },
+  { path: '/catalog', name: 'catalog', meta: { crumb: 'nav.catalog' }, component: () => import('@/features/catalog/CatalogView.vue') },
+  { path: '/billing', name: 'billing', meta: { crumb: 'nav.billing' }, component: () => import('@/features/billing/BillingView.vue') },
+  { path: '/team', name: 'team', meta: { crumb: 'nav.team' }, component: () => import('@/features/team/TeamView.vue') },
+  { path: '/support', name: 'support', meta: { crumb: 'nav.support' }, component: () => import('@/features/support/SupportView.vue') },
+  { path: '/notifications', name: 'notifications', meta: { crumb: 'notifications.title' }, component: () => import('@/features/notifications/NotificationsView.vue') },
 
   { path: '/login', name: 'login', component: () => import('@/features/auth/LoginView.vue'), meta: { public: true, guestOnly: true, layout: 'auth' } },
   { path: '/forgot-password', name: 'forgot-password', component: () => import('@/features/auth/ForgotPasswordView.vue'), meta: { public: true, guestOnly: true, layout: 'auth' } },

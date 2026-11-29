@@ -48,10 +48,16 @@ final readonly class CloudBillClient
         return Scalar::map($this->send($method, $path, $body, $idempotencyKey)->json());
     }
 
-    /** @param  array<string, mixed>  $data */
-    private function send(string $method, string $path, array $data, ?string $idempotencyKey): Response
+    /** Raw body of a binary resource (e.g. an invoice PDF). */
+    public function download(string $path): string
     {
-        $request = Http::acceptJson()->asJson()->withToken($this->apiKey)->timeout($this->timeoutSeconds)->connectTimeout(5)
+        return $this->send('GET', $path, [], null, 'application/pdf')->body();
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function send(string $method, string $path, array $data, ?string $idempotencyKey, ?string $accept = null): Response
+    {
+        $request = ($accept === null ? Http::acceptJson() : Http::accept($accept))->asJson()->withToken($this->apiKey)->timeout($this->timeoutSeconds)->connectTimeout(5)
             ->withHeaders(array_filter([
                 'Idempotency-Key' => $idempotencyKey === null ? null : Str::limit($idempotencyKey, 255, ''),
                 'X-Request-Id' => is_string($id = Context::get(AssignRequestId::CONTEXT_KEY)) ? $id : null,
