@@ -19,7 +19,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 10A | Design system, portal foundation, account basics (supplementary) | 🔵 in review | Implemented 2026-11-28 (see Phase 10A section); shadcn default Neutral theme, sidebar-07 layout, login-02 auth screens (Q-31) |
 | 11 | Resource lifecycle and automation | 🔵 in review | Implemented 2026-11-29 (see Phase 11 section) |
 | 12 | Existing resource import and migration | ⏸ deferred | Owner 2026-11-29: plan after the other phases; not a priority now. Discovered resources stay `discovered` with billing `pending_decision` until then (Lifecycle → Activate can adopt single resources) |
-| 13 | Usage collection and normalization | ⬜ | |
+| 13 | Usage collection and normalisation | 🔵 in review | Implemented 2026-11-30 (see Phase 13 section) |
 | 14 | CloudBill integration | ⬜ | CloudBill dependencies Q-16, Q-17, Q-10 |
 | 14A | Self-service onboarding and payment setup (supplementary) | ⬜ | Approved 2026-11-28 (P-10) |
 | 15 | Billing enforcement execution | ⬜ | |
@@ -242,3 +242,20 @@ MFA and onboarding (14A), cursor pagination in tables (lists are capped server-s
 Not in Phase 11: CloudBill policy evaluation (by design; enforcement executes directives in 15), lifecycle policies such
 as auto-delete after N days (left out until a provider asks; schedules and hooks cover automation), customer-initiated
 termination of the account.
+
+## Phase 13 — usage collection and normalisation (2026-11-30)
+
+| Area | Delivered |
+|---|---|
+| Usage module (ADR-0031) | `usage_collection_runs` (batches with counts and failed days, one running per connection), `usage_collection_states` (final watermark, backoff), `usage_raw_records` (provider originals, stored once), `usage_records` (normalised, versioned), `usage_gaps` |
+| Normalisation | Canonical meters and lossless units (hour, GiB-hour, byte, count), decimal strings via bcmath, dimensions (offering, template, cpu, memory), resource and customer association, deterministic event ids |
+| Reliability | Duplicates dropped; corrections as new versions superseding (and keeping) the previous; lookback re-reads late data; days final only after the settle period; failed days stop the watermark and are retried with backoff; malformed quantities kept out |
+| Reconciliation | Late resource association, delivery readiness following billing decisions (delivered untouched), gap detection for machines without allocated hours on settled days |
+| Billing readiness | `delivery_status` pending / held / not_billable / delivered / failed; `UsageFeed` for Phase 14 (pending, mark delivered/failed); no monetary values anywhere |
+| CloudStack | Usage Server (`listUsageRecords`) mapping; capability from `listUsageTypes` |
+| Portal | Usage tab on machines and resources (daily totals per meter, shadcn-vue bar chart); `GET /resources/{id}/usage` |
+| Admin | Usage → Collection runs (Collect now), Usage records (versions, readiness, provider original) |
+| Tests | 287 backend (11 new), 28 frontend |
+
+Not in Phase 13: usage alerts/thresholds (moved to Phase 17 with notifications), delivery to CloudBill (Phase 14),
+customer-wide usage summaries across resources (Phase 16 UX pass).

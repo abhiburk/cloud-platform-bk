@@ -778,6 +778,27 @@ export interface paths {
         patch: operations["v1.schedules.update"];
         trace?: never;
     };
+    "/resources/{resource}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a resource's usage
+         * @description Daily totals per meter between `from` and `to` (dates, at most 92 days; default the last 30 days). Current
+         *     versions only (corrections replace earlier figures).
+         */
+        get: operations["v1.resources.usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2529,6 +2550,44 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.resources.usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            resource_id: string;
+                            from: string;
+                            to: string;
+                            meters: {
+                                meter: string;
+                                unit: string;
+                                total: string;
+                                days: {
+                                    day: string;
+                                    quantity: string;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
 }

@@ -282,5 +282,55 @@
       "protection_enabled": "Delete protection turned on",
       "protection_disabled": "Delete protection turned off"
     }
+  },
+  "usage": {
+    "title": "Usage",
+    "help": "Technical usage reported by the provider, per day. Charges are calculated by billing, not here.",
+    "none": "No usage reported for this period yet.",
+    "total": "Total",
+    "meter": "Meter",
+    "unit": {
+      "hour": "hours",
+      "gib_hour": "GiB-hours",
+      "byte": "bytes",
+      "count": "operations"
+    },
+    "meters": {
+      "compute": {
+        "instance": {
+          "running": "Running time",
+          "allocated": "Allocated time"
+        }
+      },
+      "network": {
+        "public_ip": {
+          "allocated": "IP allocated time"
+        },
+        "bytes_sent": "Data sent",
+        "bytes_received": "Data received"
+      },
+      "storage": {
+        "volume": {
+          "allocated": "Volume storage"
+        },
+        "snapshot": {
+          "stored": "Snapshot storage"
+        },
+        "backup": {
+          "stored": "Backup storage"
+        },
+        "disk": {
+          "read_ops": "Disk reads",
+          "write_ops": "Disk writes",
+          "read_bytes": "Bytes read",
+          "write_bytes": "Bytes written"
+        }
+      },
+      "image": {
+        "template": {
+          "stored": "Template storage"
+        }
+      }
+    }
   }
 }

@@ -22,6 +22,8 @@
   "dependencies": {
     "@lucide/vue": "^1.83.0",
     "@tanstack/vue-table": "^8.21.3",
+    "@unovis/ts": "^1.8.1",
+    "@unovis/vue": "^1.8.1",
     "@vueuse/core": "^15.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

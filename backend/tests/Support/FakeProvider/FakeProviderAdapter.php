@@ -28,6 +28,7 @@ use Modules\ProviderConnections\Contracts\Data\ResourceState;
 use Modules\ProviderConnections\Contracts\Data\ResourceType;
 use Modules\ProviderConnections\Contracts\Data\SnapshotSpec;
 use Modules\ProviderConnections\Contracts\Data\UsagePage;
+use Modules\ProviderConnections\Contracts\Data\UsageRecord;
 use Modules\ProviderConnections\Contracts\Data\UsageWindow;
 use Modules\ProviderConnections\Contracts\Data\VolumeSpec;
 use Modules\ProviderConnections\Contracts\Data\VpcSpec;
@@ -82,7 +83,7 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
      */
     public static array $resources = [];
 
-    /** @var array<string, list<string>> endpoint => capability values reported unsupported (default: network.firewall) */
+    /** @var array<string, list<string>> endpoint => capability values reported unsupported (default: network.firewall, usage.records) */
     public static array $disabled = [];
 
     /**
@@ -117,6 +118,8 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
         self::$calls = [];
         self::$sequence = 0;
         self::$pendingResults = [];
+        self::$usage = [];
+        self::$usageFailDays = [];
     }
 
     public static function definition(): ProviderDefinition
@@ -141,12 +144,9 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
 
     public function detectCapabilities(): CapabilitySet
     {
-        $off = self::$disabled[$this->settings->endpointUrl] ?? ['network.firewall'];
+        $off = self::$disabled[$this->settings->endpointUrl] ?? ['network.firewall', 'usage.records'];
         $states = [];
         foreach (Capability::cases() as $capability) {
-            if ($capability === Capability::UsageRecords) {
-                continue;
-            }
             $constraints = match ($capability) {
                 Capability::ComputeResize => ['requires_stopped' => true],
                 Capability::NetworkFirewall => ['scope' => 'public_ip'],
@@ -363,9 +363,30 @@ final class FakeProviderAdapter implements DiscoversInfrastructure, DiscoversRes
         return $this->remove('delete-firewall', ResourceType::FirewallRule, $ruleExternalId);
     }
 
+    /**
+     * Scripted usage per endpoint: records (filtered to the window by period start, pages of 2), or a Throwable to
+     * fail; FakeProviderAdapter::$usageFailDays[endpoint] = ['2026-11-20', …] fails only those days.
+     *
+     * @var array<string, list<UsageRecord>|\Throwable>
+     */
+    public static array $usage = [];
+
+    /** @var array<string, list<string>> */
+    public static array $usageFailDays = [];
+
     public function usage(UsageWindow $window, ?string $cursor = null): UsagePage
     {
-        return new UsagePage([]);
+        $records = self::$usage[$this->settings->endpointUrl] ?? [];
+        if ($records instanceof \Throwable) {
+            throw $records;
+        }
+        if (in_array($window->from->toDateString(), self::$usageFailDays[$this->settings->endpointUrl] ?? [], true)) {
+            throw new ProviderUnavailable('Usage server timed out.');
+        }
+        $inWindow = array_values(array_filter($records, static fn ($r): bool => $r->periodStart >= $window->from && $r->periodStart < $window->to));
+        $offset = (int) ($cursor ?? '0');
+
+        return new UsagePage(array_slice($inWindow, $offset, 2), $offset + 2 < count($inWindow) ? (string) ($offset + 2) : null);
     }
 
     public function operationStatus(string $providerJobRef): OperationStatus

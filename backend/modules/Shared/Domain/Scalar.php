@@ -51,4 +51,20 @@ final class Scalar
     {
         return is_scalar($value) && (string) $value !== '' ? (string) $value : null;
     }
+
+    /**
+     * A non-negative decimal string for bcmath (never a float), or the fallback when the value is not one.
+     *
+     * @return numeric-string
+     */
+    public static function decimal(mixed $value, string $fallback = '0'): string
+    {
+        $string = is_scalar($value) ? trim((string) $value) : '';
+
+        if (preg_match('/^\d+(\.\d+)?$/D', $string) === 1 && is_numeric($string)) {
+            return $string;
+        }
+
+        return is_numeric($fallback) ? $fallback : '0';
+    }
 }

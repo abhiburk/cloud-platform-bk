@@ -20,8 +20,12 @@ export default defineConfigWithVueTs(
   ...pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,
 
-  // shadcn-vue components (generated, then owned) use single-word names such as Button and Card by convention.
-  { name: 'app/shadcn-ui', files: ['src/components/ui/**/*.vue'], rules: { 'vue/multi-word-component-names': 'off' } },
+  // shadcn-vue components are kept exactly as the library generates them (single-word names, some `any` in charts).
+  {
+    name: 'app/shadcn-ui',
+    files: ['src/components/ui/**/*.{vue,ts}'],
+    rules: { 'vue/multi-word-component-names': 'off', '@typescript-eslint/no-explicit-any': 'off' },
+  },
 
   ...pluginOxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
 

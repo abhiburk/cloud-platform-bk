@@ -25,6 +25,8 @@ use Modules\ProviderConnections\Contracts\Data\ResizeSpec;
 use Modules\ProviderConnections\Contracts\Data\ResourcePage;
 use Modules\ProviderConnections\Contracts\Data\ResourceType;
 use Modules\ProviderConnections\Contracts\Data\SnapshotSpec;
+use Modules\ProviderConnections\Contracts\Data\UsagePage;
+use Modules\ProviderConnections\Contracts\Data\UsageWindow;
 use Modules\ProviderConnections\Contracts\Data\VolumeSpec;
 use Modules\ProviderConnections\Contracts\Data\VpcSpec;
 use Modules\ProviderConnections\Contracts\DiscoversInfrastructure;
@@ -38,14 +40,15 @@ use Modules\ProviderConnections\Contracts\ManagesNetworking;
 use Modules\ProviderConnections\Contracts\ManagesStorage;
 use Modules\ProviderConnections\Contracts\ProviderAdapter;
 use Modules\ProviderConnections\Contracts\ProvisionsInstances;
+use Modules\ProviderConnections\Contracts\ReportsUsage;
 use Modules\ProviderConnections\Contracts\TracksOperations;
 
 /**
  * Apache CloudStack adapter: API client, connection test, async job tracking (Phase 4), infrastructure discovery
  * (Phase 5), virtual machines (Phase 8), volumes, snapshots, backups, networks, VPCs, NICs, public IPs and firewall
- * rules (Phase 9), machine provisioning (Phase 10). Usage (13) arrives with its phase and is reported unsupported until then.
+ * rules (Phase 9), machine provisioning (Phase 10), usage from the Usage Server (Phase 13).
  */
-final readonly class CloudStackAdapter implements DiscoversInfrastructure, DiscoversResources, ManagesBackups, ManagesCompute, ManagesNetworking, ManagesStorage, ProviderAdapter, ProvisionsInstances, TracksOperations
+final readonly class CloudStackAdapter implements DiscoversInfrastructure, DiscoversResources, ManagesBackups, ManagesCompute, ManagesNetworking, ManagesStorage, ProviderAdapter, ProvisionsInstances, ReportsUsage, TracksOperations
 {
     /** Oldest supported release (Q-09: current LTS line and the one before it). */
     public const MINIMUM_VERSION = '4.18';
@@ -122,6 +125,7 @@ final readonly class CloudStackAdapter implements DiscoversInfrastructure, Disco
             new CapabilityState(Capability::NetworkPublicIps, true),
             // Isolated-network IPs only; VPC traffic is filtered by network ACLs, not firewall rules.
             new CapabilityState(Capability::NetworkFirewall, true, ['scope' => 'public_ip', 'vpc' => false]),
+            new CapabilityState(Capability::UsageRecords, $this->usageServerAvailable()),
         );
     }
 
@@ -336,6 +340,23 @@ final readonly class CloudStackAdapter implements DiscoversInfrastructure, Disco
     public function deleteFirewallRule(string $ruleExternalId): OperationHandle
     {
         return $this->client->submit('deleteFirewallRule', ['id' => $ruleExternalId]);
+    }
+
+    public function usage(UsageWindow $window, ?string $cursor = null): UsagePage
+    {
+        return (new CloudStackUsage($this->client))->page($window, $cursor);
+    }
+
+    /** Usage needs CloudStack's Usage Server (Q-08); without it listUsageTypes fails and usage is reported unsupported. */
+    private function usageServerAvailable(): bool
+    {
+        try {
+            $types = $this->client->query('listUsageTypes')['usagetype'] ?? null;
+
+            return is_array($types) && $types !== [];
+        } catch (ProviderException) {
+            return false;
+        }
     }
 
     /** Backups exist only when CloudStack's Backup & Recovery framework has a provider and at least one offering. */

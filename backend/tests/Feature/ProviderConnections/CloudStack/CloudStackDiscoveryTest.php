@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Modules\Inventory\Application\InventorySynchronizer;
@@ -15,6 +16,8 @@ use Modules\ProviderConnections\Contracts\Data\NetworkSpec;
 use Modules\ProviderConnections\Contracts\Data\ResizeSpec;
 use Modules\ProviderConnections\Contracts\Data\ResourceState;
 use Modules\ProviderConnections\Contracts\Data\ResourceType;
+use Modules\ProviderConnections\Contracts\Data\UsageMeter;
+use Modules\ProviderConnections\Contracts\Data\UsageWindow;
 use Modules\ProviderConnections\Contracts\Data\VolumeSpec;
 use Modules\ProviderConnections\Contracts\Exceptions\ProviderRejected;
 use Modules\ProviderConnections\Infrastructure\CloudStack\CloudStackAdapter;
@@ -273,4 +276,37 @@ it('sends storage and network writes with the documented parameters, in the cust
     $sent('domainid=dom-2');
     $sent('cidrlist=198.51.100.0/24,203.0.113.0/24');
     $sent('command=deleteVolume');
+});
+
+/*
+| Usage (Phase 13): Usage Server records mapped to canonical meters and units.
+*/
+
+it('reads Usage Server records per day and maps them to canonical meters and units', function (): void {
+    fakeCloudStack(['listUsageRecords' => ['count' => 3, 'usagerecord' => [
+        ['usagetype' => 1, 'rawusage' => '24.000000', 'usageid' => 'vm-1', 'virtualmachineid' => 'vm-1', 'offeringid' => 'so-1', 'cpunumber' => 2, 'memory' => 4096,
+            'startdate' => "2026-11-20'T'00:00:00+00:00", 'enddate' => "2026-11-20'T'23:59:59+00:00", 'accountid' => 'acc-1'],
+        ['usagetype' => 6, 'rawusage' => '24', 'usageid' => 'vol-1', 'size' => 53687091200,
+            'startdate' => "2026-11-20'T'00:00:00+00:00", 'enddate' => "2026-11-20'T'23:59:59+00:00", 'accountid' => 'acc-1'],
+        ['usagetype' => 8, 'rawusage' => '24', 'usageid' => 'iso-1',
+            'startdate' => "2026-11-20'T'00:00:00+00:00", 'enddate' => "2026-11-20'T'23:59:59+00:00"],
+    ]]]);
+    $window = new UsageWindow(CarbonImmutable::parse('2026-11-20'), CarbonImmutable::parse('2026-11-21'));
+    $records = labAdapter()->usage($window)->records;
+
+    expect($records[0]->meter)->toBe(UsageMeter::InstanceRunning)
+        ->and($records[0]->quantity)->toBe('24.000000')
+        ->and($records[0]->resourceExternalId)->toBe('vm-1')
+        ->and($records[0]->attributes)->toMatchArray(['offering_id' => 'so-1', 'cpu_cores' => 2, 'memory_mb' => 4096, 'provider_usage_type' => 1])
+        ->and($records[0]->accountExternalId)->toBe('acc-1')
+        ->and($records[1]->meter)->toBe(UsageMeter::VolumeStorage)
+        ->and($records[1]->quantity)->toBe('1200.000000000')                         // 24 h × 50 GiB
+        ->and($records[2]->meter)->toBeNull()                                        // ISO usage: kept raw, not normalised
+        ->and($records[2]->raw['usageid'])->toBe('iso-1');
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'command=listUsageRecords') && str_contains($r->url(), 'startdate=2026-11-20') && str_contains($r->url(), 'enddate=2026-11-20'));
+});
+
+it('reports usage only when the Usage Server answers', function (): void {
+    fakeCloudStack(['listUsageTypes' => ['errorcode' => 530, 'errortext' => 'Usage server not running']]);
+    expect(labAdapter()->detectCapabilities()->states['usage.records']->supported)->toBeFalse();
 });

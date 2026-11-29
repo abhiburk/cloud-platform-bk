@@ -13,6 +13,7 @@ import ResourceActions from '@/components/app/ResourceActions.vue'
 import ResourceActivity from '@/components/app/ResourceActivity.vue'
 import ResourceNotices from '@/components/app/ResourceNotices.vue'
 import ResourceSchedules from '@/components/app/ResourceSchedules.vue'
+import ResourceUsage from '@/components/app/ResourceUsage.vue'
 import { can } from '@/app/customer'
 import StatusBadge from '@/components/app/StatusBadge.vue'
 import TableSkeleton from '@/components/app/TableSkeleton.vue'
@@ -78,6 +79,7 @@ function finished(): void {
         <TabsTrigger value="volumes">{{ t('compute.volumes') }}</TabsTrigger>
         <TabsTrigger value="networking">{{ t('compute.networking') }}</TabsTrigger>
         <TabsTrigger value="history">{{ t('lifecycle.operations') }}</TabsTrigger>
+        <TabsTrigger value="usage">{{ t('usage.title') }}</TabsTrigger>
         <TabsTrigger value="activity">{{ t('lifecycle.activity') }}</TabsTrigger>
         <TabsTrigger value="schedules">{{ t('lifecycle.schedules') }}</TabsTrigger>
       </TabsList>
@@ -110,6 +112,7 @@ function finished(): void {
           </div>
         </CardContent></Card>
       </TabsContent>
+      <TabsContent value="usage"><Card><CardContent class="pt-6"><ResourceUsage :resource-id="machine.id" /></CardContent></Card></TabsContent>
       <TabsContent value="activity"><Card><CardContent class="pt-6"><ResourceActivity :resource-id="machine.id" /></CardContent></Card></TabsContent>
       <TabsContent value="schedules"><Card><CardContent class="pt-6"><ResourceSchedules :resource-id="machine.id" :actions="schedulable" :locked="machine.service_state !== 'active'" /></CardContent></Card></TabsContent>
     </Tabs>

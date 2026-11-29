@@ -105,6 +105,17 @@ return [
         'hooks' => [],
     ],
 
+    'usage' => [
+        // First collection of a new connection reaches this many days back.
+        'initial_days' => 7,
+        // Every run re-reads this many days before the watermark (providers deliver late and correct themselves).
+        'lookback_days' => 3,
+        // A day becomes final only this long after it ended.
+        'settle_hours' => 48,
+        // Gap detection looks at this many final days.
+        'gap_days' => 7,
+    ],
+
     'operations' => [
         // After this long without a final provider answer, the operation is verified against the resource.
         'timeout_minutes' => 30,

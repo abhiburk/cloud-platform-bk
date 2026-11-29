@@ -142,6 +142,6 @@ final readonly class EloquentResourceDirectory implements ResourceDirectory
     {
         return new ResourceSummary($resource->id, $resource->connection_id, $resource->type, $resource->external_id, $resource->name,
             $resource->customer_id, $resource->lifecycle_state, $resource->attributes, $resource->missing_since !== null,
-            $resource->zone_item_id, $resource->parent_resource_id, $resource->service_state, $resource->management_state, $resource->termination_protection);
+            $resource->zone_item_id, $resource->parent_resource_id, $resource->service_state, $resource->management_state, $resource->termination_protection, $resource->billing_mode);
     }
 }

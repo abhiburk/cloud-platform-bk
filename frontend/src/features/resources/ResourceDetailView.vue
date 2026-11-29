@@ -11,6 +11,7 @@ import PageHeader from '@/components/app/PageHeader.vue'
 import ResourceActions from '@/components/app/ResourceActions.vue'
 import ResourceActivity from '@/components/app/ResourceActivity.vue'
 import ResourceNotices from '@/components/app/ResourceNotices.vue'
+import ResourceUsage from '@/components/app/ResourceUsage.vue'
 import { can } from '@/app/customer'
 import StatusBadge from '@/components/app/StatusBadge.vue'
 import TableSkeleton from '@/components/app/TableSkeleton.vue'
@@ -70,6 +71,11 @@ function finished(): void {
         </CardContent>
       </Card>
     </div>
+
+    <Card class="mt-6">
+      <CardHeader><CardTitle class="text-base">{{ t('usage.title') }}</CardTitle></CardHeader>
+      <CardContent><ResourceUsage :resource-id="resource.id" /></CardContent>
+    </Card>
 
     <Card class="mt-6">
       <CardHeader><CardTitle class="text-base">{{ t('lifecycle.activity') }}</CardTitle></CardHeader>

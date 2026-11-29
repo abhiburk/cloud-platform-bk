@@ -93,10 +93,10 @@ and existing phases gain scope. Prompts for every remaining phase: [PHASE_PROMPT
 | Phase | Added scope |
 |---|---|
 | 11 | Customer quotas (per customer / per offering category) checked by the order planner |
-| 13 | Usage views in the portal; usage alerts (thresholds) |
+| 13 | Usage views in the portal (usage alerts moved to 17 with notifications) |
 | 14 | Customer and billing-account sync with requested/assigned payment model; currency validation against price books; balances, invoices, pay-now links in the portal; confirm `integration_event` relay and payment-method setup flow (Q-33) |
 | 16 | Tenant branding administration and assets, on-demand TLS "ask" endpoint, legal/support links, navigation configuration, customer activity log, CSV exports of lists |
-| 17 | Per-tenant sender and templates on the 10A mail foundation; relay of CloudBill notices; notification preferences; new-device sign-in email |
+| 17 | Usage alerts (customer thresholds); per-tenant sender and templates on the 10A mail foundation; relay of CloudBill notices; notification preferences; new-device sign-in email |
 | 19 | Maintenance notices and incident banner in the portal; admin reports and exports |
 | 20 | Customer API keys UI, per-token rate limits, outbound webhooks, staff impersonation (Q-26) |
 | 21 | Reseller area UI; optional reseller branding (Q-36) |

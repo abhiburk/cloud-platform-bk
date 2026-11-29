@@ -27,7 +27,7 @@ their `Contracts/` and `Domain/Events/` (Shared is fully public). Keep it in syn
 | 2 | Customers |
 | 3 | Identity, ProviderConnections |
 | 4 | Inventory |
-| 5 | Catalog, Operations, Billing |
+| 5 | Catalog, Operations, Billing, Usage |
 | 6 | Compute, Storage, Networking |
 | 7 | Orchestration, Lifecycle |
 
@@ -52,7 +52,7 @@ Gate and its own `CustomerAccess` contract, which Identity implements. Later mod
 | 10 | **Orchestration** | Orders (validation, connection/zone selection, status, retry/cancel), provisioning through registered provisioners, billing hooks (ADR-0024) | Operations, Catalog, Customers, Inventory, Billing (contracts), Licensing | 10 |
 | 11 | **Lifecycle** | Service lifecycle requests (activate, deactivate, suspend, restore, terminate), delete protection, drift detection and reconciliation, scheduled operations, lifecycle hooks (ADR-0030) | Operations, Inventory, Customers (contracts) | 11 |
 | 12 | **Import** | Discovery candidates, adoption batches, ownership verification, billing decision per resource | Inventory, Customers, Billing contract | 12 |
-| 13 | **Usage** | Usage collection runs, normalised usage records, delivery status | Inventory, ProviderConnections | 13 |
+| 13 | **Usage** | Collection runs per connection, provider originals, normalised versioned usage (canonical meters/units), deduplication, corrections, gaps, delivery readiness and `UsageFeed` (ADR-0031) | ProviderConnections, Inventory (contracts) | 13 |
 | 14 | **Billing** | Phase 10: `BillingProvider` contract (provisional), billing policies and tenant settings, resource registrations via outbox. Phase 14+: CloudBill adapter, customer/offering links, webhooks, enforcement records | Inventory (contracts), Shared | 10, 14, 15 |
 | 15 | **Branding** | Brand settings, assets, portal configuration, navigation/dashboard config | Platform | 16 |
 | 16 | **Notifications** | Email templates, sender config, delivery log, in-app notifications | Platform, Branding | 17 |

@@ -26,6 +26,7 @@ final readonly class ResourceSummary
         public string $serviceState = 'active',
         public string $managementState = 'discovered',
         public bool $terminationProtection = false,
+        public string $billingMode = 'pending_decision',
     ) {}
 
     /** The provider restricted it (suspended or terminated) or the CMP no longer manages it: customers cannot act. */
