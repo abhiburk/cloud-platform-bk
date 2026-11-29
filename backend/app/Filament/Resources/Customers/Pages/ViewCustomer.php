@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Customers\Pages;
 
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Support\BillingLinkActions;
+use App\Filament\Support\OnboardingActions;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 
@@ -16,6 +17,6 @@ final class ViewCustomer extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [BillingLinkActions::group(), EditAction::make()];
+        return [OnboardingActions::progress(), OnboardingActions::complete(), BillingLinkActions::group(), EditAction::make()];
     }
 }

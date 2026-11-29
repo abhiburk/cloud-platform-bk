@@ -13,6 +13,7 @@ use App\Filament\Resources\Customers\RelationManagers\MembersRelationManager;
 use App\Filament\Resources\Customers\RelationManagers\ProviderAccountsRelationManager;
 use App\Filament\Resources\Customers\RelationManagers\QuotasRelationManager;
 use App\Filament\Support\HistoryRelationManager;
+use App\Filament\Support\OnboardingActions;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -78,22 +79,24 @@ final class CustomerResource extends Resource
                 TextColumn::make('status')->badge()->color(static fn (string $state): string => match ($state) {
                     Customer::STATUS_ACTIVE => 'success',
                     Customer::STATUS_SUSPENDED => 'warning',
+                    Customer::STATUS_PENDING => 'info',
                     default => 'gray',
                 }),
                 TextColumn::make('email')->toggleable(),
                 TextColumn::make('created_at')->label('Added')->date()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('status')->options(['active' => 'Active', 'suspended' => 'Suspended', 'closed' => 'Closed']),
+                SelectFilter::make('status')->options(['pending' => 'Onboarding', 'active' => 'Active', 'suspended' => 'Suspended', 'closed' => 'Closed']),
                 SelectFilter::make('reseller_id')->label('Reseller')->relationship('reseller', 'name'),
             ])
             ->defaultSort('name')
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
-                self::statusAction('suspend', 'Suspend', Customer::STATUS_SUSPENDED, 'warning', [Customer::STATUS_ACTIVE], $manage),
+                OnboardingActions::complete(),
+                self::statusAction('suspend', 'Suspend', Customer::STATUS_SUSPENDED, 'warning', [Customer::STATUS_ACTIVE, Customer::STATUS_PENDING], $manage),
                 self::statusAction('reactivate', 'Reactivate', Customer::STATUS_ACTIVE, 'success', [Customer::STATUS_SUSPENDED], $manage),
-                self::statusAction('close', 'Close', Customer::STATUS_CLOSED, 'danger', [Customer::STATUS_ACTIVE, Customer::STATUS_SUSPENDED], $manage),
+                self::statusAction('close', 'Close', Customer::STATUS_CLOSED, 'danger', [Customer::STATUS_ACTIVE, Customer::STATUS_SUSPENDED, Customer::STATUS_PENDING], $manage),
             ]);
     }
 
