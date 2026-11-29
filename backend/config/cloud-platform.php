@@ -142,6 +142,9 @@ return [
         'driver' => env('CLOUD_PLATFORM_LICENSING_DRIVER', 'unlicensed'),
     ],
 
+    // Shown in Provider Admin (maintenance visibility); set by the release pipeline.
+    'version' => env('CLOUD_PLATFORM_VERSION', 'development'),
+
     'health' => [
         'checks' => [
             DatabaseCheck::class,

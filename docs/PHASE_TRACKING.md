@@ -26,7 +26,7 @@ Updated only when work is actually complete (C §22 step 7). Status: ⬜ not sta
 | 16 | Customer portal and white-label experience | 🔵 in review | Implemented 2026-11-30 (see Phase 16 section) |
 | 17 | Customer notifications and email templates | 🔵 in review | Implemented 2026-11-30 (see Phase 17 section) |
 | 18 | Native ticketing and customer support | 🔵 in review | Implemented 2026-11-30 (see Phase 18 section) |
-| 19 | Administration, monitoring and operations | ⬜ | |
+| 19 | Administration, monitoring and operations | 🔵 in review | Implemented 2026-11-30 (see Phase 19 section) |
 | 20 | API, integrations and security enhancements | ⬜ | Includes Cloud AI readiness items |
 | 21 | Reseller capabilities expansion | ⬜ | |
 | 22 | CMP licensing management | ⬜ | Q-01 |
@@ -337,3 +337,16 @@ Not in Phase 17: per-locale templates (Q-37), SMS/push channels, ticket emails b
 | Tests | 354 backend (11 new), 36 frontend (2 new) |
 
 Not in Phase 18: email-to-ticket (Q-24), SLA pause while awaiting the customer, holidays, canned replies, ticket webhooks (Phase 20).
+
+## Phase 19 — administration, monitoring and operations (2026-11-30)
+
+| Area | Delivered |
+|---|---|
+| Dashboard (ADR-0037) | System status and maintenance facts, "Needs attention" with explanations and links, per-connection health table |
+| Operations screens | Queues and failed jobs (safe retry / discard), outbox (send again), inbound webhooks (process again), audit log (filters, masked changes), operational report per area and period |
+| Notifications | Staff notification bell; each new failure (connections, operations, syncs, usage, billing, enforcement, outbox, webhooks, jobs) once |
+| Safety | Redactor on all errors and audit data; payloads never shown; tenant-scoped reads; retries only where idempotent, audited |
+| Existing screens | Connections, inventory and sync history, customers, resellers, resources, orders, operations, usage, billing sync, enforcement, email deliveries (Phases 3–18) |
+| Tests | 362 backend (8 new), 36 frontend |
+
+Not in Phase 19: import batch monitoring (Phase 12 deferred), external alert channels and metrics export.
